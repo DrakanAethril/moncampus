@@ -1015,7 +1015,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   unlit feature than a bug. `ROLE_ECO`, `ROLE_SUPPORT-TECH` and `ROLE_EXTERNAL` are delivered
   nothing unless a feature names them. See the cross-cutting blocks below — a new controller needs
   a `#[RequiresFeature]`.
-- **UFA** (apprenticeship unit) — `Internship*` entities: alternance periods, the 4-role signature
+- **UFA** (apprenticeship unit; the main bar's menu reads « Alternances » since 2026-12-03, `ufaNavLabel`) — `Internship*` entities: alternance periods, the 4-role signature
   wizard of the Livret Alternant, tutor links, evaluations, reminders, plus laptop loans
   (`Laptop`/`LaptopLoan`) and the UFA configuration screens. An employer's SIRET is **proposed by
   the État and confirmed by a person, never associated automatically** (`src/Service/Sirene/`,
@@ -1059,7 +1059,10 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   alternance or the ones picked. Rules the code holds:
   - **`AlternanceReminderBoard` is who waits**, for the batches and for the staff home banner alike
     (which falls silent once a running batch holds everybody, and opens the form on the busiest
-    step). An alternance waits on at most one person; the order is the resolver's
+    step). **A bilan waiting on the centre alone** (the chargé de suivi's closing, which no batch
+    chases) has a banner of its own on the staff home, from the first day it waits and whatever the
+    bilan's end date (`AlternanceReminderBoard::awaitingCentre()`, the user's decision of
+    2026-12-03); the engagement's centre signature keeps its own banner. An alternance waits on at most one person; the order is the resolver's
     (`AlternancePeriodStatusResolver::engagementStep()` on primitives for the engagement).
   - **Frozen at launch** (`ReminderBatchLauncher`, under a lock): every alternance the step waits on,
     to send or set aside with its reason (`ReminderBatchPlanner`: no address, or already waiting in a

@@ -101,6 +101,25 @@ class AlternanceReminderBoardTest extends TestCase
         self::assertFalse($this->board()->hasPendingReminders(null));
     }
 
+    public function testABilanWaitingOnTheCentresSignatureIsAnnouncedWhateverItsDate(): void
+    {
+        // Bilan 1 awaits the centre; bilan 2 of another alternance still awaits its tutor; a third
+        // waits on the engagement's centre signature, which has its own banner; a fourth is over.
+        $this->periods = [$this->period(1, '2026-01-05', '2099-02-28'), $this->period(2)];
+        $this->tutorLinks = [$this->tutorLink(1, 10), $this->tutorLink(2, 20), $this->tutorLink(3, 30), $this->tutorLink(4, 40, terminated: true)];
+        $this->engagements = [1 => self::SIGNED, 2 => self::SIGNED, 3 => ['tutor' => true, 'student' => true, 'center' => false], 4 => self::SIGNED];
+        $this->signedTutorEvaluations = [1 => [1 => true], 2 => [1 => true], 4 => [1 => true]];
+        $this->signedStudentEvaluations = [10 => [1 => true], 20 => [1 => true], 40 => [1 => true]];
+        $this->closedSupervisorEvaluations = [2 => [1 => true]];
+
+        $awaiting = $this->board()->awaitingCentre(null);
+
+        self::assertCount(1, $awaiting);
+        self::assertSame(1, $awaiting[0]->tutorLink->getId());
+        self::assertSame(1, $awaiting[0]->period->getId());
+        self::assertSame(1, $awaiting[0]->rank);
+    }
+
     public function testABilanThatHasAlreadyClosedStillCountsAsSomethingToChase(): void
     {
         $this->periods = [$this->period(1, '2026-01-05', '2026-02-28')];
