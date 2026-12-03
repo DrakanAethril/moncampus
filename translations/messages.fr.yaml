@@ -3499,6 +3499,8 @@ quizLiveResultsMarkWrong: 'Faux'
 quizLiveResultsMarkVote: 'Vote'
 quizLiveResultsMarkNone: 'Pas de réponse'
 quizLiveResultsFootnote: "Un invité est gardé sous son pseudo et son avatar, sans autre donnée. Un compte d’une autre classe reste rattaché à son compte."
+quizLiveResultsCsvAction: "Exporter (CSV)"
+quizLiveResultsCsvHint: "Chaque participant et chaque question (1 juste, 0 faux ou sans réponse), les bonnes réponses, la note sur 20, puis le taux de réussite de chaque question et la moyenne, pour la classe et pour tous."
 quizLiveResultsEmptyMessage: 'Personne n’a joué ce concours.'
 quizLiveResultsQuestionsTab: 'Analyse par question'
 quizLiveResultsPollsTab: 'Sondages'

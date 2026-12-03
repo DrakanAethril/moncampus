@@ -40,6 +40,7 @@
     {% endif %}
     <twig:Cm:Tabs :tabs="tabs" class="cm-live-results-tabs">
         <twig:block name="action">
+            <div class="d-flex align-items-center gap-2 flex-wrap">
             {% if tab == 'questions' %}
                 <form method="get" class="d-flex align-items-center gap-2" data-controller="auto-submit">
                     <input type="hidden" name="show" value="questions">
@@ -51,6 +52,8 @@
                     </select>
                 </form>
             {% endif %}
+            <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_quiz_live_results_csv', {id: session.id}) }}" data-turbo="false" title="{{ 'quizLiveResultsCsvHint'|trans }}"><twig:ux:icon name="download" width="14" height="14"/>{{ 'quizLiveResultsCsvAction'|trans }}</twig:Cm:Button>
+            </div>
         </twig:block>
     </twig:Cm:Tabs>
     {% if tab == 'questions' %}
