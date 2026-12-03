@@ -41,8 +41,14 @@ class ResultsController extends AbstractController
 {
     use SeriousGameControllerTrait;
 
+    /**
+     * Two readings on one screen: the games over the classes read (one line each, the games nobody
+     * played folded into one sentence), then the classes - every game a class played as a chip, or
+     * one game's figures per class once a game is chosen. Classes where nobody played are folded
+     * away unless asked for: an administrator reads every class of the establishment.
+     */
     #[Route(path: '/serious-games/results', name: 'app_serious_games_results', methods: ['GET'])]
-    public function index(SeriousGameRepository $games, ProgramRepository $programs, StructureAccessChecker $structureAccess, SeriousGameAggregates $aggregates): Response
+    public function index(Request $request, SeriousGameRepository $games, ProgramRepository $programs, StructureAccessChecker $structureAccess, SeriousGameAggregates $aggregates): Response
     {
         $user = $this->currentPlayer();
         $admin = $this->isGranted('ROLE_ADMIN');
@@ -53,13 +59,47 @@ class ResultsController extends AbstractController
         }
 
         $all = array_values(array_filter($programs->findAllActiveWithStudents(), $structureAccess->matchesTestMode(...)));
-        $classes = $admin ? $all : ($teacher ? $programs->findAllForTeacher($user) : []);
+        $own = $teacher ? $programs->findAllForTeacher($user) : [];
+        // Figures without names for staff over every class; the class map for the classes one reads.
+        $classes = $admin || $readsAggregates ? $all : $own;
+        usort($classes, static fn (Program $a, Program $b): int => strnatcasecmp((string) $a->getShortName(), (string) $b->getShortName()));
+        $linkable = array_map(static fn (Program $p): int => (int) $p->getId(), $admin ? $all : $own);
+
         $allGames = $games->findAllOrdered();
+        $overview = $aggregates->overview($allGames, $classes);
+        $slug = QueryValue::trimmed($request, 'game');
+        $game = array_values(array_filter($allGames, static fn ($g): bool => $g->getSlug() === $slug))[0] ?? null;
+
+        $played = array_values(array_filter($allGames, static fn ($g): bool => $overview['games'][(int) $g->getId()]['players'] > 0));
+        usort($played, static fn ($a, $b): int => $overview['games'][(int) $b->getId()]['players'] <=> $overview['games'][(int) $a->getId()]['players']);
+        $unplayed = array_values(array_filter($allGames, static fn ($g): bool => 0 === $overview['games'][(int) $g->getId()]['players']));
+
+        $rows = [];
+        $hidden = 0;
+        $showAll = QueryValue::bool($request, 'all');
+        foreach ($classes as $program) {
+            $cells = $overview['cells'][(int) $program->getId()] ?? [];
+            $active = null === $game
+                ? array_any($cells, static fn (array $c): bool => $c['players'] > 0)
+                : ($cells[(int) $game->getId()]['players'] ?? 0) > 0;
+            if (!$active && !$showAll) {
+                ++$hidden;
+                continue;
+            }
+            $rows[] = ['program' => $program, 'cells' => $cells, 'linkable' => \in_array((int) $program->getId(), $linkable, true)];
+        }
 
         return $this->render('serious_game/results/index.html.twig', [
             'games' => $allGames,
-            'classes' => $classes,
-            'aggregates' => $readsAggregates ? array_map(static fn ($game): array => ['game' => $game, 'rows' => $aggregates->perClass($game, $all)], $allGames) : [],
+            'played' => $played,
+            'unplayed' => $unplayed,
+            'totals' => $overview['games'],
+            'game' => $game,
+            'rows' => $rows,
+            'classCount' => \count($classes),
+            'hidden' => $hidden,
+            'showAll' => $showAll,
+            'admin' => $admin,
         ]);
     }
 

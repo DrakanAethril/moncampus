@@ -14089,6 +14089,23 @@ body.cm-sg-immersive { overflow: hidden; }
 .cm-sg-kpis span { font-size: 12.5px; color: var(--cm-muted); }
 .cm-sg-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; padding: 12px 16px; margin-bottom: 14px; }
 .cm-sg-filters label { display: grid; gap: 4px; font: 600 12px var(--cm-font-ui); color: var(--cm-muted); }
+/* The results screen: the games over the classes read, then the classes (chips or one game's meters). */
+.cm-sg-overview__figure { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--cm-ink); }
+.cm-sg-overview tr.is-current > td { background: var(--cm-surface-alt); }
+.cm-sg-overview__links { text-align: right; white-space: nowrap; }
+.cm-sg-overview__links a + a { margin-left: 14px; }
+.cm-sg-class strong { display: block; }
+.cm-sg-class span { display: block; font-size: 12.5px; color: var(--cm-muted); max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cm-sg-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-sg-chip { position: relative; display: inline-flex; align-items: baseline; gap: 8px; padding: 4px 10px 6px; border: 1px solid var(--cm-border); border-radius: 6px; background: var(--cm-surface); font-size: 13px; color: var(--cm-ink); text-decoration: none; overflow: hidden; }
+a.cm-sg-chip:hover { border-color: var(--cm-brand); color: var(--cm-ink); }
+.cm-sg-chip__count { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--cm-muted); }
+.cm-sg-chip__bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--cm-border); }
+.cm-sg-chip__bar span { display: block; height: 100%; background: var(--cm-brand); }
+.cm-sg-meter { display: grid; grid-template-columns: minmax(80px, 160px) auto; gap: 10px; align-items: center; }
+.cm-sg-meter__bar { height: 8px; border-radius: 4px; background: var(--cm-border); overflow: hidden; }
+.cm-sg-meter__bar span { display: block; height: 100%; background: var(--cm-brand); }
+.cm-sg-meter__value { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
 .cm-sg-legend { margin-left: auto; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--cm-muted); }
 .cm-sg-legend .cm-sg-cell { margin-left: 8px; }
 .cm-sg-map { padding: 12px 14px; }
