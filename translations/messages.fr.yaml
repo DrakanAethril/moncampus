@@ -1339,6 +1339,13 @@ ufaEnterprisePhoneFieldLabel: 'Téléphone'
 ufaEnterpriseCityFieldLabel: 'Ville'
 ufaEnterpriseAddressFieldLabel: 'Adresse'
 ufaEnterpriseUpdatedFlashMessage: "L'entreprise a été mise à jour."
+ufaTutorSheetSubtitle: 'Tuteur chez %enterprise%'
+ufaTutorDetailsCardTitle: 'Informations'
+ufaTutorLoginFieldLabel: 'Identifiant'
+ufaTutorContactEmailFieldLabel: 'Adresse de contact'
+ufaTutorContactEmailFieldHelp: "L’adresse à laquelle le tuteur reçoit les relances et ses liens de connexion. Elle ne peut pas être celle d’un autre compte."
+ufaTutorContactEmailUpdatedFlash: "L’adresse de contact du tuteur a été modifiée."
+ufaTutorAlternancesCardTitle: 'Alternances suivies chez %enterprise%'
 siretLengthMessage: "Un SIRET compte 14 chiffres."
 siretChecksumMessage: "Ce SIRET n'existe pas : sa clé de contrôle ne correspond pas. Vérifiez chaque chiffre."
 enterpriseSiretStatusConfirmedLabel: "Confirmé"

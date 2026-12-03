@@ -1023,6 +1023,11 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   « Confirmer » or saving a changed number in « Modifier l'entreprise » stamps
   `Enterprise::$siretConfirmedAt`; imports and « nouvelle entreprise » leave it « à confirmer », and
   `EnterpriseRepository::queryPendingSiret()` is the one definition the queue and its counter read.
+  **A tutor's name on an employer's fiche opens their sheet** (`EnterpriseTutorController`,
+  `/ufa/enterprises/{id}/tutors/{tutorId}`, 404 for anybody not named on one of its alternances),
+  where the UFA corrects their contact address: required, trusted outright like at creation
+  (`TutorContactEmail`), refused when another account holds it, confirmed or pending, whatever its
+  case (`UserRepository::isContactEmailHeldByAnother()`, checked by `TutorContactEmailType`).
   **The teachers of a formation in alternance read its booklets, and only read them**: Section >
   Formation > « Livrets d'alternance » (`App\Controller\Program\TeacherBookletController`) lists
   the class's live alternances and opens the shared reader, with no export and no way into the
