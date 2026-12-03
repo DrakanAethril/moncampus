@@ -259,6 +259,18 @@ class QuizLivePublicTest extends FunctionalTestCase
         $columns = $crawler->filter('.cm-live-hist__col');
         self::assertSame(['Oui', 'Non', 'Sans réponse'], $columns->filter('.cm-live-hist__label')->each(static fn ($label): string => $label->text()));
         self::assertSame(['Oui : 1 (50 %)', 'Non : 0 (0 %)', 'Sans réponse : 1 (50 %)'], $columns->each(static fn ($column): string => (string) $column->attr('title')), 'out of the players present, silences included');
+
+        $this->client->request('GET', \sprintf('/quiz-live/%d/results.csv', $session->getId()));
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Type', 'text/csv; charset=UTF-8');
+        $csv = (string) $this->client->getResponse()->getContent();
+        self::assertStringStartsWith("\xEF\xBB\xBF", $csv);
+        $lines = array_map(static fn (string $line): array => str_getcsv($line, ';', '"', ''), explode("\n", trim(substr($csv, 3))));
+        self::assertSame(['Rang', 'Participant', 'Statut', 'Q1', 'Q2', 'Bonnes réponses (sur 2)', 'Note sur 20'], $lines[0], 'no column for the vote');
+        self::assertSame(['Classe', '1', '1', '2', '20,00'], \array_slice($lines[1], 2));
+        self::assertSame(['Autre compte', '0', '1', '1', '10,00'], \array_slice($lines[2], 2), 'a silence is a 0');
+        self::assertSame(['100 %', '100 %', '100 %', '20,00'], \array_slice($lines[4], 3), 'the class alone');
+        self::assertSame(['50 %', '100 %', '75 %', '15,00'], \array_slice($lines[5], 3), 'everybody');
     }
 
     public function testAContestWithoutAVoteHasNoPollsTab(): void

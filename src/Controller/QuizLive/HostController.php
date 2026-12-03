@@ -26,6 +26,7 @@ use App\Service\LiveTemplateNotEligibleException;
 use App\Service\PostValue;
 use App\Service\QueryValue;
 use App\Service\QuizLive\LiveQuestionAnalysis;
+use App\Service\QuizLive\LiveResultCsv;
 use App\Service\QuizLive\LiveResultSheet;
 use App\Service\QuizLive\LiveScreenLabels;
 use App\Service\QuizLive\LiveThemeCatalog;
@@ -36,6 +37,7 @@ use Endroid\QrCode\Writer\SvgWriter;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -372,6 +374,22 @@ class HostController extends AbstractController
             'sort' => $sort,
             'tab' => \in_array($tab, $tabs, true) ? $tab : 'all',
         ]);
+    }
+
+    /**
+     * The results as a CSV (LiveResultCsv): each player's answer to each question, their right
+     * answers and their mark out of 20, then each question's success rate and the mean mark, for
+     * the class and for everybody.
+     */
+    #[Route(path: '/quiz-live/{id}/results.csv', name: 'app_quiz_live_results_csv', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function resultsCsv(int $id, QuizLiveSessionRepository $sessionRepository, LiveResultCsv $csv): Response
+    {
+        $session = $this->managed($id, $sessionRepository);
+
+        $response = new Response($csv->export($session), Response::HTTP_OK, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $response->headers->set('Content-Disposition', $response->headers->makeDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, $csv->filename($session)));
+
+        return $response;
     }
 
     #[Route(path: '/quiz-live/{id}/delete', name: 'app_quiz_live_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
