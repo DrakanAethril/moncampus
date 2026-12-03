@@ -118,10 +118,36 @@ class SeriousGameReadingTest extends FunctionalTestCase
     {
         $staff = $this->createUser(['ROLE_USER', 'ROLE_STAFF'], 'reading.staff');
 
-        $this->assertScreens($staff, ['/serious-games/results' => 200]);
+        $this->assertScreens($staff, ['/serious-games/results' => 200, '/serious-games/results?game=observatoire' => 200]);
         $page = (string) $this->client->getResponse()->getContent();
-        self::assertStringContainsString('chiffres d’ensemble', $page);
+        self::assertStringContainsString('Les jeux', $page);
+        self::assertStringContainsString($this->program->getShortName(), $page);
         self::assertStringNotContainsString('Martin', $page);
+        self::assertStringNotContainsString('/serious-games/results/'.$this->program->getId().'/', $page, 'no class map for the staff');
+    }
+
+    /**
+     * The results screen reads every game over the classes: a game played is a line and a chip on
+     * its class, opening the class map; a class where nobody played is folded away until asked for.
+     */
+    public function testTheResultsScreenFoldsTheClassesWhereNobodyPlayed(): void
+    {
+        $idle = $this->createProgram([$this->createUser(['ROLE_USER', 'ROLE_STUDENT'], 'reading.idle')], [$this->teacher], $this->teacher)->setShortName('IDLE-1');
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $class = '/serious-games/results/'.$this->program->getId().'/observatoire';
+
+        $admin = $this->createUser(['ROLE_USER', 'ROLE_ADMIN'], 'reading.admin');
+        $this->assertScreens($admin, ['/serious-games/results' => 200]);
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString($class, $page, 'the chip opens the class map');
+        self::assertStringContainsString('1/1', $page);
+        self::assertStringNotContainsString('>IDLE-1<', $page);
+        self::assertStringContainsString('Afficher aussi la classe où personne n’a joué', $page);
+
+        $this->client->request('GET', '/serious-games/results?all=1&game=observatoire');
+        $page = (string) $this->client->getResponse()->getContent();
+        self::assertStringContainsString('>IDLE-1<', $page);
+        self::assertStringContainsString('0 / 1', $page);
     }
 
     public function testAStudentWearsAPinTheyHold(): void
