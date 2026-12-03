@@ -92,7 +92,7 @@
                         <tbody>
                             {% for contact in contacts %}
                                 <tr>
-                                    <td>{{ contact.tutor.displayName ?? contact.tutor.username }}</td>
+                                    <td><a href="{{ path('app_ufa_enterprise_tutor', {id: enterprise.id, tutorId: contact.tutor.id}) }}">{{ contact.tutor.displayName ?? contact.tutor.username }}</a></td>
                                     <td>{{ contact.tutor.contactEmail ?? '—' }}</td>
                                     <td>{{ contact.tutor.phoneNumber ?? '—' }}</td>
                                     <td>
@@ -136,7 +136,11 @@
                                         {% endif %}
                                     </td>
                                     <td>{{ alternance.program ? alternance.program.displayShortName : '—' }}</td>
-                                    <td>{{ alternance.tutor ? (alternance.tutor.displayName ?? alternance.tutor.username) : '—' }}</td>
+                                    <td>
+                                        {%- if alternance.tutor -%}
+                                            <a href="{{ path('app_ufa_enterprise_tutor', {id: enterprise.id, tutorId: alternance.tutor.id}) }}">{{ alternance.tutor.displayName ?? alternance.tutor.username }}</a>
+                                        {%- else -%}—{%- endif -%}
+                                    </td>
                                     <td>{{ alternance.contractStartDate ? alternance.contractStartDate|date('d/m/Y') : '—' }}</td>
                                     <td>{{ alternance.contractEndDate ? alternance.contractEndDate|date('d/m/Y') : '—' }}</td>
                                 </tr>
