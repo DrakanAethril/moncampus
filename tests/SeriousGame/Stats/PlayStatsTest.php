@@ -48,6 +48,21 @@ class PlayStatsTest extends TestCase
         self::assertSame('2026-10-18', PlayStats::day(strtotime('2026-10-18 23:30:00 Europe/Paris')), 'the day in Paris, not in UTC');
     }
 
+    /** The readings are memoised per UTC hour: every minute of an hour must still read as Paris says. */
+    public function testEveryMinuteOfTheHoursAroundTheClockChangesReadsAsParis(): void
+    {
+        foreach (['2026-10-23 00:00:00', '2027-03-26 00:00:00'] as $friday) {
+            $start = (int) strtotime($friday.' Europe/Paris');
+            for ($moment = $start; $moment < $start + 4 * 86400; $moment += 60) {
+                $local = (new \DateTimeImmutable('@'.$moment))->setTimezone(new \DateTimeZone('Europe/Paris'));
+                $minutes = 60 * (int) $local->format('G') + (int) $local->format('i');
+                self::assertSame((int) $local->format('N') <= 5 && $minutes >= 480 && $minutes < 1080, PlayStats::isSchoolTime($moment), $local->format(\DATE_ATOM));
+                self::assertSame($local->format('Y-m-d'), PlayStats::day($moment), $local->format(\DATE_ATOM));
+                self::assertSame($local->format('o-\WW'), PlayStats::week($moment), $local->format(\DATE_ATOM));
+            }
+        }
+    }
+
     public function testTheMedian(): void
     {
         self::assertNull(PlayStats::median([]));

@@ -246,6 +246,24 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
+     * Whether an account other than $except holds this address, confirmed or awaiting
+     * confirmation, whatever its case: a contact address is unique and signs a person in, so it is
+     * nobody else's to take.
+     */
+    public function isContactEmailHeldByAnother(string $email, User $except): bool
+    {
+        return null !== $this->createQueryBuilder('u')
+            ->select('u.id')
+            ->where('LOWER(u.contactEmail) = :email OR LOWER(u.pendingContactEmail) = :email')
+            ->andWhere('u != :except')
+            ->setParameter('email', mb_strtolower($email))
+            ->setParameter('except', $except)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+    }
+
+    /**
      * @param list<int> $ids
      *
      * @return list<User>

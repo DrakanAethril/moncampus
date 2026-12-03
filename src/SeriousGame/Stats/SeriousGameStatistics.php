@@ -7,19 +7,18 @@ namespace App\SeriousGame\Stats;
 use App\Entity\Program;
 use App\Entity\SchoolYear;
 use App\Entity\SeriousGame;
-use App\Entity\SeriousGameAnswer;
 use App\Entity\SeriousGameProgress;
 use App\Entity\SeriousGameSession;
 use App\Entity\SeriousGameUnitState;
 use App\Entity\User;
 use App\Enum\SeriousGameSessionMode;
 use App\SeriousGame\Rules\AcquisitionRules;
-use App\SeriousGame\Scenario\ScenarioRules;
 use App\SeriousGame\Scenario\ScenarioStep;
 use App\SeriousGame\Scenario\ScenarioStepKind;
 use App\SeriousGame\SeriousGamePlay;
 use App\SeriousGame\SeriousGameScenarioPlay;
 use App\Service\SeriousGame\SeriousGameRules;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -43,8 +42,14 @@ use Doctrine\ORM\EntityManagerInterface;
  * students count**: an adult plays without being counted. Who gets what wrong stays the reading of
  * a student (§5): no misconception is attached to a name here.
  *
- * @phpstan-type Event array{player: int, session: int, mode: string, unit: ?string, at: int}
- * @phpstan-type AnswerRow array{player: int, session: int, mode: string, unit: string, stepId: ?string, help: bool, ok: bool, misconception: ?string, input: ?string, at: int}
+ * **The answers are never held in memory.** PHP pas à pas and SQL pas à pas write seven to twelve
+ * answers a level: a class that plays them for a few weeks is tens of thousands of rows, and holding
+ * each one as an array with its objects took the page past production's memory limit (measured: 252
+ * MiB at 87 000 answers). They are read row by row (`scan()`) into the counters each block needs.
+ *
+ * @phpstan-type SessionRow array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}
+ * @phpstan-type TicketTally array{players: array<int, array{errors: int, fixes: int, at: list<int>}>, refused: array<string, int>, first: array<string, array<int, int>>}
+ * @phpstan-type UnitTally array{players: array<int, true>, answers: int, ok: int, errors: array<string, int>}
  */
 final readonly class SeriousGameStatistics
 {
@@ -64,7 +69,6 @@ final readonly class SeriousGameStatistics
         $students = null === $program ? $this->playersOf($game) : self::studentsOf($program);
         $ids = array_map(static fn (User $u): int => (int) $u->getId(), $students);
         $sessions = $this->sessions($game, $ids, $from, $to);
-        $answers = $this->answers($game, $ids, $from, $to);
         $states = $this->states($game, $ids);
 
         $moments = [];
@@ -74,14 +78,12 @@ final readonly class SeriousGameStatistics
                 $moments[$session['player']][] = $session['endedAt'];
             }
         }
-        foreach ($answers as $answer) {
-            $moments[$answer['player']][] = $answer['at'];
-        }
+        $tally = $this->scan($game, $ids, $from, $to, $moments);
 
         $out = [
             'usage' => self::usage($moments, \count($sessions), $to),
             'progression' => $game->isScenario() ? $this->scenarioProgression($game, $sessions, $states) : $this->seriesProgression($game, $sessions, $states),
-            'units' => $game->isScenario() ? $this->scenarioUnits($game, $answers, $sessions, $states) : $this->seriesUnits($game, $answers),
+            'units' => $game->isScenario() ? $this->scenarioUnits($game, $tally, $sessions, $states) : $this->seriesUnits($game, $tally),
             'students' => null === $program ? [] : $this->studentRows($game, $students, $moments, $sessions, $states),
             'population' => \count($students),
         ];
@@ -103,13 +105,7 @@ final readonly class SeriousGameStatistics
         $rows = [];
         foreach ($years as $year) {
             [$from, $to] = self::window($year);
-            $sessions = $this->sessions($game, $ids, $from, $to);
-            $rows[] = [
-                'year' => $year,
-                'players' => \count(array_unique(array_column($sessions, 'player'))),
-                'sessions' => \count($sessions),
-                'answers' => \count($this->answers($game, $ids, $from, $to)),
-            ];
+            $rows[] = ['year' => $year, ...$this->counts($game, $ids, $from, $to)];
         }
 
         return $rows;
@@ -161,7 +157,7 @@ final readonly class SeriousGameStatistics
     }
 
     /**
-     * @param list<array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}> $sessions
+     * @param list<SessionRow> $sessions
      * @param array<int, array<string, SeriousGameUnitState>>                                                           $states
      *
      * @return array<string, mixed>
@@ -205,7 +201,7 @@ final readonly class SeriousGameStatistics
     }
 
     /**
-     * @param list<array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}> $sessions
+     * @param list<SessionRow> $sessions
      * @param array<int, array<string, SeriousGameUnitState>>                                                           $states
      *
      * @return array<string, mixed>
@@ -250,53 +246,37 @@ final readonly class SeriousGameStatistics
      * Per ticket: success at the first try, deliveries, help, median time, failing criteria, and the
      * spread of the options each student chose first.
      *
-     * @param list<AnswerRow>                                                                                          $answers
-     * @param list<array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}> $sessions
-     * @param array<int, array<string, SeriousGameUnitState>>                                                          $states
+     * @param array{tickets: array<string, TicketTally>, units: array<string, UnitTally>} $tally
+     * @param list<SessionRow>                                                          $sessions
+     * @param array<int, array<string, SeriousGameUnitState>>                           $states
      *
      * @return list<array<string, mixed>>
      */
-    private function scenarioUnits(SeriousGame $game, array $answers, array $sessions, array $states): array
+    private function scenarioUnits(SeriousGame $game, array $tally, array $sessions, array $states): array
     {
         $scenario = SeriousGameScenarioPlay::scenario($game);
-        $byTicket = [];
-        foreach ($answers as $answer) {
-            $byTicket[$answer['unit']][$answer['player']][] = $answer;
-        }
         $openings = [];
         foreach ($sessions as $session) {
-            if (null !== $session['unit']) {
+            if (null !== $session['unit'] && SeriousGameSessionMode::Ticket->value === $session['mode']) {
                 $openings[$session['unit']][$session['player']][] = $session['at'];
             }
         }
 
         $rows = [];
         foreach ($scenario->tickets() as $ticket) {
-            $players = $byTicket[$ticket->id] ?? [];
+            $ticketTally = $tally['tickets'][$ticket->id] ?? ['players' => [], 'refused' => [], 'first' => []];
             $closed = 0;
             $firstTry = 0;
             $deliveries = [];
             $times = [];
-            $refused = [];
-            foreach ($players as $player => $list) {
-                $kinds = array_map(static function (array $a) use ($ticket): array {
-                    $step = $a['help'] ? $ticket->guideStep((string) $a['stepId']) : $ticket->step($a['stepId']);
-
-                    return ['kind' => $step->kind ?? ScenarioStepKind::Choice, 'ok' => $a['ok'], 'help' => $a['help']];
-                }, $list);
+            foreach ($ticketTally['players'] as $player => $played) {
                 if (null !== ($states[$player][$ticket->id] ?? null)?->getBest()) {
                     ++$closed;
-                    $firstTry += 0 === ScenarioRules::errors($kinds) ? 1 : 0;
-                    $times[] = PlayStats::playSeconds([...array_column($list, 'at'), ...($openings[$ticket->id][$player] ?? [])]);
+                    $firstTry += 0 === $played['errors'] ? 1 : 0;
+                    $times[] = PlayStats::playSeconds([...$played['at'], ...($openings[$ticket->id][$player] ?? [])]);
                 }
-                $fixes = array_values(array_filter($list, static fn (array $a): bool => !$a['help'] && ScenarioStepKind::Fix === ($ticket->step($a['stepId'])->kind ?? null)));
-                if ([] !== $fixes) {
-                    $deliveries[] = \count($fixes);
-                }
-                foreach ($fixes as $fix) {
-                    if (!$fix['ok']) {
-                        $refused[] = $fix['input'];
-                    }
+                if ($played['fixes'] > 0) {
+                    $deliveries[] = $played['fixes'];
                 }
             }
 
@@ -312,31 +292,28 @@ final readonly class SeriousGameStatistics
 
             $questions = [];
             foreach ($ticket->steps as $step) {
-                if (!$step->kind->hasOptions()) {
-                    continue;
-                }
-                $stepAnswers = [];
-                foreach ($players as $player => $list) {
-                    foreach ($list as $a) {
-                        if (!$a['help'] && $a['stepId'] === $step->id) {
-                            $stepAnswers[] = ['player' => $player, 'input' => $a['input']];
-                        }
+                if ($step->kind->hasOptions()) {
+                    $counts = array_fill(0, \count($step->options), 0);
+                    foreach ($ticketTally['first'][$step->id] ?? [] as $rank => $count) {
+                        $counts[$rank] = $count;
                     }
+                    $questions[] = self::spread($step, $counts, $scenario->misconceptionLabel(...));
                 }
-                $questions[] = self::spread($step, PlayStats::firstChoices($stepAnswers, \count($step->options)), $scenario->misconceptionLabel(...));
             }
+            $refused = $ticketTally['refused'];
+            arsort($refused);
 
             $rows[] = [
                 'code' => $ticket->id,
                 'label' => $ticket->title,
                 'course' => $ticket->course,
-                'players' => \count($players),
+                'players' => \count($ticketTally['players']),
                 'closed' => $closed,
                 'firstTry' => 0 === $closed ? null : (float) $firstTry / $closed,
                 'deliveries' => [] === $deliveries ? null : array_sum($deliveries) / \count($deliveries),
                 'help' => 0 === $opened ? null : (float) $helped / $opened,
                 'medianSeconds' => PlayStats::median($times),
-                'criteria' => \array_slice(PlayStats::criteria($refused), 0, 3, true),
+                'criteria' => \array_slice($refused, 0, 3, true),
                 'questions' => $questions,
             ];
         }
@@ -379,31 +356,19 @@ final readonly class SeriousGameStatistics
     /**
      * Per unit of a series: the share of answers right and the typical errors.
      *
-     * @param list<AnswerRow> $answers
+     * @param array{tickets: array<string, TicketTally>, units: array<string, UnitTally>} $tally
      *
      * @return list<array<string, mixed>>
      */
-    private function seriesUnits(SeriousGame $game, array $answers): array
+    private function seriesUnits(SeriousGame $game, array $tally): array
     {
         $manifest = SeriousGamePlay::manifest($game);
         $source = $this->play->source($game);
-        $byUnit = [];
-        foreach ($answers as $answer) {
-            if (SeriousGameSessionMode::Series->value !== $answer['mode']) {
-                continue;
-            }
-            $byUnit[$answer['unit']][] = $answer;
-        }
 
         $rows = [];
         foreach ($manifest->units() as $unit) {
-            $list = $byUnit[$unit['code']] ?? [];
-            $errors = [];
-            foreach ($list as $a) {
-                if (null !== $a['misconception']) {
-                    $errors[$a['misconception']] = ($errors[$a['misconception']] ?? 0) + 1;
-                }
-            }
+            $unitTally = $tally['units'][$unit['code']] ?? ['players' => [], 'answers' => 0, 'ok' => 0, 'errors' => []];
+            $errors = $unitTally['errors'];
             arsort($errors);
             $template = $source->current($unit['code']);
             $named = [];
@@ -414,9 +379,9 @@ final readonly class SeriousGameStatistics
                 'code' => $unit['code'],
                 'label' => $unit['label'],
                 'course' => $unit['chapter'],
-                'players' => \count(array_unique(array_column($list, 'player'))),
-                'answers' => \count($list),
-                'success' => [] === $list ? null : (float) \count(array_filter($list, static fn (array $a): bool => $a['ok'])) / \count($list),
+                'players' => \count($unitTally['players']),
+                'answers' => $unitTally['answers'],
+                'success' => 0 === $unitTally['answers'] ? null : (float) $unitTally['ok'] / $unitTally['answers'],
                 'errors' => $named,
             ];
         }
@@ -427,7 +392,7 @@ final readonly class SeriousGameStatistics
     /**
      * @param list<User>                                                                                               $students
      * @param array<int, list<int>>                                                                                    $moments
-     * @param list<array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}> $sessions
+     * @param list<SessionRow> $sessions
      * @param array<int, array<string, SeriousGameUnitState>>                                                          $states
      *
      * @return list<array<string, mixed>>
@@ -501,7 +466,7 @@ final readonly class SeriousGameStatistics
     /**
      * @param list<int> $players
      *
-     * @return list<array{player: int, session: int, mode: string, unit: ?string, at: int, endedAt: ?int, score: ?int}>
+     * @return list<SessionRow>
      */
     private function sessions(SeriousGame $game, array $players, ?\DateTimeImmutable $from, ?\DateTimeImmutable $to): array
     {
@@ -532,43 +497,151 @@ final readonly class SeriousGameStatistics
     }
 
     /**
+     * Reads the answers row by row, oldest first, into what the page shows: every answer is a
+     * moment of play; for a scenario, per ticket and per player, the errors (what « premier essai »
+     * reads), the deliveries, the moments, plus the criteria refused deliveries failed and the option
+     * each student chose first; for a series, per unit, the players, the answers, the right ones and
+     * the typical errors. A ticket replayed (PHP pas à pas) counts as play, never in a ticket's
+     * analysis - like the teachers' reading, which reads mode `ticket` only.
+     *
+     * @param list<int>             $players
+     * @param array<int, list<int>> $moments player => moments, completed here
+     *
+     * @return array{tickets: array<string, TicketTally>, units: array<string, UnitTally>}
+     */
+    private function scan(SeriousGame $game, array $players, ?\DateTimeImmutable $from, ?\DateTimeImmutable $to, array &$moments): array
+    {
+        $tally = ['tickets' => [], 'units' => []];
+        if ([] === $players) {
+            return $tally;
+        }
+        $scenario = $game->isScenario() ? SeriousGameScenarioPlay::scenario($game) : null;
+        /** @var array<string, array<string, ?ScenarioStepKind>> $kinds ticket => step => kind, null for no such step */
+        $kinds = [];
+
+        [$where, $params, $types] = self::filter('a.answered_at', $game, $players, $from, $to);
+        $result = $this->entityManager->getConnection()->executeQuery(
+            'SELECT s.player_id, s.mode, a.unit_code, a.step_id, a.help, a.ok, a.misconception, a.input, a.answered_at
+             FROM serious_game_answer a INNER JOIN serious_game_session s ON s.id = a.session_id
+             WHERE a.answered_at IS NOT NULL AND '.$where.' ORDER BY a.answered_at ASC, a.id ASC',
+            $params,
+            $types,
+        );
+        /** @var array<string, array<int, array{errors: int, fixes: int, at: list<int>}>> $ticketPlayers */
+        $ticketPlayers = [];
+        /** @var array<string, array<string, int>> $refused */
+        $refused = [];
+        /** @var array<string, array<string, array<int, int>>> $first ticket => step => rank => students */
+        $first = [];
+        /** @var array<string, array<string, array<int, true>>> $seen */
+        $seen = [];
+        while (false !== ($row = $result->fetchAssociative())) {
+            /** @var array{player_id: int|string, mode: string, unit_code: string, step_id: ?string, help: int|string, ok: int|string|null, misconception: ?string, input: ?string, answered_at: string} $row */
+            $player = (int) $row['player_id'];
+            $at = (int) strtotime($row['answered_at']);
+            $moments[$player][] = $at;
+            $unit = $row['unit_code'];
+            $ok = (bool) $row['ok'];
+            $input = $row['input'];
+
+            if (null === $scenario) {
+                if (SeriousGameSessionMode::Series->value !== $row['mode']) {
+                    continue;
+                }
+                $unitTally = $tally['units'][$unit] ?? ['players' => [], 'answers' => 0, 'ok' => 0, 'errors' => []];
+                $unitTally['players'][$player] = true;
+                ++$unitTally['answers'];
+                $unitTally['ok'] += $ok ? 1 : 0;
+                if (null !== $row['misconception']) {
+                    $unitTally['errors'][$row['misconception']] = ($unitTally['errors'][$row['misconception']] ?? 0) + 1;
+                }
+                $tally['units'][$unit] = $unitTally;
+                continue;
+            }
+            if (SeriousGameSessionMode::Ticket->value !== $row['mode']) {
+                continue;
+            }
+
+            $played = $ticketPlayers[$unit][$player] ?? ['errors' => 0, 'fixes' => 0, 'at' => []];
+            $played['at'][] = $at;
+            // A guided question is never an error of the ticket (ScenarioRules::errors()).
+            if (!(bool) $row['help']) {
+                $stepId = $row['step_id'];
+                $key = $stepId ?? '';
+                if (!\array_key_exists($key, $kinds[$unit] ?? [])) {
+                    $kinds[$unit][$key] = $scenario->ticket($unit)?->step($stepId)?->kind;
+                }
+                $kind = $kinds[$unit][$key] ?? ScenarioStepKind::Choice;
+                if (!$ok && ScenarioStepKind::Password !== $kind) {
+                    ++$played['errors'];
+                }
+                if (ScenarioStepKind::Fix === $kind) {
+                    ++$played['fixes'];
+                    foreach ($ok ? [] : PlayStats::criteria([$input]) as $criterion => $count) {
+                        $refused[$unit][$criterion] = ($refused[$unit][$criterion] ?? 0) + $count;
+                    }
+                }
+                // The option each student chose first (PlayStats::firstChoices(), one answer at a time).
+                if (null !== $stepId && $kind->hasOptions() && !isset($seen[$unit][$stepId][$player]) && null !== $input && ctype_digit($input)) {
+                    $seen[$unit][$stepId][$player] = true;
+                    $first[$unit][$stepId][(int) $input] = ($first[$unit][$stepId][(int) $input] ?? 0) + 1;
+                }
+            }
+            $ticketPlayers[$unit][$player] = $played;
+        }
+        foreach ($ticketPlayers as $unit => $playersOfTicket) {
+            $tally['tickets'][$unit] = ['players' => $playersOfTicket, 'refused' => $refused[$unit] ?? [], 'first' => $first[$unit] ?? []];
+        }
+
+        return $tally;
+    }
+
+    /**
+     * A school year in three figures, counted by the database.
+     *
      * @param list<int> $players
      *
-     * @return list<AnswerRow>
+     * @return array{players: int, sessions: int, answers: int}
      */
-    private function answers(SeriousGame $game, array $players, ?\DateTimeImmutable $from, ?\DateTimeImmutable $to): array
+    private function counts(SeriousGame $game, array $players, ?\DateTimeImmutable $from, ?\DateTimeImmutable $to): array
     {
         if ([] === $players) {
-            return [];
+            return ['players' => 0, 'sessions' => 0, 'answers' => 0];
         }
-        $qb = $this->entityManager->createQueryBuilder()
-            ->select('IDENTITY(s.player) AS player', 's.id AS session', 's.mode', 'a.unitCode', 'a.stepId', 'a.help', 'a.ok', 'a.misconception', 'a.input', 'a.answeredAt')
-            ->from(SeriousGameAnswer::class, 'a')
-            ->innerJoin('a.session', 's')
-            ->andWhere('s.game = :game')
-            ->andWhere('s.player IN (:players)')
-            ->andWhere('a.answeredAt IS NOT NULL')
-            ->setParameter('game', $game)
-            ->setParameter('players', $players)
-            ->orderBy('a.answeredAt', 'ASC')
-            ->addOrderBy('a.id', 'ASC');
-        self::between($qb, 'a.answeredAt', $from, $to);
+        $connection = $this->entityManager->getConnection();
+        [$where, $params, $types] = self::filter('s.started_at', $game, $players, $from, $to);
+        $sessions = $connection->fetchAssociative('SELECT COUNT(DISTINCT s.player_id) AS players, COUNT(*) AS sessions FROM serious_game_session s WHERE '.$where, $params, $types) ?: [];
+        [$where, $params, $types] = self::filter('a.answered_at', $game, $players, $from, $to);
+        $answers = $connection->fetchOne('SELECT COUNT(*) FROM serious_game_answer a INNER JOIN serious_game_session s ON s.id = a.session_id WHERE a.answered_at IS NOT NULL AND '.$where, $params, $types);
 
-        /** @var list<array{player: int|string, session: int|string, mode: SeriousGameSessionMode, unitCode: string, stepId: ?string, help: bool|int|string, ok: bool|int|string|null, misconception: ?string, input: ?string, answeredAt: \DateTimeImmutable}> $rows */
-        $rows = $qb->getQuery()->getArrayResult();
+        return [
+            'players' => is_numeric($sessions['players'] ?? null) ? (int) $sessions['players'] : 0,
+            'sessions' => is_numeric($sessions['sessions'] ?? null) ? (int) $sessions['sessions'] : 0,
+            'answers' => is_numeric($answers) ? (int) $answers : 0,
+        ];
+    }
 
-        return array_map(static fn (array $r): array => [
-            'player' => (int) $r['player'],
-            'session' => (int) $r['session'],
-            'mode' => $r['mode']->value,
-            'unit' => $r['unitCode'],
-            'stepId' => $r['stepId'],
-            'help' => (bool) $r['help'],
-            'ok' => (bool) $r['ok'],
-            'misconception' => $r['misconception'],
-            'input' => $r['input'],
-            'at' => $r['answeredAt']->getTimestamp(),
-        ], $rows);
+    /**
+     * The game, the players and the window, for a raw query on `serious_game_session s`.
+     *
+     * @param list<int> $players
+     *
+     * @return array{0: string, 1: array<string, mixed>, 2: array<string, ArrayParameterType>}
+     */
+    private static function filter(string $field, SeriousGame $game, array $players, ?\DateTimeImmutable $from, ?\DateTimeImmutable $to): array
+    {
+        $where = ['s.game_id = :game', 's.player_id IN (:players)'];
+        $params = ['game' => $game->getId(), 'players' => $players];
+        if (null !== $from) {
+            $where[] = $field.' >= :from';
+            $params['from'] = $from->format('Y-m-d H:i:s');
+        }
+        if (null !== $to) {
+            $where[] = $field.' < :to';
+            $params['to'] = $to->format('Y-m-d H:i:s');
+        }
+
+        return [implode(' AND ', $where), $params, ['players' => ArrayParameterType::INTEGER]];
     }
 
     /**

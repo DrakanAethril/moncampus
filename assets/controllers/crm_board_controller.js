@@ -2,7 +2,7 @@ import { Controller } from '@hotwired/stimulus';
 
 /**
  * A formation's board: the situation groups of a table fold and unfold (the waiting and closed
- * ones start folded), and the journal of a dossier shows its entries or not.
+ * ones start folded).
  */
 export default class extends Controller {
     toggle(event) {
@@ -15,9 +15,5 @@ export default class extends Controller {
         row.closest('tbody').querySelectorAll(`tr[data-in-group="${group}"]`).forEach((line) => {
             line.classList.toggle('is-hidden', !open);
         });
-    }
-
-    entries(event) {
-        this.element.querySelector('.cm-crm-journal')?.classList.toggle('is-all', event.currentTarget.checked);
     }
 }

@@ -32,6 +32,8 @@ use App\Security\Voter\AudienceTargetableVoter;
 use App\Service\AlternanceListStep;
 use App\Service\AlternancePeriodWizardService;
 use App\Service\AlternanceReminderBoard;
+use App\Service\AlternanceStepStatus;
+use App\Service\CentreSignatureWaiting;
 use App\Service\Crm\CrmActionRequired;
 use App\Service\NameColorGenerator;
 use App\Service\StudentAlternanceProgramResolver;
@@ -541,6 +543,7 @@ class HomeController extends AbstractController
             // « Voir »: the UFA list filtered on that same step.
             'bannerStep' => null !== $banner ? AlternanceListStep::forTarget($banner)?->key() : null,
             'engagementBanner' => $this->buildStaffEngagementBanner(),
+            'centreBanner' => $this->buildStaffCentreBanner($user),
             'timetable' => $this->buildStaffTimetable($today, null),
             // « Action requise »: the CRM pieces ticked « Remonter sur l'accueil » that a dossier
             // awaits - only for whoever the CRM is lit for, the dossiers being behind it.
@@ -568,6 +571,31 @@ class HomeController extends AbstractController
         return [
             'count' => \count($pending),
             'tutorLink' => 1 === \count($pending) ? $pending[0]->getTutorLink() : null,
+        ];
+    }
+
+    /**
+     * Bilans whose only missing signature is the centre's - the chargé de suivi's closing. Shown
+     * from the day one waits, whatever the bilan's end date: no reminder chases this step, so the
+     * dashboard is the only place it is said. « Voir » opens the UFA list on the rank most of them
+     * share; with a single one, « Clôturer » opens its closing directly.
+     *
+     * @return array{count: int, waiting: CentreSignatureWaiting|null, step: string}|null
+     */
+    private function buildStaffCentreBanner(?User $user): ?array
+    {
+        $awaiting = $this->reminderBoard->awaitingCentre($user);
+        if ([] === $awaiting) {
+            return null;
+        }
+
+        $ranks = array_count_values(array_map(static fn (CentreSignatureWaiting $entry): int => $entry->rank, $awaiting));
+        arsort($ranks);
+
+        return [
+            'count' => \count($awaiting),
+            'waiting' => 1 === \count($awaiting) ? $awaiting[0] : null,
+            'step' => AlternanceStepStatus::STEP_SUPERVISOR.':'.array_key_first($ranks),
         ];
     }
 

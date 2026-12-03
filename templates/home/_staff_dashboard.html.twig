@@ -52,6 +52,37 @@
     </div>
 {% endif %}
 
+{# Bilans waiting on the centre alone (the chargé de suivi's closing): announced from the first day,
+   whatever the bilan's end date - no reminder chases this step. #}
+{% if staff.centreBanner %}
+    <div class="cm-dash-banner">
+        <span class="cm-dash-banner__icon"><twig:ux:icon name="pencil" width="20" height="20" stroke-width="1.7"/></span>
+        <span class="cm-dash-banner__body">
+            <span class="cm-dash-banner__title">{{ 'homeStaffBannerCentreTitle'|trans({'%count%': staff.centreBanner.count}) }}</span>
+            <span class="cm-dash-banner__text">
+                {%- set waiting = staff.centreBanner.waiting -%}
+                {%- if waiting -%}
+                    {{ 'homeStaffBannerCentreTextSingle'|trans({
+                        '%period%': waiting.period.name,
+                        '%student%': waiting.tutorLink.student.displayName ?? waiting.tutorLink.student.username,
+                        '%formation%': waiting.program.displayShortName,
+                    }) }}
+                {%- else -%}
+                    {{ 'homeStaffBannerCentreText'|trans }}
+                {%- endif -%}
+            </span>
+        </span>
+        <span class="cm-dash-banner__action">
+            {% if waiting %}
+                <a href="{{ path('app_ufa_alternance_period_suivi', {id: waiting.tutorLink.id, periodId: waiting.period.id, step: 'comportement'}) }}" class="cm-btn cm-btn--gold">{{ 'homeStaffBannerCentreAction'|trans }}</a>
+                <twig:Cm:Button variant="outline" href="{{ path('app_ufa', {step: staff.centreBanner.step}) }}">{{ 'homeStaffBannerSeeAction'|trans }}</twig:Cm:Button>
+            {% else %}
+                <a href="{{ path('app_ufa', {step: staff.centreBanner.step}) }}" class="cm-btn cm-btn--gold">{{ 'homeStaffBannerSeeAction'|trans }}</a>
+            {% endif %}
+        </span>
+    </div>
+{% endif %}
+
 {% if staff.crmActions and staff.crmActions.groups is not empty %}{% include 'home/_crm_action_required.html.twig' with {actions: staff.crmActions} only %}{% endif %}
 
 {% if feature('agenda') %}{% include 'home/_events_row.html.twig' with {events: events} %}{% endif %}

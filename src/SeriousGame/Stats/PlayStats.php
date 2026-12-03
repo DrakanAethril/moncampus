@@ -20,6 +20,12 @@ final class PlayStats
 
     private const string ZONE = 'Europe/Paris';
 
+    /** How many hours `hour()` keeps before starting afresh: a worker process lives long. */
+    private const int HOURS_KEPT = 20000;
+
+    /** @var array<int, array{week: string, day: string, school: bool}> */
+    private static array $hours = [];
+
     /** @param list<int> $moments */
     public static function playSeconds(array $moments): int
     {
@@ -50,21 +56,17 @@ final class PlayStats
 
     public static function isSchoolTime(int $moment): bool
     {
-        $local = self::local($moment);
-        $weekday = (int) $local->format('N');
-        $minutes = 60 * (int) $local->format('G') + (int) $local->format('i');
-
-        return $weekday <= 5 && $minutes >= 8 * 60 && $minutes < 18 * 60;
+        return self::hour($moment)['school'];
     }
 
     public static function week(int $moment): string
     {
-        return self::local($moment)->format('o-\WW');
+        return self::hour($moment)['week'];
     }
 
     public static function day(int $moment): string
     {
-        return self::local($moment)->format('Y-m-d');
+        return self::hour($moment)['day'];
     }
 
     /** @param list<int|float> $values */
@@ -128,6 +130,34 @@ final class PlayStats
         arsort($counts);
 
         return $counts;
+    }
+
+    /**
+     * What a moment is in Paris, read once per hour: Paris is a whole number of hours from UTC and
+     * school time starts and ends on the hour, so every moment of one UTC hour shares its week, its
+     * day and its school time. A statistics page reads tens of thousands of answers, three readings
+     * each - a date object for each was most of its time.
+     *
+     * @return array{week: string, day: string, school: bool}
+     */
+    private static function hour(int $moment): array
+    {
+        $hour = intdiv($moment, 3600) - ($moment < 0 && 0 !== $moment % 3600 ? 1 : 0);
+        if (!isset(self::$hours[$hour])) {
+            if (\count(self::$hours) >= self::HOURS_KEPT) {
+                self::$hours = [];
+            }
+            $local = self::local($hour * 3600);
+            $weekday = (int) $local->format('N');
+            $clock = (int) $local->format('G');
+            self::$hours[$hour] = [
+                'week' => $local->format('o-\WW'),
+                'day' => $local->format('Y-m-d'),
+                'school' => $weekday <= 5 && $clock >= 8 && $clock < 18,
+            ];
+        }
+
+        return self::$hours[$hour];
     }
 
     private static function local(int $moment): \DateTimeImmutable

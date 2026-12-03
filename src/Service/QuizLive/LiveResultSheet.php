@@ -16,8 +16,13 @@ use App\Repository\QuizLiveParticipantRepository;
  * The host reads an account's full name here, which the room only read as « Prénom N. »: the
  * results are the host's, not the room's.
  *
+ * `seen` tells, beside each mark, whether the player was in the room when the question closed - a
+ * « none » is then a silence, a failure, and otherwise a question they joined too late to see
+ * (LiveQuestionAnalysis counts the same way). `graded` tells which questions have a right answer.
+ *
  * @phpstan-type ResultMark 'right'|'wrong'|'vote'|'none'
- * @phpstan-type ResultRow array{rank: int, participant: QuizLiveParticipant, name: string, status: 'class'|'account'|'guest', marks: list<ResultMark>, right: int, score: int}
+ * @phpstan-type ResultRow array{rank: int, participant: QuizLiveParticipant, name: string, status: 'class'|'account'|'guest', marks: list<ResultMark>, seen: list<bool>, right: int, score: int}
+ * @phpstan-type ResultSheet array{rows: list<ResultRow>, questions: int, scored: int, graded: list<bool>, accounts: int, guests: int, rightRate: int|null}
  */
 final class LiveResultSheet
 {
@@ -26,7 +31,7 @@ final class LiveResultSheet
     }
 
     /**
-     * @return array{rows: list<ResultRow>, questions: int, scored: int, accounts: int, guests: int, rightRate: int|null}
+     * @return ResultSheet
      */
     public function of(QuizLiveSession $session): array
     {
@@ -44,9 +49,11 @@ final class LiveResultSheet
             }
 
             $marks = [];
+            $seen = [];
             $ownRight = 0;
             foreach ($questions as $question) {
                 $answer = $byQuestion[(int) $question->getId()] ?? null;
+                $seen[] = null !== $answer;
                 $answered = null !== $answer && null !== $answer->getResponse();
                 if (!$question->getType()->hasRightAnswer()) {
                     $marks[] = $answered ? 'vote' : 'none';
@@ -70,6 +77,7 @@ final class LiveResultSheet
                 'name' => null === $student ? (string) $participant->getDisplayName() : ($student->getDisplayName() ?? (string) $participant->getDisplayName()),
                 'status' => null === $student ? 'guest' : (true === $program?->getStudents()->contains($student) ? 'class' : 'account'),
                 'marks' => $marks,
+                'seen' => $seen,
                 'right' => $ownRight,
                 'score' => $participant->getScore(),
             ];
@@ -81,6 +89,7 @@ final class LiveResultSheet
             'rows' => $rows,
             'questions' => \count($questions),
             'scored' => $scored,
+            'graded' => array_map(static fn ($question): bool => $question->getType()->hasRightAnswer(), $questions),
             'accounts' => \count($rows) - $guests,
             'guests' => $guests,
             'rightRate' => $asked > 0 ? (int) round($right / $asked * 100) : null,
