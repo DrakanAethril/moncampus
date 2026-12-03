@@ -207,11 +207,22 @@
 .cm-crm-journal__meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 11.5px; color: var(--cm-faint); }
 .cm-crm-journal__text { font-size: 13px; color: var(--cm-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
 .cm-crm-journal li.is-system .cm-crm-journal__text { color: var(--cm-muted); }
-.cm-crm-journal li.is-entry { display: none; }
-.cm-crm-journal.is-all li.is-entry { display: flex; }
-.cm-crm-composer { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
-.cm-crm-composer textarea { width: 100%; min-height: 64px; resize: vertical; }
+.cm-crm-composer {
+    display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px;
+    padding: 12px 14px; background: var(--cm-surface-soft); border: 1px solid var(--cm-border-soft); border-radius: var(--cm-radius);
+}
+.cm-crm-composer__title { margin: 0; font: 600 12px var(--cm-font-ui); color: var(--cm-muted); text-transform: uppercase; letter-spacing: .04em; }
+.cm-crm-composer textarea { width: 100%; min-height: 64px; resize: vertical; background: var(--cm-surface); }
 .cm-crm-composer__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.cm-crm-composer__kind { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12.5px; color: var(--cm-muted); }
+.cm-crm-composer__kind .cm-select { width: auto; background-color: var(--cm-surface); }
+.cm-crm-history { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--cm-border-faint); }
+.cm-crm-history__title { margin: 0; font: 600 12px var(--cm-font-ui); color: var(--cm-muted); text-transform: uppercase; letter-spacing: .04em; }
+.cm-crm-history__filters { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cm-crm-history__filters .cm-select { width: auto; }
+.cm-crm-history__filters .cm-input { flex: 1 1 140px; min-width: 0; }
+.cm-crm-history__empty { margin: 10px 0 0; font-size: 13px; color: var(--cm-faint); }
+.cm-crm-history__pager { padding: 10px 0 0; }
 .cm-crm-others { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
 .cm-crm-others li { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
 .cm-crm-inline { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0 2px; margin: 0; font: inherit; color: var(--cm-brand-strong); cursor: pointer; border-radius: 4px; }

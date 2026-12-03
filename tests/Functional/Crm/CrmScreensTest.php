@@ -215,14 +215,29 @@ class CrmScreensTest extends FunctionalTestCase
         $this->client->request('POST', '/crm/dossiers/'.$id.'/modality', ['_token' => $token, 'modality' => 'initial', 'date' => '2026-10-01', 'reason' => '']);
         self::assertResponseRedirects();
         $this->client->request('POST', '/crm/dossiers/'.$id.'/journal', ['_token' => $token, 'kind' => 'call', 'text' => 'Message laissé.']);
-        self::assertResponseRedirects();
+        self::assertResponseRedirects('/crm/dossiers/'.$id.'?journal=call#journal');
+        $this->client->request('POST', '/crm/dossiers/'.$id.'/journal', ['_token' => $token, 'kind' => 'note', 'text' => 'Rappeler jeudi.']);
+
+        // The history opens on the notes; « Dossier » lists what the CRM wrote; a search narrows.
+        $crawler = $this->client->request('GET', '/crm/dossiers/'.$id);
+        $history = $crawler->filter('turbo-frame#crm-journal .cm-crm-journal')->text();
+        self::assertStringContainsString('Rappeler jeudi.', $history);
+        self::assertStringNotContainsString('Message laissé.', $history);
+        self::assertSame(['note', 'call', 'mail', 'meeting', 'system'], $crawler->filter('select[name="journal"] option')->each(static fn ($o): string => (string) $o->attr('value')));
+        self::assertSame(['note', 'call', 'mail', 'meeting'], $crawler->filter('select[name="kind"] option')->each(static fn ($o): string => (string) $o->attr('value')));
+        $system = $this->client->request('GET', '/crm/dossiers/'.$id.'?journal=system')->filter('turbo-frame#crm-journal .cm-crm-journal li');
+        self::assertGreaterThan(0, $system->count());
+        self::assertStringNotContainsString('Rappeler jeudi.', $system->text());
+        $calls = $this->client->request('GET', '/crm/dossiers/'.$id.'?journal=call&journal_q=laisse')->filter('turbo-frame#crm-journal .cm-crm-journal li');
+        self::assertCount(1, $calls);
+        self::assertCount(0, $this->client->request('GET', '/crm/dossiers/'.$id.'?journal=call&journal_q=jeudi')->filter('turbo-frame#crm-journal .cm-crm-journal li'));
 
         $this->crmEntityManager()->clear();
         $dossier = $this->crmEntityManager()->find(CrmDossier::class, $id);
         self::assertInstanceOf(CrmDossier::class, $dossier);
         self::assertSame(CrmSituation::Active, $dossier->getSituation());
         self::assertSame(CrmModality::Initial, $dossier->getModality());
-        self::assertSame('Message laissé.', $dossier->getJournal()->last()->getText());
+        self::assertSame('Rappeler jeudi.', $dossier->getJournal()->last()->getText());
 
         $this->client->request('POST', '/crm/dossiers/'.$id.'/delete', ['_token' => $token]);
         self::assertResponseRedirects('/crm/programs/'.$this->program->getId());

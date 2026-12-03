@@ -44,4 +44,21 @@ enum CrmJournalKind: string implements HasBadge
     {
         return [self::Note, self::Call, self::Mail, self::Meeting];
     }
+
+    /**
+     * The kinds the dossier screen filters its journal by: the team's, then « Dossier » for every
+     * line the CRM wrote (Saisie included). Never offered when writing a line.
+     *
+     * @return list<self>
+     */
+    public static function filterKinds(): array
+    {
+        return [...self::teamKinds(), self::System];
+    }
+
+    /** Whether a line of this kind is listed when the journal is filtered on that one. */
+    public function isShownUnder(self $filter): bool
+    {
+        return self::System === $filter ? $this->isWrittenByTheCrm() : $this === $filter;
+    }
 }

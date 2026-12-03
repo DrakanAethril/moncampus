@@ -21,6 +21,7 @@ use App\Repository\CrmOriginRepository;
 use App\Service\Crm\CrmCandidateInput;
 use App\Service\Crm\CrmDossierInput;
 use App\Service\Crm\CrmDossierWriter;
+use App\Service\Crm\CrmJournalPage;
 use App\Service\Crm\CrmRefusal;
 use App\Service\Crm\CrmSearch;
 use App\Service\Crm\CrmSettings;
@@ -52,9 +53,14 @@ class DossierController extends AbstractController
     }
 
     #[Route(path: '/crm/dossiers/{id}', name: 'app_crm_dossier', methods: ['GET'])]
-    public function show(CrmDossier $dossier): Response
+    public function show(Request $request, CrmDossier $dossier): Response
     {
         $this->crmProgram($dossier->getProgram(), $this->settings);
+        $journalKind = CrmJournalKind::tryFrom(QueryValue::trimmed($request, 'journal'));
+        if (!\in_array($journalKind, CrmJournalKind::filterKinds(), true)) {
+            $journalKind = CrmJournalKind::Note;
+        }
+        $journalQuery = QueryValue::trimmed($request, 'journal_q');
 
         return $this->render('crm/dossier.html.twig', [
             'dossier' => $dossier,
@@ -64,6 +70,10 @@ class DossierController extends AbstractController
             'settings' => $this->settings,
             'others' => array_values(array_filter($dossier->getCandidate()->getDossiers()->toArray(), static fn (CrmDossier $d): bool => $d !== $dossier)),
             'teamKinds' => CrmJournalKind::teamKinds(),
+            'journalKinds' => CrmJournalKind::filterKinds(),
+            'journalKind' => $journalKind,
+            'journalQuery' => $journalQuery,
+            'journalPage' => CrmJournalPage::of($dossier->getJournal(), $journalKind, $journalQuery, QueryValue::int($request, 'journal_page', 1)),
             'today' => $this->writer->today(),
         ]);
     }
@@ -299,8 +309,9 @@ class DossierController extends AbstractController
     {
         $this->crmProgram($dossier->getProgram(), $this->settings);
         $this->assertCsrf($request);
+        $kind = CrmJournalKind::tryFrom($request->request->getString('kind')) ?? CrmJournalKind::Note;
         try {
-            $this->writer->addNote($dossier, CrmJournalKind::tryFrom($request->request->getString('kind')) ?? CrmJournalKind::Note, $request->request->getString('text'), $this->currentUser());
+            $this->writer->addNote($dossier, $kind, $request->request->getString('text'), $this->currentUser());
             $this->entityManager->flush();
         } catch (CrmRefusal $refusal) {
             foreach ($refusal->texts($this->translator) as $text) {
@@ -308,7 +319,8 @@ class DossierController extends AbstractController
             }
         }
 
-        return $this->redirect($this->dossierUrl($dossier).'#journal');
+        // The history opens on the kind just written, so the new line is in sight.
+        return $this->redirect($this->generateUrl('app_crm_dossier', ['id' => $dossier->getId(), 'journal' => $kind->value]).'#journal');
     }
 
     #[Route(path: '/crm/dossiers/{id}/delete', name: 'app_crm_dossier_delete', methods: ['POST'])]

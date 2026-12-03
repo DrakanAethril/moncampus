@@ -194,26 +194,75 @@
             <section class="cm-crm-card" id="journal">
                 <div class="cm-crm-subhead">
                     <h2 class="cm-crm-subhead__title">{{ 'crmJournalHeading'|trans }}</h2>
-                    <label class="cm-crm-check" style="font-size: 12px"><input type="checkbox" data-action="crm-board#entries"><span>{{ 'crmShowEntriesLabel'|trans }}</span></label>
                 </div>
+                {# Writing a line sits in a box of its own, so that its « Nature » is never read as the
+                   filter of the history below. #}
                 <form method="post" action="{{ path('app_crm_dossier_journal', {id: dossier.id}) }}" class="cm-crm-composer">
+                    <h3 class="cm-crm-composer__title">{{ 'crmJournalNewHeading'|trans }}</h3>
                     <input type="hidden" name="_token" value="{{ crm_csrf }}">
                     <textarea class="cm-input" name="text" required placeholder="{{ 'crmJournalPlaceholder'|trans }}" aria-label="{{ 'crmJournalTextLabel'|trans }}"></textarea>
                     <div class="cm-crm-composer__row">
-                        <select class="cm-select" name="kind" aria-label="{{ 'crmJournalKindLabel'|trans }}">
-                            {% for kind in teamKinds %}<option value="{{ kind.value }}">{{ kind.labelKey|trans }}</option>{% endfor %}
-                        </select>
+                        <label class="cm-crm-composer__kind">
+                            <span>{{ 'crmJournalKindLabel'|trans }}</span>
+                            <select class="cm-select" name="kind">
+                                {% for kind in teamKinds %}<option value="{{ kind.value }}">{{ kind.labelKey|trans }}</option>{% endfor %}
+                            </select>
+                        </label>
                         <twig:Cm:Button variant="primary" size="sm" type="submit">{{ 'crmJournalAddAction'|trans }}</twig:Cm:Button>
                     </div>
                 </form>
-                <ul class="cm-crm-journal">
-                    {% for line in dossier.journal|reverse %}
-                        <li class="{{ line.kind.value == 'system' ? 'is-system' : (line.kind.value == 'entry' ? 'is-system is-entry' : '') }}">
-                            <div class="cm-crm-journal__meta"><twig:Cm:Badge :of="line.kind"/><span>{{ line.occurredOn|date('d/m/Y') }} · {{ line.authorName }}</span></div>
-                            <div class="cm-crm-journal__text">{{ line.text }}</div>
-                        </li>
-                    {% endfor %}
-                </ul>
+                <turbo-frame id="crm-journal" data-turbo-action="advance">
+                    <div class="cm-crm-history">
+                        <h3 class="cm-crm-history__title">{{ 'crmJournalHistoryHeading'|trans }}</h3>
+                        <form method="get" action="{{ path('app_crm_dossier', {id: dossier.id}) }}" class="cm-crm-history__filters" role="search">
+                            <select class="cm-select" name="journal" aria-label="{{ 'crmJournalFilterLabel'|trans }}" data-controller="auto-submit" data-action="change->auto-submit#submit">
+                                {% for kind in journalKinds %}<option value="{{ kind.value }}"{{ kind == journalKind ? ' selected' }}>{{ kind.labelKey|trans }}</option>{% endfor %}
+                            </select>
+                            <input class="cm-input" type="search" name="journal_q" value="{{ journalQuery }}" placeholder="{{ 'crmJournalSearchPlaceholder'|trans }}" aria-label="{{ 'crmJournalSearchLabel'|trans }}">
+                            <twig:Cm:Button variant="outline" size="sm" type="submit">{{ 'crmJournalSearchAction'|trans }}</twig:Cm:Button>
+                        </form>
+                    </div>
+                    {% if journalPage.lines is empty %}
+                        <p class="cm-crm-history__empty">{{ (journalQuery is empty ? 'crmJournalEmptyLabel' : 'crmJournalNoMatchLabel')|trans }}</p>
+                    {% else %}
+                        <ul class="cm-crm-journal">
+                            {% for line in journalPage.lines %}
+                                <li class="{{ line.kind.isWrittenByTheCrm() ? 'is-system' }}">
+                                    <div class="cm-crm-journal__meta"><twig:Cm:Badge :of="line.kind"/><span>{{ line.occurredOn|date('d/m/Y') }} · {{ line.authorName }}</span></div>
+                                    <div class="cm-crm-journal__text">{{ line.text }}</div>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        {% set journal_query = {id: dossier.id, journal: journalKind.value}|merge(journalQuery is empty ? {} : {journal_q: journalQuery}) %}
+                        <div class="cm-pager cm-crm-history__pager">
+                            {% if journalPage.pages > 1 %}
+                                <nav class="cm-pager__pages" aria-label="{{ 'crmJournalPagerLabel'|trans }}">
+                                    {% set page = journalPage.page %}
+                                    {% if page > 1 %}
+                                        <a class="cm-pager__link" href="{{ path('app_crm_dossier', journal_query|merge({journal_page: page - 1})) }}" rel="prev">{{ 'datatablePaginatePreviousLabel'|trans }}</a>
+                                    {% else %}
+                                        <span class="cm-pager__link is-disabled" aria-disabled="true">{{ 'datatablePaginatePreviousLabel'|trans }}</span>
+                                    {% endif %}
+                                    {% for number in 1..journalPage.pages %}
+                                        {% if number == page %}
+                                            <span class="cm-pager__link is-current" aria-current="page">{{ number }}</span>
+                                        {% elseif number == 1 or number == journalPage.pages or (number >= page - 1 and number <= page + 1) %}
+                                            <a class="cm-pager__link" href="{{ path('app_crm_dossier', journal_query|merge({journal_page: number})) }}">{{ number }}</a>
+                                        {% elseif number == page - 2 or number == page + 2 %}
+                                            <span class="cm-pager__gap" aria-hidden="true">…</span>
+                                        {% endif %}
+                                    {% endfor %}
+                                    {% if page < journalPage.pages %}
+                                        <a class="cm-pager__link" href="{{ path('app_crm_dossier', journal_query|merge({journal_page: page + 1})) }}" rel="next">{{ 'datatablePaginateNextLabel'|trans }}</a>
+                                    {% else %}
+                                        <span class="cm-pager__link is-disabled" aria-disabled="true">{{ 'datatablePaginateNextLabel'|trans }}</span>
+                                    {% endif %}
+                                </nav>
+                            {% endif %}
+                            <span class="cm-pager__count">{{ 'crmJournalCountLabel'|trans({'%count%': journalPage.total}) }}</span>
+                        </div>
+                    {% endif %}
+                </turbo-frame>
             </section>
         </div>
     </div>
