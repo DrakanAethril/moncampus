@@ -7,10 +7,10 @@
 # `measured_at` is displayed next to the two values: a dated figure that has aged stays true, an
 # undated figure becomes a lie. The /beaup-deploy skill measures them again on every production
 # release.
-measured_at: '2026-11-26'
+measured_at: '2026-12-03'
 
 # git rev-list --count HEAD
-commits: 3165
+commits: 3176
 
 # bin/phpunit --list-tests
-tests: 5207
+tests: 5227
