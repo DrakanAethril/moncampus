@@ -1002,6 +1002,11 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     without modality takes the formation's, a piece without date is « date inconnue ».
   - Dialogs are server fragments fetched into one `<dialog>` and posted back through fetch
     (`crm_dialog_controller.js`): a refusal is the fragment again with a 422, a success a redirect.
+  - **A dossier's journal is written in a box of its own and read in a history below it**, filtered
+    by one kind at a time - the team's four, then « Dossier » for every line the CRM wrote, pieces
+    entered included (`CrmJournalKind::filterKinds()`, never offered when writing) - searched and
+    paged ten at a time (`CrmJournalPage`, a `<turbo-frame>`). No « every kind »: it opens on the
+    notes, and after a line is added on the kind just written.
 - **Accès aux fonctionnalités** — `App\Enum\Feature` (63 cases) + `#[RequiresFeature]` +
   `App\Security\FeatureAccess`: which features are lit, per role and per formation. Gestion >
   Fonctionnalités is the screen. **The whole Pédagogie family is off by default**, with four
