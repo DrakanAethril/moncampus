@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\InternshipEvaluationPeriod;
+use App\Entity\InternshipTutorLink;
 use App\Entity\Program;
 use App\Entity\SchoolYear;
 use App\Entity\User;
@@ -32,7 +34,8 @@ use App\Service\ReminderBatch\ReminderWaiting;
  * An alternance waits on at most one person at a time: the tutor or the alternant of the
  * engagement, or of the first bilan not closed - the order is AlternancePeriodStatusResolver's,
  * read here through an index of the formation's signatures rather than four queries per alternance.
- * The centre's signature and the supervisor's closing are not here: no reminder chases them.
+ * The centre's signature and the supervisor's closing are not on it: no reminder chases them. The
+ * bilans awaiting the latter are read apart (awaitingCentre()), for the staff dashboard.
  *
  * A bilan is named by its rank among the formation's active bilans (design/validated/
  * ufa-reminder-batches.md, Q2), which is what lets one batch chase « the 2nd bilan » of several
@@ -140,9 +143,51 @@ final readonly class AlternanceReminderBoard
     }
 
     /**
+     * The bilans whose last signature, the centre's (the chargé de suivi closing it), is all that is
+     * left - in the real formations, as the relances banner reads them. No reminder chases it, so it
+     * is not on the board above; the staff dashboard announces it from the first day it waits,
+     * whatever the bilan's end date.
+     *
+     * @return list<CentreSignatureWaiting>
+     */
+    public function awaitingCentre(?User $viewer): array
+    {
+        $awaiting = [];
+        foreach ($this->programs($viewer, false) as $program) {
+            foreach ($this->currentSteps($program) as [$tutorLink, $step, $period, $rank]) {
+                if (AlternanceStepStatus::STEP_SUPERVISOR === $step && null !== $period && null !== $rank) {
+                    $awaiting[] = new CentreSignatureWaiting($program, $tutorLink, $period, $rank);
+                }
+            }
+        }
+
+        return $awaiting;
+    }
+
+    /**
      * @return list<ReminderWaiting>
      */
     private function waitingInProgram(Program $program): array
+    {
+        $waiting = [];
+        foreach ($this->currentSteps($program) as [$tutorLink, $step, $period, $rank]) {
+            $batchStep = ReminderBatchStep::fromStatusStep($step);
+            if (null !== $batchStep) {
+                $waiting[] = new ReminderWaiting($program, $tutorLink, new ReminderBatchTarget($batchStep, $rank), $period);
+            }
+        }
+
+        return $waiting;
+    }
+
+    /**
+     * Where each live alternance of the formation stands: the engagement's step while it is not
+     * complete, else the first bilan not closed, with its rank. An alternance whose bilans are all
+     * closed is left out.
+     *
+     * @return list<array{InternshipTutorLink, string, InternshipEvaluationPeriod|null, int|null}>
+     */
+    private function currentSteps(Program $program): array
     {
         $tutorLinks = $this->tutorLinkRepository->findAllActiveForProgram($program);
         if ([] === $tutorLinks) {
@@ -161,7 +206,7 @@ final readonly class AlternanceReminderBoard
         // the resolver alone would ask four per alternance and per bilan.
         $index = null;
 
-        $waiting = [];
+        $steps = [];
         foreach ($tutorLinks as $tutorLink) {
             if ($tutorLink->isTerminated()) {
                 continue;
@@ -170,10 +215,7 @@ final readonly class AlternanceReminderBoard
             $signed = $signatures[(int) $tutorLink->getId()] ?? ['tutor' => false, 'student' => false, 'center' => false];
             $engagementStep = AlternancePeriodStatusResolver::engagementStep($signed['tutor'], $signed['student'], $signed['center']);
             if (null !== $engagementStep) {
-                $step = ReminderBatchStep::fromStatusStep($engagementStep);
-                if (null !== $step) {
-                    $waiting[] = new ReminderWaiting($program, $tutorLink, new ReminderBatchTarget($step, null), null);
-                }
+                $steps[] = [$tutorLink, $engagementStep, null, null];
                 continue;
             }
 
@@ -189,14 +231,13 @@ final readonly class AlternanceReminderBoard
             );
 
             foreach ($this->statusResolver->resolveStepsForAllPeriods($tutorLink, $periods, $index) as $periodId => $status) {
-                $step = ReminderBatchStep::fromStatusStep($status->step);
-                if (null !== $step && null !== $status->period) {
-                    $waiting[] = new ReminderWaiting($program, $tutorLink, new ReminderBatchTarget($step, $rankByPeriodId[$periodId]), $status->period);
+                if (AlternanceStepStatus::STEP_CLOSED !== $status->step && null !== $status->period) {
+                    $steps[] = [$tutorLink, $status->step, $status->period, $rankByPeriodId[$periodId]];
                     break;
                 }
             }
         }
 
-        return $waiting;
+        return $steps;
     }
 }

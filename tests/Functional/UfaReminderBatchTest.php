@@ -10,6 +10,7 @@ use App\Entity\InternshipLivretEngagement;
 use App\Entity\InternshipReminder;
 use App\Entity\InternshipReminderBatch;
 use App\Entity\InternshipReminderBatchItem;
+use App\Entity\InternshipStudentEvaluation;
 use App\Entity\InternshipTutorEvaluation;
 use App\Entity\InternshipTutorLink;
 use App\Entity\Modality;
@@ -260,6 +261,34 @@ class UfaReminderBatchTest extends FunctionalTestCase
         $this->client->request('GET', '/ufa/reminder-batches/'.$batch->getId().'?filter=excluded');
         self::assertResponseIsSuccessful();
         self::assertSelectorCount(1, '.cm-rb-table tbody tr');
+    }
+
+    public function testABilanWaitingOnTheCentreIsAnnouncedOnTheStaffDashboardBeforeItsEndDate(): void
+    {
+        // Ada's bilan, which ends on 30/11, has both signatures; only the chargé de suivi's closing is left.
+        $link = $this->entityManager->find(InternshipTutorLink::class, $this->links['ada']->getId());
+        $period = $this->entityManager->find(InternshipEvaluationPeriod::class, $this->period->getId());
+        self::assertNotNull($link);
+        self::assertNotNull($period);
+        $admin = $this->entityManager->find(User::class, $this->admin->getId());
+        $tutorEvaluation = new InternshipTutorEvaluation($link, $period);
+        $tutorEvaluation->setSignedAt(new \DateTimeImmutable('2026-11-02'));
+        $tutorEvaluation->setCreatedBy($admin);
+        $this->entityManager->persist($tutorEvaluation);
+        $student = $link->getStudent();
+        self::assertNotNull($student);
+        $studentEvaluation = new InternshipStudentEvaluation($student, $this->program, $period);
+        $studentEvaluation->setSignedAt(new \DateTimeImmutable('2026-11-03'));
+        $studentEvaluation->setCreatedBy($admin);
+        $this->entityManager->persist($studentEvaluation);
+        $this->entityManager->flush();
+
+        $this->client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('body', '1 bilan en attente de la signature du centre de formation');
+        self::assertSelectorExists(\sprintf('a[href="/ufa/alternances/%d/periods/%d/supervisor/comportement"]', $link->getId(), $period->getId()));
+        self::assertSelectorExists('a[href="/ufa?step=supervisor:1"]');
     }
 
     public function testTheOldGroupedScreenLeadsToTheBatches(): void
