@@ -26,6 +26,16 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.05'
+      date: '2026-12-05'
+      summary: "Le connecteur Claude, toujours en essai, sait construire une progression pédagogique : reprendre une séquence pour une classe, la planifier sur l'emploi du temps, ajuster le placement et récupérer l'export PDF de la progression."
+      entries:
+          - type: nouveaute
+            title: "Connecteur Claude, en essai : créer et ajuster une progression pédagogique"
+            detail: "Une séquence de la bibliothèque se reprend pour une classe d'une année, puis se planifie dans la progression de la matière ; l'ordre des séquences, leur date de départ et le placement des séances se règlent depuis la conversation, et le placement ne se valide qu'à la demande de l'enseignant."
+          - type: nouveaute
+            title: "Connecteur Claude, en essai : récupérer l'export PDF d'une progression, daté ou sans dates"
+            detail: "Le document est déposé dans la bibliothèque de fichiers de l'enseignant."
     - version: '2026.12.03'
       date: '2026-12-03'
       summary: "Les résultats d'un concours live s'exportent en CSV avec une note sur 20, l'écran des résultats des serious games est refait, et le menu UFA devient « Alternances », avec la fiche du tuteur et les bilans à clôturer annoncés sur l'accueil du personnel."
