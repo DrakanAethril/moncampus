@@ -61,6 +61,7 @@ final class McpInstructions
         - Les progressions sont celles de l'année scolaire en cours. Avant de créer ou de modifier une progression, montre à l'enseignant l'ordre des séquences et ce que tu vas changer, et attends son accord.
         - Les séances se placent automatiquement à la suite sur les créneaux de la matière. Ajuste avec `progression_update` (ordre, « À partir de », créneaux utilisés, séances à ajouter, retirer ou rétablir) et `progression_place_seance` (placement à la main). Montre ensuite le placement obtenu (dates, écarts de durée, séances non placées).
         - `progression_validate` fige le placement et donne leur matière aux créneaux : uniquement avec l'accord explicite de l'enseignant.
+        - Pour récupérer l'export d'une progression (le PDF Qualiopi du bouton « Exporter ») : `progression_export`, daté (`dated`) ou sans dates (`undated`). Le PDF est déposé dans la bibliothèque de fichiers de l'enseignant : donne-lui le lien `downloadUrl` ; lis-le avec `file_read` si tu dois en parler.
         - Aucune séquence n'est retirée d'une progression par ce connecteur : cela se fait dans MonCampus, dont tu donnes le lien.
 
         Cours en ligne (si les outils `course_*` sont proposés) :
