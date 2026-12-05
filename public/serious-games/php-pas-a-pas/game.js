@@ -270,10 +270,14 @@
   function bindEditor(html, onChange) {
     var ta = $('#php', main), pre = $('.ed .area pre', main), gut = $('.ed .gut', main);
     if (!ta) return null;
+    /* A long line wraps on a phone: the gutter leaves its number on the first row and blanks under it,
+       measured on the highlighted copy, one block per line. */
     var paint = function () {
-      pre.innerHTML = hlCode(ta.value, html) + '\n';
-      var n = Math.max(3, ta.value.split('\n').length), nums = [];
-      for (var i = 0; i < n; i++) nums.push(i + 2);
+      var lines = ta.value.split('\n');
+      pre.innerHTML = lines.map(function (l) { return '<span class="ln">' + (hlLine(l, html) || ' ') + '</span>'; }).join('');
+      var row = parseFloat(getComputedStyle(pre).lineHeight) || 25.6, nums = [];
+      $$('.ln', pre).forEach(function (el, i) { nums.push(String(i + 2)); for (var k = Math.round(el.offsetHeight / row); k > 1; k--) nums.push(''); });
+      for (var j = lines.length; j < 3; j++) nums.push(String(j + 2));
       gut.textContent = nums.join('\n');
     };
     ta.addEventListener('input', function () {
@@ -290,6 +294,7 @@
       if (e.key === 'Tab' && !e.shiftKey) { e.preventDefault(); insertInto(ta, '⇥'); }
     });
     paint();
+    if (window.ResizeObserver) new ResizeObserver(function () { paint(); }).observe(pre.parentNode);
     lastField = ta;
     return ta;
   }

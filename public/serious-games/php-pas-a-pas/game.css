@@ -292,6 +292,7 @@ table.g td.null { color: var(--ink2); font-style: italic; }
 .ed-body .area { position: relative; flex: 1; min-width: 0; }
 .ed-body pre, .ed-body textarea { margin: 0; padding: 0 12px 0 0; border: 0; font: 500 16px/1.6 var(--fm); letter-spacing: 0; tab-size: 4; white-space: pre-wrap; overflow-wrap: anywhere; word-break: normal; }
 .ed-body pre { pointer-events: none; min-height: 4.8em; color: var(--con-ink); }
+.ed-body pre .ln { display: block; }
 .ed-body textarea { position: absolute; inset: 0; width: 100%; height: 100%; resize: none; background: transparent; color: transparent; caret-color: var(--con-hl); outline: none; overflow: hidden; display: block; min-height: 0; }
 .ed-body textarea::placeholder { color: var(--con-dim); font-style: italic; }
 .ed-body textarea::selection { background: rgba(143, 233, 255, .3); color: transparent; }
