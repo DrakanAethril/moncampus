@@ -35,7 +35,7 @@ final readonly class WhoamiTool implements McpTool
 
     public function description(): string
     {
-        return 'Renvoie le nom de l\'utilisateur connecté, ses rôles, les formations (classes) où il enseigne et les fonctionnalités de MonCampus qui lui sont ouvertes. À appeler en début de conversation pour savoir dans quel contexte on travaille.';
+        return 'Renvoie le nom de l\'utilisateur connecté, ses rôles, les formations (classes, chacune d\'une année scolaire) où il enseigne et les fonctionnalités de MonCampus qui lui sont ouvertes. À appeler en début de conversation pour savoir dans quel contexte on travaille.';
     }
 
     public function inputSchema(): array
@@ -58,7 +58,14 @@ final readonly class WhoamiTool implements McpTool
         $user = $call->user;
         $programs = [];
         foreach ($this->programs->findAllForTeacher($user) as $program) {
-            $programs[] = ['id' => $program->getId(), 'shortName' => $program->getDisplayShortName(), 'name' => $program->getDisplayName()];
+            $schoolYear = $program->getSchoolYear();
+            $programs[] = [
+                'id' => $program->getId(),
+                'shortName' => $program->getDisplayShortName(),
+                'name' => $program->getDisplayName(),
+                // A class IS one school year's: the year tells two classes of the same name apart.
+                'schoolYear' => null === $schoolYear ? null : ['start' => $schoolYear->getStartDate()?->format('Y-m-d'), 'end' => $schoolYear->getEndDate()?->format('Y-m-d')],
+            ];
         }
 
         $features = [];
