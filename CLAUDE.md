@@ -829,7 +829,9 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   `ProgressionSequenceAvailability` allows, `progression_update` sets the order and each séquence's
   options, séances added / retired / restored (« Retirer » keeps the row), `progression_place_seance`
   goes through `ProgressionPlacementService::associate()` on the séquence's own slot pool, and
-  `progression_validate` is « Valider le placement ». Every write reads the whole call before
+  `progression_validate` is « Valider le placement ». `progression_export` is the « Exporter » PDF
+  (`ProgressionQualiopiExporter`, dated or undated), deposited in the teacher's file library through
+  `FileLibraryWriter` under the screen's file name - never handed over as bytes. Every write reads the whole call before
   writing and ends on one replan; nothing takes a séquence out of a progression (the screen's). `format_guide` is assembled from the import assistants' own catalogues,
   so the screen's prompt and the connector's guide cannot drift. `Feature::ClaudeConnector` is off
   for every role; an admin tries it first. `DocumentTextExtractor` reads PDF (poppler's `pdftotext`,

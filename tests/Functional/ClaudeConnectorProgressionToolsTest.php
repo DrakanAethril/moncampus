@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\FileLibraryNode;
 use App\Entity\LessonSession;
 use App\Entity\Program;
 use App\Entity\Progression;
@@ -15,7 +16,10 @@ use App\Entity\Topic;
 use App\Entity\TopicGroup;
 use App\Entity\User;
 use App\Enum\VisibilityLevel;
+use App\Service\GotenbergClient;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
 
 /**
  * A séquence written through the connector, copied for one class of one year, then planned in that
@@ -239,6 +243,35 @@ class ClaudeConnectorProgressionToolsTest extends FunctionalTestCase
         $foreign = $this->callTool($colleagueToken, 'sequence_instantiate', ['sequenceId' => $sequence['data']['id'], 'programId' => $other->getId()]);
         self::assertTrue($foreign['isError']);
         self::assertStringContainsString('introuvable', $foreign['text']);
+    }
+
+    public function testTheExportIsDepositedInTheLibraryUnderTheScreensName(): void
+    {
+        // Gotenberg is a second container this environment does not reach: what is pinned is the
+        // way the document travels, not how it is drawn.
+        static::getContainer()->set(GotenbergClient::class, new GotenbergClient(
+            new MockHttpClient(new MockResponse("%PDF-1.4\n1 0 obj << >> endobj\ntrailer << >>\n%%EOF\n", ['response_headers' => ['content-type' => 'application/pdf']])),
+            'http://gotenberg.test',
+        ));
+        $token = $this->accessTokenFor($this->teacher);
+        $created = $this->callTool($token, 'progression_create', ['topicId' => $this->topic->getId(), 'sequences' => [['sequenceInstanceId' => $this->instance('Séquence exportée', 1)->getId()]]]);
+        $progressionId = ((array) $created['data']['progression'])['id'];
+
+        $export = $this->callTool($token, 'progression_export', ['progressionId' => $progressionId, 'mode' => 'undated']);
+
+        self::assertFalse($export['isError'], $export['text']);
+        self::assertSame('progression-b3-automatisation-test-1-sans-dates.pdf', $export['data']['name']);
+        $file = $this->entityManager->find(FileLibraryNode::class, $export['data']['fileId']);
+        self::assertInstanceOf(FileLibraryNode::class, $file);
+        self::assertSame($this->teacher->getId(), $file->getOwner()->getId());
+        self::assertIsString($export['data']['downloadUrl']);
+        self::assertStringContainsString('/tools/file-library/'.$file->getId().'/download', $export['data']['downloadUrl']);
+
+        // Somebody else's progression is not exported for them.
+        $colleague = $this->createUser(['ROLE_USER', 'ROLE_TEACHER'], 'prof.colleague');
+        $refused = $this->callTool($this->accessTokenFor($colleague), 'progression_export', ['progressionId' => $progressionId]);
+        self::assertTrue($refused['isError']);
+        self::assertStringContainsString('introuvable', $refused['text']);
     }
 
     private function slot(\DateTimeImmutable $day): LessonSession
