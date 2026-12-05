@@ -821,8 +821,18 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   Claude the measured `readerCount` first; `share_duplicate` has a `dryRun` (the confirmation
   screen: folders, weight, quota) and files the copy straight into a folder of the teacher's own -
   every folder and séquence it names is checked to be theirs, past the folder voters' staff bypass.
-  `progression_get` is **read-only**: Claude suggests a progression, the teacher builds it on the
-  progression screens (`McpTimetable` holds the shared doors). `format_guide` is assembled from the import assistants' own catalogues,
+  **Progressions are written through the progression screens' own doors** (`App\Mcp\McpProgressions`,
+  the one reading and access point; `McpTimetable` holds the créneau shape): `sequence_instantiate`
+  copies a library séquence for one class of one year (`SequenceInstantiationService`, one copy per
+  séquence and class, a retried call answers the copy already made), `progression_create` (a matière
+  the teacher *holds* this school year, with none) and `progression_add_sequences` add copies
+  `ProgressionSequenceAvailability` allows, `progression_update` sets the order and each séquence's
+  options, séances added / retired / restored (« Retirer » keeps the row), `progression_place_seance`
+  goes through `ProgressionPlacementService::associate()` on the séquence's own slot pool, and
+  `progression_validate` is « Valider le placement ». `progression_export` is the « Exporter » PDF
+  (`ProgressionQualiopiExporter`, dated or undated), deposited in the teacher's file library through
+  `FileLibraryWriter` under the screen's file name - never handed over as bytes. Every write reads the whole call before
+  writing and ends on one replan; nothing takes a séquence out of a progression (the screen's). `format_guide` is assembled from the import assistants' own catalogues,
   so the screen's prompt and the connector's guide cannot drift. `Feature::ClaudeConnector` is off
   for every role; an admin tries it first. `DocumentTextExtractor` reads PDF (poppler's `pdftotext`,
   in the image since this lot), Word, PowerPoint, OpenDocument, Excel and HTML;

@@ -53,7 +53,16 @@ final class McpInstructions
         - Avant d'écrire un cahier de texte, lis la séance avec `lesson_log_get`, propose le texte à l'enseignant et attends son accord ; n'appelle `lesson_log_write` qu'ensuite. Ne remplace jamais une partie déjà remplie sans qu'il le demande.
         - Pour joindre un document à une partie du cahier de texte (support, énoncé, correction), utilise `lesson_log_attach` : un fichier de la bibliothèque (`fileId`, trouvé avec `file_list` ou créé d'abord avec `file_create`) ou un lien externe (`url`). Le document suit la visibilité de sa partie.
         - Dis toujours si le cahier de texte est visible des étudiants ou masqué.
-        - `progression_get` sert à savoir où en est la classe et à suggérer une progression ; ce connecteur n'écrit aucune progression : l'enseignant la construit dans MonCampus.
+        - `progression_get` sert à savoir où en est la classe, à suggérer une progression et à trouver les identifiants des outils `progression_*`.
+
+        Séquences et progressions :
+        - Une séquence de bibliothèque (`sequence_create`, `sequence_get`) est un modèle. Pour l'enseigner à une classe, on la copie pour cette classe d'une année scolaire avec `sequence_instantiate` (`programId` donné par `whoami`, qui indique l'année de chaque classe) : c'est cette copie (`sequenceInstanceId`) qu'une progression planifie. Une séquence ne se copie qu'une fois par classe ; avant de copier, regarde `unplannedSequences` dans `progression_get` : la copie existe peut-être déjà.
+        - Pour créer une séquence complète puis la planifier : `format_guide` (« sequence »), `sequence_validate`, `sequence_create`, puis `sequence_instantiate`, puis `progression_create` (matière sans progression) ou `progression_add_sequences` (progression existante).
+        - Les progressions sont celles de l'année scolaire en cours. Avant de créer ou de modifier une progression, montre à l'enseignant l'ordre des séquences et ce que tu vas changer, et attends son accord.
+        - Les séances se placent automatiquement à la suite sur les créneaux de la matière. Ajuste avec `progression_update` (ordre, « À partir de », créneaux utilisés, séances à ajouter, retirer ou rétablir) et `progression_place_seance` (placement à la main). Montre ensuite le placement obtenu (dates, écarts de durée, séances non placées).
+        - `progression_validate` fige le placement et donne leur matière aux créneaux : uniquement avec l'accord explicite de l'enseignant.
+        - Pour récupérer l'export d'une progression (le PDF Qualiopi du bouton « Exporter ») : `progression_export`, daté (`dated`) ou sans dates (`undated`). Le PDF est déposé dans la bibliothèque de fichiers de l'enseignant : donne-lui le lien `downloadUrl` ; lis-le avec `file_read` si tu dois en parler.
+        - Aucune séquence n'est retirée d'une progression par ce connecteur : cela se fait dans MonCampus, dont tu donnes le lien.
 
         Cours en ligne (si les outils `course_*` sont proposés) :
         - Un cours en ligne est publié sur la page publique de l'enseignant, lisible sans compte. Il porte une fiche (titre, résumé, description, tags, durée) et des supports : cours interactif, version PDF, fiche de synthèse, vidéo.
