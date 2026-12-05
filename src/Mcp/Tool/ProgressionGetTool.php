@@ -5,14 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tool;
 
 use App\Entity\LessonSession;
-use App\Entity\Progression;
-use App\Entity\ProgressionSeance;
-use App\Entity\ProgressionSequence;
-use App\Entity\SequenceInstance;
 use App\Entity\Topic;
 use App\Entity\User;
 use App\Enum\Feature;
 use App\Mcp\McpLinks;
+use App\Mcp\McpProgressions;
 use App\Mcp\McpTimetable;
 use App\Mcp\McpTool;
 use App\Mcp\McpToolCall;
@@ -21,12 +18,8 @@ use App\Mcp\McpToolResult;
 use App\Repository\LessonSessionRepository;
 use App\Repository\ProgressionRepository;
 use App\Repository\ProgressionSeancePlacementRepository;
-use App\Repository\SchoolYearRepository;
-use App\Repository\TopicRepository;
-use App\Security\Voter\ProgressionVoter;
 use App\Service\ProgressionSequenceAvailability;
 use Symfony\Component\Clock\ClockInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 
 /**
  * The teacher's progressions pédagogiques, and the emploi du temps they are laid onto - read only.
@@ -37,8 +30,8 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
  * progression's séquences and séances in order, and the class's séquences not planned yet - what
  * Claude needs to follow where the class is at, or to **suggest** a progression.
  *
- * Suggest, and nothing more: no tool of the connector writes a progression. Planning is the
- * teacher's gesture on the progression screens, where the placement is computed and validated.
+ * The writes are the progression_* tools beside it; this one only reads, in the shape they answer
+ * in (App\Mcp\McpProgressions), so an id read here is the one they take.
  *
  * A matière is reached the way App\Controller\ProgressionController reaches it: held by the
  * teacher (Topic::$teachers), or carrying a progression App\Security\Voter\ProgressionVoter lets
@@ -47,13 +40,11 @@ use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 final readonly class ProgressionGetTool implements McpTool
 {
     public function __construct(
-        private SchoolYearRepository $schoolYears,
-        private TopicRepository $topics,
+        private McpProgressions $progressionAccess,
         private ProgressionRepository $progressions,
         private LessonSessionRepository $sessions,
         private ProgressionSeancePlacementRepository $placements,
         private ProgressionSequenceAvailability $availability,
-        private AuthorizationCheckerInterface $authorization,
         private McpTimetable $timetable,
         private McpLinks $links,
         private ClockInterface $clock,
@@ -72,7 +63,7 @@ final readonly class ProgressionGetTool implements McpTool
 
     public function description(): string
     {
-        return 'Sans topicId : liste les matières de l\'enseignant pour l\'année scolaire en cours, avec le volume horaire prévu, le volume de l\'emploi du temps (fait et restant) et la progression si elle existe. Avec topicId : tous les créneaux de l\'année de cette matière (date, horaires, durée, groupes, séance prévue dessus), la progression (séquences et séances dans l\'ordre, durées prévues et placées, statut de placement, évaluations) et les séquences de la classe pas encore planifiées. Sert à savoir où en est la classe, et à suggérer une progression d\'après l\'emploi du temps. Lecture seule : ce connecteur n\'écrit aucune progression.';
+        return 'Sans topicId : liste les matières de l\'enseignant pour l\'année scolaire en cours, avec le volume horaire prévu, le volume de l\'emploi du temps (fait et restant) et la progression si elle existe. Avec topicId : tous les créneaux de l\'année de cette matière (date, horaires, durée, groupes, séance prévue dessus), la progression (séquences et séances dans l\'ordre, durées prévues et placées, statut de placement, évaluations) et les séquences de la classe pas encore planifiées. Sert à savoir où en est la classe, à suggérer une progression d\'après l\'emploi du temps, et à trouver les identifiants que prennent les outils progression_* (id de la progression, de ses séquences et de ses séances, sequenceInstanceId des séquences de la classe non planifiées, sessionId des créneaux).';
     }
 
     public function inputSchema(): array
@@ -98,7 +89,7 @@ final readonly class ProgressionGetTool implements McpTool
 
     public function call(McpToolCall $call): McpToolResult
     {
-        $topics = $this->reachableTopics($call->user);
+        $topics = $this->progressionAccess->reachableTopics($call->user);
         $topicId = $call->optionalId('topicId');
 
         if (null === $topicId) {
@@ -193,105 +184,11 @@ final readonly class ProgressionGetTool implements McpTool
                 ],
                 'timetable' => $this->volume($slots),
                 'slots' => $slotRows,
-                'progression' => null === $progression ? null : $this->progression($progression),
-                'unplannedSequences' => array_map($this->sequenceInstance(...), $unplanned),
+                'progression' => null === $progression ? null : $this->progressionAccess->view($progression),
+                'unplannedSequences' => array_map($this->progressionAccess->instanceView(...), $unplanned),
                 'url' => null === $progression ? $this->links->url('app_progression_new') : $this->links->url('app_progression_show', ['id' => $progression->getId()]),
             ],
         );
-    }
-
-    /** @return array<string, mixed> */
-    private function progression(Progression $progression): array
-    {
-        $sequences = [];
-        foreach ($progression->getSequences() as $sequence) {
-            $sequences[] = $this->sequence($sequence);
-        }
-
-        $teachers = [];
-        foreach ($progression->getTeachers() as $teacher) {
-            $teachers[] = $teacher->getDisplayName();
-        }
-
-        return [
-            'id' => $progression->getId(),
-            'teachers' => $teachers,
-            'plannedMinutes' => $progression->getPlannedMinutes(),
-            'placedMinutes' => $progression->getPlacedMinutes(),
-            'evaluationsByNature' => $progression->getEvaluationCountsByNature(),
-            'sequences' => $sequences,
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function sequence(ProgressionSequence $sequence): array
-    {
-        $seances = [];
-        foreach ($sequence->getSeances() as $seance) {
-            if (!$seance->isRemoved()) {
-                $seances[] = $this->seance($seance);
-            }
-        }
-
-        return [
-            'id' => $sequence->getId(),
-            'position' => $sequence->getPosition(),
-            'title' => $sequence->getTitle(),
-            'sequenceInstanceId' => $sequence->getSequenceInstance()?->getId(),
-            'status' => $sequence->getStatus()->value,
-            'placeInTimetable' => $sequence->isPlaceInTimetable(),
-            'forcedStartDate' => $sequence->getForcedStartDate()?->format('Y-m-d'),
-            'oneSeancePerWeek' => $sequence->isOneSeancePerWeek(),
-            'plannedMinutes' => $sequence->getPlannedMinutes(),
-            'placedMinutes' => $sequence->getPlacedMinutes(),
-            'firstDay' => $sequence->getFirstPlacedDay()?->format('Y-m-d'),
-            'lastDay' => $sequence->getLastPlacedDay()?->format('Y-m-d'),
-            'objectives' => $this->timetable->plain($sequence->getSequenceInstance()?->getObjectifs()),
-            'seances' => $seances,
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function seance(ProgressionSeance $seance): array
-    {
-        $placed = [];
-        foreach ($seance->getActivePlacements() as $placement) {
-            $placed[] = [
-                'sessionId' => $placement->getLessonSession()?->getId(),
-                'date' => $placement->getLessonSession()?->getDay()?->format('Y-m-d'),
-                'minutes' => $placement->getDurationMinutes(),
-                'confirmed' => $placement->isConfirmed(),
-            ];
-        }
-
-        return [
-            'id' => $seance->getId(),
-            'title' => $seance->getTitle(),
-            'seanceInstanceId' => $seance->getSeanceInstance()?->getId(),
-            'plannedMinutes' => $seance->getPlannedMinutesOrZero(),
-            'status' => $seance->getStatus()->value,
-            'evaluation' => $seance->getEvaluationNature()?->value,
-            'perGroup' => $seance->isPerGroup(),
-            'objectives' => $this->timetable->plain($seance->getSeanceInstance()?->getObjectifs()),
-            'placements' => $placed,
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    private function sequenceInstance(SequenceInstance $instance): array
-    {
-        $minutes = 0;
-        foreach ($instance->getSeanceInstances() as $seance) {
-            $minutes += (int) $seance->getDuree();
-        }
-
-        return [
-            'sequenceInstanceId' => $instance->getId(),
-            'title' => $instance->getTitre(),
-            'seances' => $instance->getSeanceInstances()->count(),
-            'minutes' => $minutes,
-            'objectives' => $this->timetable->plain($instance->getObjectifs()),
-        ];
     }
 
     /**
@@ -328,32 +225,5 @@ final readonly class ProgressionGetTool implements McpTool
             'firstDay' => $first?->getDay()?->format('Y-m-d'),
             'lastDay' => $last?->getDay()?->format('Y-m-d'),
         ];
-    }
-
-    /**
-     * The matières this teacher may plan this school year: the ones they hold, plus the ones whose
-     * progression names them - in the order the progression list shows them.
-     *
-     * @return list<Topic>
-     */
-    private function reachableTopics(User $teacher): array
-    {
-        $schoolYear = $this->schoolYears->findCurrentOrMostRecent();
-        if (null === $schoolYear) {
-            return [];
-        }
-
-        $topics = [];
-        foreach ($this->topics->findForTeacherInSchoolYear($teacher, $schoolYear) as $topic) {
-            $topics[(int) $topic->getId()] = $topic;
-        }
-        foreach ($this->progressions->findForTeacher($teacher, $schoolYear) as $progression) {
-            $topic = $progression->getTopic();
-            if (null !== $topic && $this->authorization->isGranted(ProgressionVoter::EDIT, $progression)) {
-                $topics[(int) $topic->getId()] ??= $topic;
-            }
-        }
-
-        return array_values($topics);
     }
 }
