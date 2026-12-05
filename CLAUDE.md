@@ -491,13 +491,13 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   establishment-wide, in `App\Service\Game\GameLevels`; `GameLevelLabel` holds only their *wording*
   per filière — a threshold that moved between formations would make the avatar's ring mean nothing.
 - **Serious games** (`/serious-games`) — `SeriousGame*` entities, `src/SeriousGame/`,
-  `App\Controller\SeriousGame\*`, spec `design/validated/serious-games.md`; twelve games built,
+  `App\Controller\SeriousGame\*`, spec `design/validated/serious-games.md`; thirteen games built,
   **L'Observatoire** (automatismes de 1re), **Les Tablettes de Pompéi** (déclinaisons latines,
   4e-2nde, `design/validated/serious-games-pompei.md`), **Station Abysse** (SVT, 2nde-1re,
   `serious-games-abysse.md`), **The Irregulars** (anglais, 4e-3e, `serious-games-irregulars.md`), **Panique
   à la Neko-Con** (HTML et CSS, BTS SIO 1, `serious-games-neko-con.md`) and **Black-out** (réseau et
   cybersécurité, BTS SIO 2 SISR, `serious-games-blackout.md`) and **Rétro Rush** (bases de données
-  et SQL, BTS SIO 2 SLAM, `serious-games-retro-rush.md`) and **Radio-Comète** (scripts Bash, BTS SIO SISR, `serious-games-radio-comete.md`) and **Fusion** (le plan de bascule, BTS SIO 2 SISR, `serious-games-fusion.md`) and **Service de nuit** (PHP pour débutants, BTS SIO 1, `serious-games-service-de-nuit.md`) and **SQL pas à pas** (bases de données et SQL pour débutants, BTS SIO 1 et NSI, `serious-games-sql-pas-a-pas.md`) and **PHP pas à pas** (programmer en PHP depuis zéro, BTS SIO 1, `serious-games-php-pas-a-pas.md`), the eight of the « scénario » mechanic. **In the margin of Formatool**: it shares the sign-in
+  et SQL, BTS SIO 2 SLAM, `serious-games-retro-rush.md`) and **Radio-Comète** (scripts Bash, BTS SIO SISR, `serious-games-radio-comete.md`) and **Fusion** (le plan de bascule, BTS SIO 2 SISR, `serious-games-fusion.md`) and **Service de nuit** (PHP pour débutants, BTS SIO 1, `serious-games-service-de-nuit.md`) and **SQL pas à pas** (bases de données et SQL pour débutants, BTS SIO 1 et NSI, `serious-games-sql-pas-a-pas.md`) and **PHP pas à pas** (programmer en PHP depuis zéro, BTS SIO 1, `serious-games-php-pas-a-pas.md`) and **JavaScript pas à pas** (programmer en JavaScript depuis zéro, BTS SIO 1, `serious-games-javascript-pas-a-pas.md`), the nine of the « scénario » mechanic. **In the margin of Formatool**: it shares the sign-in
   and « the teachers of my classes read my results », nothing else - no work, no reminder, no
   mark, no link with the Jeu du campus (`Feature::Game`, unrelated). `Feature::SeriousGames` plus,
   per game, **for adults** one line in the « Serious games » block of Paramètres › Fonctionnalités
@@ -676,6 +676,20 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     `keep_on_new_game` makes « Recommencer » keep the archive and the notebook. **« Mon carnet »** - a fiche
     per notion and the PHP functions met (`carnet/chapitre*.js`, checked by the bench) - is closed during
     the mastery challenges, the final test and the « lectures éclair ».
+    **JavaScript pas à pas** is the ninth, **PHP pas à pas copied for JavaScript** (the user's decision of
+    2026-12-05: same mechanic, same ids N01–N52 / M01–M24 / E01–E15 / FIN, same size), objects in the
+    place of associative arrays, `switch` in that of `match`, arrows with `map`/`filter` closing the
+    functions chapter, and a last chapter on **a simulated DOM** (a step carries `page` and `events`; it is
+    checked on the page it leaves). Its programs never run on the browser's JavaScript: **acorn** reads
+    them (`vendor/acorn.min.js`) and **`jsi.js`, an interpreter written for the game**, walks the tree one
+    statement at a time (steps counted, a loop that never ends stopped, the variables recorded for the step
+    through), in strict mode, with V8's own error messages and Node's `console.log` formatting. **`var` is
+    an error and `==` / `!=` a warning that fails a check** (the user's decisions). Every output is
+    compared line by line, and the prepared variables sit on a grey line of their own, so the student's
+    first line is line 1. `tests/js/javascript-pas-a-pas-bench.js` (Node) runs the bench of the package
+    and **replays every program on Node itself**: the interpreter must print exactly what real JavaScript
+    prints - run it after any change to a level. The map is a honeycomb (« Ambre »), the drop of amber its
+    trophy (`goutte-ambre`).
   - **`/serious-games/stats`** (`StatsController`, `App\SeriousGame\Stats\`): usage, progression,
     analysis of the units, a class's list and the years, for every game - read by **every teacher**
     and the administrators with the names (`SeriousGameVoter::READ_STATS`, the user's decision of

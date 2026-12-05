@@ -1,0 +1,102 @@
+# JavaScript pas à pas — chapter 8, « JavaScript dans une page ». A ticket is a level or a mastery challenge
+# (« défi de maîtrise »); the steps run in the order written (scenario.free_order). A `fix` step is measured
+# by the game on the visible case and the hidden ones and sends {passed, failed}; an `explain` step -
+# « Comprendre » - is corrected here, each wrong option naming its misconception. `hints` is the number of
+# written hints the game holds for the level's measured steps, the two reminders included: the bench checks
+# it against the package.
+tickets:
+  - id: N51
+    act: 8
+    after: [N50]
+    requester: guide
+    title: "Lire et modifier la page"
+    request: "document.querySelector · textContent · classList · createElement · appendChild"
+    course: "Lire et modifier la page"
+    hints: 15
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - id: comprendre
+        kind: explain
+        prompt: "document.querySelector(\"#totl\").textContent = 5; s'arrête sur « TypeError: Cannot set properties of null (setting 'textContent') ». Pourquoi ?"
+        options:
+          - { text: "Parce qu'aucun élément de la page n'a l'id totl : querySelector n'a rien trouvé et a renvoyé null, et null n'a pas de textContent. Il faut vérifier le sélecteur.", ok: true }
+          - text: "Parce que querySelector renvoie le texte de l'élément, et qu'on ne peut pas changer le textContent d'un texte."
+            misconception: c8-selecteur-texte
+            reaction: { who: guide, expr: neutre, text: "querySelector renvoie l'élément lui-même, celui dont on lit ou change le textContent. Ici, il n'a trouvé aucun élément : il a renvoyé null." }
+          - text: "Parce que le # est de trop : dans querySelector, on écrit l'id seul, querySelector(\"totl\")."
+            misconception: c8-diese-inutile
+            reaction: { who: guide, expr: neutre, text: "querySelector prend un sélecteur CSS : #totl veut dire « l'id totl », totl tout seul voudrait dire « une balise <totl> ». Le # est juste ; c'est l'id qui est mal écrit." }
+          - text: "Parce qu'il faut d'abord créer l'élément avec createElement avant de pouvoir modifier son texte."
+            misconception: c8-creer-avant-modifier
+            reaction: { who: guide, expr: neutre, text: "Un élément déjà dans la page se modifie directement, une fois trouvé par querySelector. createElement sert à fabriquer un élément nouveau, à ajouter." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M23
+    act: 8
+    after: [N51]
+    requester: guide
+    title: "Défi de maîtrise · La page"
+    request: "3 programmes, sans indice"
+    course: "Lire et modifier la page"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N52
+    act: 8
+    after: [N51]
+    requester: guide
+    title: "Réagir à l'utilisateur"
+    request: "addEventListener · \"click\" · \"input\" · value · Number(…) · textContent plutôt qu'innerHTML"
+    course: "Réagir à l'utilisateur"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour afficher le prénom tapé par le visiteur, pourquoi écrire salut.textContent = champ.value plutôt que salut.innerHTML = champ.value ?"
+        options:
+          - { text: "Parce qu'innerHTML lit le texte comme du HTML : un <b> ou une balise de script tapés dans le champ deviendraient de vraies balises de la page. textContent montre le texte tel qu'il a été tapé.", ok: true }
+          - text: "Parce que textContent efface du texte les balises et les mots dangereux."
+            misconception: c8-textcontent-efface
+            reaction: { who: guide, expr: neutre, text: "Rien n'est effacé : avec textContent, <b>Zoé</b> s'affiche tel quel, chevrons compris. Il est montré comme du texte au lieu d'être lu comme une balise." }
+          - text: "Il n'y a aucune différence : les deux affichent le texte tel qu'il a été tapé."
+            misconception: c8-innerhtml-identique
+            reaction: { who: guide, expr: neutre, text: "La différence apparaît dès que le texte contient un chevron : innerHTML fabrique une vraie balise avec <b>Zoé</b>, textContent affiche les caractères. Tape-le dans un exercice pour voir." }
+          - text: "Parce que champ.value est un nombre, et que textContent le convertit en texte."
+            misconception: c8-value-nombre
+            reaction: { who: guide, expr: neutre, text: "champ.value est toujours un texte, même quand le visiteur tape 3 : c'est pour calculer qu'il faut Number(champ.value). Le choix de textContent, lui, est une question de sécurité." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M24
+    act: 8
+    after: [N52]
+    requester: guide
+    title: "Défi de maîtrise · Événements"
+    request: "3 programmes, sans indice"
+    course: "Réagir à l'utilisateur"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: FIN
+    act: 8
+    after: [N52]
+    requester: guide
+    title: "L'épreuve finale"
+    request: "12 programmes en 60 minutes, de tous les chapitres"
+    course: "Tout le JavaScript du jeu"
+    final: true
+    steps:
+      - { id: epreuve, kind: fix, prompt: "Épreuve finale" }

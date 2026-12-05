@@ -1,0 +1,265 @@
+# JavaScript pas à pas: learning to program in JavaScript from the very beginning - BTS SIO 1
+# (design/validated/serious-games-javascript-pas-a-pas.md). PHP pas à pas' mechanic and shape, for
+# JavaScript: a game of the « scénario » mechanic with neither story nor character, where the student
+# climbs levels, one notion each, and conditions, loops, arrays and objects - one and two dimensions -
+# take 40 of the 52 levels.
+#
+# Read by `app:serious-games:sync`, which adds the tickets of `tickets/*.yaml` under `scenario.tickets` and
+# builds `chapters` from the acts. A ticket is a level, a mastery challenge (« défi de maîtrise ») or the
+# final test. **The right answers to the « Comprendre » questions live in those files and nowhere in the
+# game's package** (public/serious-games/javascript-pas-a-pas/), which holds the lessons, the JavaScript
+# interpreter written for the game (jsi.js, over acorn), the programs to predict, follow, complete, repair
+# and write with their reference and their hidden cases, the written hints, the mastery pools (which the
+# reminders draw from too) and the « lectures éclair ». Only {passed, failed} leaves the frame for a
+# measured step; the program itself never does.
+#
+# What the game holds, without touching the server: from the sixth level on, every level ends with two
+# reminders the game draws from the mastery pools already passed - the notions the student got wrong
+# first -, steps answered by touch (the table of a loop's turns, the box to aim at in an array or an
+# object), and the step through. A mastery challenge is untimed and never blocks the next level; a
+# « lecture éclair » - eight codes to read in two minutes - is not a ticket at all: the game keeps its best
+# score. A level done is read again (reviewTicket) and played again (replayTicket), like PHP pas à pas;
+# « Mon carnet » holds a fiche per notion and the functions and methods met (carnet/*.js in the package).
+slug: javascript-pas-a-pas
+title: "JavaScript pas à pas"
+pitch: "Apprendre à programmer en JavaScript depuis zéro, niveau après niveau : un cours court, des exercices de plus en plus libres, et les conditions, les boucles, les tableaux et les objets repratiqués sans cesse. Se joue sur téléphone."
+subjects: [Informatique]
+levels: [BTS SIO 1]
+unit_label: niveaux
+mechanic: scenario
+# The kinds of step: a program measured by the game on its cases, an explanation corrected here.
+answer_kinds: [fix, explain, choice]
+version: 1.0.0
+published: false
+
+words:
+  unit: [niveau, niveaux]
+  chapter: [chapitre, chapitres]
+  lit: [réussi, réussis]
+  unlit: [ouvert, ouverts]
+  level: étoiles
+  skill: notion
+  dim_filter: Beaucoup d'aide
+
+scenario:
+  # A level keeps the version it was started with; raise it when a step changes.
+  version: 1
+  # Every ticket whose predecessors are closed is open: the next level, and every mastery challenge not
+  # yet won - a challenge never blocks the way.
+  capacity: 60
+  # Who answers a wrong step: nobody in particular, the game's own voice.
+  helper: guide
+  password: []
+  # A level practises, follows, asks, then writes, then recalls: its repairs are not first (ScenarioValidator).
+  free_order: true
+  restart_anytime: true
+  # A level done can be read again with its corrections and played again: a replay never reopens it, and
+  # its stars only raise the level's. The notebook's « vu » and the archive of the student's answers are
+  # theirs, not the game's progress: « Recommencer le jeu » keeps them.
+  replay: true
+  keep_on_new_game: [answers, nseen]
+  acts:
+    - { n: 1, title: "Afficher et calculer", tools: [console] }
+    - { n: 2, title: "Décider", tools: [console] }
+    - { n: 3, title: "Répéter", tools: [console] }
+    - { n: 4, title: "Tableaux et objets", tools: [console] }
+    - { n: 5, title: "Grilles et tableaux d’objets", tools: [console] }
+    - { n: 6, title: "Les fonctions", tools: [console] }
+    - { n: 7, title: "Révision", tools: [console] }
+    - { n: 8, title: "JavaScript dans une page", tools: [console] }
+  # How a teacher reads a misconception (« Notions à reprendre »).
+  misconceptions:
+    # chapter 1
+    log-nombres: "Croit que console.log n'affiche que des nombres"
+    point-virgule-erreur: "Attribue toute erreur à un point-virgule manquant"
+    majuscule-texte: "Croit qu'un texte affiché doit commencer par une minuscule"
+    affectation-lien: "Croit qu'une affectation lie deux variables pour toujours"
+    affectation-variable: "Croit qu'une variable ne peut pas en recevoir une autre"
+    variable-nom: "Confond la valeur d'une variable et son nom"
+    calcul-gauche-droite: "Calcule de gauche à droite sans les priorités"
+    division-entiere: "Croit que / fait une division entière"
+    division-variable: "Croit qu'on ne divise pas une variable"
+    plus-additionne-toujours: "Croit que + additionne toujours, même après un texte"
+    nombres-textes: "Croit que le collage vient de nombres rangés comme du texte"
+    log-une-chose: "Croit qu'un console.log n'affiche qu'une seule chose"
+    # chapter 2
+    c2-strict-inclusif: "Croit que > inclut la borne (« plus que 10 » comprendrait 10)"
+    c2-nombre-guillemets: "Croit qu'un nombre se compare entre guillemets"
+    c2-ordre-operandes: "Croit que l'ordre des deux côtés d'une comparaison change la réponse"
+    c2-if-faux-arrete: "Croit qu'un if faux arrête le programme"
+    c2-indentation-bloc: "Croit que le décalage, et non les accolades, délimite le bloc d'un if"
+    c2-suite-sinon: "Prend la ligne qui suit le bloc d'un if pour un « sinon »"
+    c2-else-condition: "Croit qu'un else porte une condition"
+    c2-else-toujours: "Croit que le bloc du else s'exécute toujours, en plus du if"
+    c2-else-trou: "Croit qu'un if … else peut n'exécuter aucun des deux blocs"
+    c2-elseif-condition-fausse: "Croit que le else if est faux au lieu de voir qu'il n'est jamais testé"
+    c2-elseif-cumul: "Croit qu'une chaîne if / else if exécute chaque bloc dont la condition est vraie"
+    c2-elseif-plus-precis: "Croit que JavaScript choisit la condition la plus précise plutôt que la première vraie"
+    c2-jusqua-exclu: "Croit que « jusqu'à 12 » exclut 12"
+    c2-borne-sans-importance: "Pense qu'un < ou un <= sur la borne ne compte pas"
+    c2-eviter-inferieur-egal: "Remplace systématiquement <= n par < n+1"
+    c2-ou-exclusif: "Croit que || est faux quand les deux conditions sont vraies"
+    c2-ou-intervalle: "Écrit un intervalle (« entre ») avec || au lieu de &&"
+    c2-ou-bornes-proches: "Croit qu'une condition toujours vraie avec || dépend des bornes choisies"
+    c2-non-distribue: "Retourne chaque morceau d'un ! sans changer && en ||"
+    c2-non-premier: "Croit que ! devant une parenthèse ne porte que sur le premier morceau"
+    c2-non-ignore: "Croit que JavaScript ignore un ! placé devant une parenthèse"
+    c2-else-imbrique-global: "Rattache un else au mauvais if dans des conditions imbriquées"
+    c2-imbrique-interieur-dabord: "Croit que JavaScript teste d'abord le if le plus intérieur"
+    c2-imbrique-else-obligatoire: "Croit qu'un if imbriqué doit avoir un else"
+    c2-guillemets-decor: "Croit que les guillemets ne changent pas le type d'une valeur (17 et \"17\")"
+    c2-identique-noms: "Croit que === compare les noms des variables"
+    c2-identique-affecte: "Confond === avec = (croit qu'il range une valeur)"
+    c2-tester-milieu: "Teste un programme à plusieurs cas avec des valeurs au milieu, jamais sur les bornes"
+    c2-tester-une-fois: "Croit qu'un programme qui marche avec une valeur marche avec toutes"
+    c2-tester-extremes: "Ne teste que les valeurs extrêmes, pas les bornes intérieures"
+    # chapter 3
+    c3-while-un-tour: "Croit qu'une boucle while fait toujours au moins un tour"
+    c3-incr-avant: "Croit que la place de i++ décide si la boucle démarre"
+    c3-depart-impose: "Croit qu'un compteur de boucle doit partir de 0 ou de 1"
+    c3-for-remet-zero: "Croit que le compteur d'un for est remis à 0 à la fin de la boucle, au lieu de disparaître"
+    c3-log-texte-seul: "Croit que console.log n'affiche que des textes"
+    c3-condition-interdit: "Croit que la condition d'une boucle interdit à la variable certaines valeurs"
+    c3-for-monte: "Croit qu'une boucle for ne peut que monter"
+    c3-descend-infini: "Oublie que la condition est lue avant le premier tour"
+    c3-for-moins-interdit: "Croit que i-- est interdit dans un for"
+    c3-var-portee: "Croit qu'il faut var pour qu'une variable déclarée dans une boucle existe après elle"
+    c3-zero-tour-indefini: "Croit que « is not defined » après une boucle vient d'une boucle sans tour, pas de la portée du let"
+    c3-ordre-indifferent: "Croit qu'une ligne dans ou hors de la boucle donne le même résultat"
+    c3-compteur-tours: "Confond le compteur dans un if avec le nombre total de tours"
+    c3-compteur-valeur: "Croit qu'un compteur garde la dernière valeur trouvée"
+    c3-compteur-somme: "Confond compter (+1) et additionner les valeurs"
+    c3-max-neutre: "Croit que 0 est un bon départ pour un maximum, comme pour une somme"
+    c3-max-grand: "Croit qu'un maximum doit partir d'un très grand nombre"
+    c3-max-const: "Croit qu'un maximum se déclare avec const alors qu'il change"
+    c3-continue-arrete: "Croit que continue arrête la boucle comme break"
+    c3-continue-recommence: "Croit que continue fait recommencer la boucle au premier tour"
+    c3-break-continue-inverses: "Inverse break et continue"
+    c3-else-interdit: "Croit qu'un else est interdit dans une boucle"
+    c3-else-une-fois: "Croit que le else d'une boucle ne s'exécute qu'une fois"
+    c3-oubli-apres: "Croit qu'une variable déclarée avant la boucle est oubliée après elle"
+    c3-imbrique-addition: "Additionne les tours de boucles imbriquées au lieu de les multiplier"
+    c3-imbrique-j-garde: "Croit que le compteur de la boucle intérieure ne repart pas de 1"
+    c3-imbrique-exterieure: "Croit que seule la boucle extérieure compte les tours"
+    c3-zero-tour-absurde: "Croit qu'un cas sans aucun tour n'a pas de sens"
+    c3-cas-particulier: "Croit qu'il faut toujours traiter 0 à part avec un if"
+    c3-depart-zero: "Croit que faire partir la boucle de 0 corrige un cas qui échoue"
+    # chapter 4
+    c4-length-indice: "Croit que length donne le numéro de la dernière case, et non le nombre de cases"
+    c4-case-absente-zero: "Croit qu'une case qui n'existe pas vaut 0, alors qu'elle donne undefined"
+    c4-case-un: "Croit que les cases d'un tableau commencent à 1 et que la case 0 reste vide"
+    c4-tour-de-trop-muet: "Croit qu'un tour de trop dans une boucle sur un tableau ne fait rien, alors qu'il lit undefined"
+    c4-borne-premiere: "Croit que la condition d'une boucle for décide de la première case lue"
+    c4-length-zero: "Croit que length compte à partir de 0, comme les numéros de case"
+    c4-const-fige: "Croit qu'un tableau déclaré avec const ne peut plus être modifié (push, t[i] =)"
+    c4-push-copie: "Croit que push ajoute la valeur à une copie du tableau, et non au tableau lui-même"
+    c4-const-tardif: "Croit que const n'est vérifié qu'à la fin du programme"
+    c4-max-zero: "Croit qu'on peut toujours partir de 0 pour chercher le plus grand, les valeurs étant positives"
+    c4-premiere-plus-grande: "Croit que la première case d'un tableau est toujours la plus grande"
+    c4-affectation-efface: "Croit que ranger une valeur dans une variable efface une case du tableau"
+    c4-boucle-une-fois: "Croit qu'une ligne écrite dans le corps d'une boucle n'est exécutée qu'une fois"
+    c4-const-boucle: "Croit que const est interdit à l'intérieur d'une boucle"
+    c4-push-vide: "Croit qu'on ne peut pas faire push dans un tableau vide"
+    c4-else-sans-effet: "Croit qu'un else qui remet le drapeau à false n'a pas d'effet"
+    c4-else-boucle: "Croit que else est interdit à l'intérieur d'une boucle"
+    c4-boucle-infinie: "Croit qu'une boucle sur un tableau ne s'arrête jamais sans break"
+    c4-cle-valeur: "Croit que la clé d'un objet est une deuxième valeur, rangée avec la première"
+    c4-cle-variable: "Croit que la clé d'un objet crée une variable de ce nom"
+    c4-cle-numero: "Croit que les valeurs d'un objet ont aussi des numéros de case (notes[0])"
+    c4-absente-zero: "Croit qu'une clé absente d'un objet vaut 0, alors qu'elle donne undefined"
+    c4-coalesce-ajoute: "Croit que ?? ajoute la clé absente à l'objet"
+    c4-coalesce-compare: "Croit que ?? compare deux valeurs"
+    c4-double-compte: "Croit que sans ?? chaque occurrence serait comptée deux fois"
+    c4-coalesce-raz: "Croit que ?? 0 remet le compteur à zéro à chaque tour"
+    c4-plus-cle: "Croit qu'on ne peut pas calculer avec la valeur d'une clé d'objet"
+    c4-un-cas-suffit: "Croit qu'un programme qui marche sur un exemple marche sur tous les cas"
+    c4-tester-plus-long: "Croit qu'essayer un tableau plus long est le meilleur test, plutôt que les cas extrêmes"
+    c4-ordre-teste: "Croit que changer l'ordre des valeurs est le test qui piège une moyenne"
+    # chapter 5
+    c5-colonne-dabord: "Croit que le premier crochet d'une grille choisit la colonne, comme le x d'un point"
+    c5-index-un: "Croit que les lignes d'une grille sont numérotées à partir de 1"
+    c5-crochets-deux-cases: "Croit que g[1][3] lit deux cases à la fois, la case 1 et la case 3"
+    c5-imbrique-addition: "Croit que deux boucles imbriquées font la somme de leurs tours au lieu du produit"
+    c5-imbrique-une-fois: "Croit que la boucle intérieure ne fait ses tours qu'une seule fois, au premier tour de l'extérieure"
+    c5-imbrique-parallele: "Croit que les compteurs de deux boucles imbriquées avancent ensemble"
+    c5-propriete-sans-guillemets: "Croit qu'une propriété s'écrit entre crochets sans guillemets (eleves[note])"
+    c5-propriete-sur-tableau: "Croit que tableau.propriete donne la propriété de tous les objets du tableau"
+    c5-ordre-des-proprietes: "Croit que l'ordre des propriétés dans un objet change ce qu'on lit"
+    c5-length-objets: "Croit que length ne marche pas sur un tableau d'objets"
+    c5-moyenne-diviseur-indifferent: "Croit que diviser par le nombre d'objets gardés ou par la longueur du tableau revient au même"
+    c5-length-proprietes: "Croit que la longueur d'un tableau d'objets compte les propriétés de chaque objet"
+    c5-max-note-indice: "Croit qu'une note gardée permet de retrouver l'élève en s'en servant comme indice"
+    c5-affectation-modifie-source: "Croit que ranger une propriété dans une variable modifie l'objet d'où elle vient"
+    c5-comparer-objets: "Croit qu'il faut garder l'objet entier pour pouvoir comparer deux notes"
+    c5-length-eleves: "Croit que eleves[0].notes.length compte les élèves de la classe"
+    c5-length-objet-entier: "Croit qu'un objet a une longueur, le nombre de ses propriétés"
+    c5-length-somme: "Croit que length additionne les valeurs d'un tableau"
+    c5-groupe-reinitialise: "Croit que ??= [] remet le tableau d'un groupe à vide à chaque passage"
+    c5-groupe-creation-auto: "Croit que push crée tout seul le tableau d'un groupe qui n'existe pas encore"
+    c5-groupe-numero: "Croit que obj[s.salle] range dans une case numérotée au lieu d'une propriété nommée par la salle"
+    c5-push-copie: "Croit que push range une copie du tableau ou de l'objet qu'on lui donne"
+    c5-reset-efface-grille: "Croit que recréer la ligne en cours efface la grille déjà construite"
+    c5-const-fige-tableau: "Croit qu'un tableau déclaré avec const ne peut plus être modifié (push)"
+    c5-sort-decroissant: "Croit que sort() trie du plus grand au plus petit"
+    c5-sort-partiel: "Croit que sort() ne range qu'une partie du tableau"
+    c5-sort-copie: "Croit que sort() renvoie une copie triée sans modifier le tableau"
+    c5-object-vide: "Croit que « [object Object] » signale un tableau vide"
+    c5-object-nom: "Croit que « [object Object] » est une valeur rangée dans l'objet"
+    c5-object-guillemets: "Croit qu'il faut mettre un objet entre guillemets pour l'afficher"
+    # chapter 6
+    c6-length-tableau: "Croit que length ne s'applique qu'aux tableaux, pas aux textes"
+    c6-length-argument: "Croit qu'il faut redonner le texte entre parenthèses à length : nom.length(nom)"
+    c6-length-majuscule: "Croit que l'erreur de nom.length() vient d'une majuscule, et non des parenthèses mises à une propriété"
+    c6-fonction-auto: "Croit qu'une fonction s'exécute à l'endroit où elle est écrite, sans être appelée"
+    c6-parametre-avant: "Croit qu'un paramètre doit être déclaré comme variable avant la fonction pour recevoir une valeur"
+    c6-log-interdit: "Croit que console.log ne peut pas être utilisé dans une fonction"
+    c6-appel-calcul: "Croit qu'on ne peut pas calculer avec l'appel d'une fonction"
+    c6-ordre-appel: "Croit que le calcul est fait avant que les fonctions qu'il appelle s'exécutent"
+    c6-log-fonction-muet: "Croit qu'un console.log écrit dans une fonction n'affiche rien"
+    c6-const-fige: "Croit que const empêche de modifier le contenu d'un tableau (push, une case)"
+    c6-retour-auto: "Croit que JavaScript range tout seul la valeur renvoyée par une fonction dans la variable passée en argument"
+    c6-parametre-nombre-partage: "Croit qu'une fonction modifie toujours la variable passée, même un nombre"
+    c6-fleche-return: "Croit qu'une fonction fléchée sans accolades a besoin de return pour renvoyer sa valeur"
+    c6-const-map: "Croit que map modifierait le tableau si celui-ci n'était pas déclaré avec const"
+    c6-map-function: "Croit que map n'accepte que des fonctions écrites avec le mot function"
+    # chapter 7
+    c7-classe-propriete: "Croit que classe.notes réunit les notes de tous les élèves d'un tableau d'objets"
+    c7-forof-indice: "Croit que la variable d'un for…of reçoit le numéro de la case, et non son contenu"
+    c7-acces-indifferent: "Croit que classe.notes et e.notes désignent indifféremment les notes d'un élève"
+    # chapter 8
+    c8-selecteur-texte: "Croit que querySelector renvoie le texte de l'élément, et non l'élément lui-même (ou null s'il ne trouve rien)"
+    c8-diese-inutile: "Croit que le # d'un id ne s'écrit pas dans querySelector, alors que « totl » seul y désigne une balise"
+    c8-creer-avant-modifier: "Croit qu'il faut créer un élément avec createElement avant de pouvoir modifier un élément déjà dans la page"
+    c8-textcontent-efface: "Croit que textContent efface les balises et les mots dangereux du texte, alors qu'il les montre tels quels"
+    c8-innerhtml-identique: "Croit qu'innerHTML et textContent affichent pareil un texte tapé par le visiteur, même quand il contient des chevrons"
+    c8-value-nombre: "Croit que la value d'un champ où l'on tape 3 est un nombre, alors que c'est toujours un texte"
+
+# On the levels and challenges done (the final test included): 77 in all.
+grades:
+  - [0, "Premier pas"]
+  - [10, "Apprenti·e codeur·se"]
+  - [25, "Codeur·se des conditions"]
+  - [40, "Dompteur·se de boucles"]
+  - [55, "Architecte des objets"]
+  - [70, "Maître·sse du JavaScript"]
+
+rewards:
+  # Brass once the final test is passed; silver at 40 levels or challenges with three stars, gold at 65.
+  trophy:
+    code: goutte-ambre
+    label: La goutte d'ambre
+    lore: "La goutte d'ambre de qui a pris ses bugs au piège : chaque erreur corrigée y reste, figée pour toujours, et ne revient plus."
+    silver_at: 40
+    gold_at: 65
+  pin:
+    code: pin-ambre
+    label: Épinglette Ambre
+  # One card per chapter mastered: every level and every mastery challenge of it.
+  cards: true
+
+thumbnail:
+  background: "radial-gradient(ellipse 110% 70% at 85% 0%, rgba(255,185,56,.32), transparent 62%), url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50L0 16L28 0L56 16L56 50L28 66L28 100' fill='none' stroke='%23FFB938' stroke-opacity='.12' stroke-width='1'/%3E%3C/svg%3E\"), linear-gradient(180deg, #16100A 0%, #2E1E0C 100%)"
+  font: "'Unbounded', 'Trebuchet MS', sans-serif"
+  style: normal
+  weight: 700
+  color: "#FFD877"
