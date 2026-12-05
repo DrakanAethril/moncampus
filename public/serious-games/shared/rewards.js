@@ -7,7 +7,7 @@
    Formatool's screens (the player page, the showcase), like shared/avatar.js:
 
      SGRewards.art(kind, code, {size, finish, locked}) → SVG markup
-       kind: 'trophy' ('astrolabe', 'groma', 'nautile', 'loupe', … 'globe-celeste', 'prisme') | 'card' ('card-<game>-<chapter>')
+       kind: 'trophy' ('astrolabe', 'groma', 'nautile', 'loupe', … 'globe-celeste', 'prisme', 'goutte-ambre') | 'card' ('card-<game>-<chapter>')
              | 'pin' ('pin-etoile', 'pin-cave-canem', 'pin-vague', 'pin-loupe')
        finish (trophy only): 'brass' | 'silver' | 'gold' - gold carries its glints
        locked: a silhouette in currentColor, readable on both themes.
@@ -38,7 +38,8 @@
     fusion: { bg: '#E4E3DD', paper: '#F1F1EE', ink: '#2E3236', accent: '#E07A3F', font: "'Bricolage Grotesque', 'Trebuchet MS', sans-serif", italic: false },
     'service-de-nuit': { bg: '#14111F', paper: '#1B1729', ink: '#F6F1E7', accent: '#FF4F7B', font: "'Bungee', 'Trebuchet MS', sans-serif", italic: false },
     'sql-pas-a-pas': { bg: '#0B1030', paper: '#151B45', ink: '#EEF0FF', accent: '#FFE27A', font: "'Sora', 'Trebuchet MS', sans-serif", italic: false },
-    'php-pas-a-pas': { bg: '#120E2A', paper: '#1E1846', ink: '#F2EFFF', accent: '#8FE9FF', font: "'Sora', 'Trebuchet MS', sans-serif", italic: false }
+    'php-pas-a-pas': { bg: '#120E2A', paper: '#1E1846', ink: '#F2EFFF', accent: '#8FE9FF', font: "'Sora', 'Trebuchet MS', sans-serif", italic: false },
+    'javascript-pas-a-pas': { bg: '#16100A', paper: '#24190E', ink: '#FFF3DF', accent: '#FFB938', font: "'Unbounded', 'Trebuchet MS', sans-serif", italic: false }
   };
   var GAMES = {
     observatoire: { title: "L'Observatoire", chapters: [
@@ -154,6 +155,18 @@
       { id: 'acte6', name: 'Les fonctions', topic: 'Paramètres, return, portée' },
       { id: 'acte7', name: 'Révision', topic: 'Tout ensemble' },
       { id: 'acte8', name: 'PHP dans une page', topic: 'HTML, $_GET, htmlspecialchars' }],
+      finale: { id: 'none', name: '', topic: '' } },
+    // JavaScript pas à pas: a card per chapter mastered - every level and every mastery challenge of it
+    // (design/validated/serious-games-javascript-pas-a-pas.md §4).
+    'javascript-pas-a-pas': { title: 'JavaScript pas à pas', chapters: [
+      { id: 'acte1', name: 'Afficher et calculer', topic: 'console.log, let, const, calculs' },
+      { id: 'acte2', name: 'Décider', topic: 'if, else, ===, &&, ||, switch' },
+      { id: 'acte3', name: 'Répéter', topic: 'while, for, accumuler, chercher' },
+      { id: 'acte4', name: 'Tableaux et objets', topic: 'Tableaux, for…of, objets, clés' },
+      { id: 'acte5', name: 'Grilles et tableaux d’objets', topic: 'Grilles, regrouper, trier' },
+      { id: 'acte6', name: 'Les fonctions', topic: 'return, portée, map, filter' },
+      { id: 'acte7', name: 'Révision', topic: 'Tout ensemble' },
+      { id: 'acte8', name: 'JavaScript dans une page', topic: 'querySelector, événements' }],
       finale: { id: 'none', name: '', topic: '' } }
   };
   var PINS = [
@@ -168,7 +181,8 @@
     { id: 'pin-passerelle', name: 'Épinglette Passerelle', color: '#D8C29D', ink: '#2E3236', ring: '#E07A3F' },
     { id: 'pin-neon', name: 'Épinglette Néon', color: '#14111F', ink: '#FF4F7B', ring: '#3FE0D0' },
     { id: 'pin-polaire', name: 'Épinglette Polaire', color: '#0B1030', ink: '#FFE27A', ring: '#9DB4FF' },
-    { id: 'pin-nebuleuse', name: 'Épinglette Nébuleuse', color: '#120E2A', ink: '#8FE9FF', ring: '#D6A8FF' }
+    { id: 'pin-nebuleuse', name: 'Épinglette Nébuleuse', color: '#120E2A', ink: '#8FE9FF', ring: '#D6A8FF' },
+    { id: 'pin-ambre', name: 'Épinglette Ambre', color: '#16100A', ink: '#FFB938', ring: '#FFD877' }
   ];
 
   function cardOf(code) {
@@ -285,6 +299,20 @@
         '<path d="M60 22 L66 94" stroke="' + edge + '" stroke-width="1" opacity=".5"/>' +
         '<path d="M52 44 L44 70" stroke="#fff" stroke-width="2" opacity="' + (locked ? 0 : 0.35) + '" stroke-linecap="round"/>' +
         '<path d="M32 94 L88 94" stroke="url(#' + g + ')" stroke-width="4" stroke-linecap="round"/>';
+    },
+    // JavaScript pas à pas: a drop of amber on a metal claw setting, a small beetle caught inside - a bug
+    // corrected for good.
+    'goutte-ambre': function (M, g, locked) {
+      var cc = 'currentColor', stone = locked ? cc : '#FFB938', mid = locked ? cc : '#E07A1F';
+      var bug = locked ? '' : '<g fill="#3A1E05" opacity=".72" stroke="#3A1E05" stroke-linecap="round"><ellipse cx="60" cy="60" rx="7" ry="10" stroke="none"/><circle cx="60" cy="47.5" r="4.2" stroke="none"/>' +
+        '<path d="M53.5 55 L46 51 M53 61 L45 61 M53.5 66 L46 71 M66.5 55 L74 51 M67 61 L75 61 M66.5 66 L74 71" stroke-width="1.5" fill="none"/><path d="M58 44 Q55 37 50 36 M62 44 Q65 37 70 36" stroke-width="1.1" fill="none"/></g>';
+      return '<path d="M36 110 L84 110 L78 99 L42 99 Z" fill="url(#' + g + ')" stroke="' + M.deep + '" stroke-width="1.2"/>' +
+        '<path d="M54 99 L56 90 L64 90 L66 99 Z" fill="url(#' + g + ')"/>' +
+        '<path d="M60 16 C78 34 90 50 90 64 C90 81 76 92 60 92 C44 92 30 81 30 64 C30 50 42 34 60 16 Z" fill="' + stone + '" stroke="' + (locked ? cc : '#8A3B0A') + '" stroke-width="1.2"/>' +
+        '<path d="M60 26 C73 40 82 53 82 64 C82 77 72 86 60 86 C48 86 38 77 38 64" fill="none" stroke="' + mid + '" stroke-width="6" opacity="' + (locked ? 0 : 0.45) + '"/>' +
+        bug +
+        (locked ? '' : '<path d="M42 56 Q44 40 56 30" stroke="#FFF6DD" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"/><circle cx="72" cy="74" r="2.2" fill="#FFF6DD" opacity=".35"/>') +
+        '<path d="M33 74 L28 82 M87 74 L92 82 M44 89 L42 96 M76 89 L78 96" stroke="url(#' + g + ')" stroke-width="4" stroke-linecap="round"/>';
     },
     'globe-celeste': function (M, g, locked) {
       var sky = locked ? 'currentColor' : '#151B45', star = locked ? 'currentColor' : '#FFE27A', line = locked ? 'currentColor' : '#9DB4FF';
@@ -413,6 +441,7 @@
     if (gameId === 'service-de-nuit') s = nuitEmblem(idx, P);
     if (gameId === 'sql-pas-a-pas') s = sqlEmblem(idx, P);
     if (gameId === 'php-pas-a-pas') s = phpEmblem(idx, P);
+    if (gameId === 'javascript-pas-a-pas') s = jsEmblem(idx, P);
     return s;
   }
   /* The fresco of a room of the villa, inside the card's red panel (x 9-111, y 22-118): one
@@ -704,6 +733,23 @@
     }
     return s + '<text x="60" y="106" text-anchor="middle" font-size="' + (sky.word.length > 5 ? 11 : 14) + '" font-weight="700" font-family="\'JetBrains Mono\', monospace" fill="#D6A8FF">' + sky.word.replace(/</g, '&lt;') + '</text>';
   }
+  /* A card of JavaScript pas à pas: a honeycomb of the chapter's levels, every cell filled with amber, and
+     the chapter's keyword. */
+  var JS_COMB = [
+    { word: 'console.log', n: 4 }, { word: 'if', n: 10 }, { word: 'for', n: 10 }, { word: '{ }', n: 10 },
+    { word: '[ { } ]', n: 10 }, { word: '=>', n: 5 }, { word: '✓', n: 1 }, { word: 'click', n: 2 }
+  ];
+  function jsEmblem(idx, P) {
+    var comb = JS_COMB[idx] || JS_COMB[0], s = '', w = 13, h = 15, per = 5;
+    var rows = Math.ceil(comb.n / per), top = 54 - (rows * h * 0.78) / 2;
+    for (var i = 0; i < comb.n; i++) {
+      var row = Math.floor(i / per), col = i % per, inRow = Math.min(per, comb.n - row * per);
+      var cx = 60 + (col - (inRow - 1) / 2) * (w + 1.5) + (row % 2 ? 3 : 0), cy = top + row * h * 0.78 + h / 2;
+      var pts = [[0, -h / 2], [w / 2, -h / 4], [w / 2, h / 4], [0, h / 2], [-w / 2, h / 4], [-w / 2, -h / 4]].map(function (p) { return (cx + p[0]).toFixed(1) + ',' + (cy + p[1]).toFixed(1); }).join(' ');
+      s += '<polygon points="' + pts + '" fill="' + (i % 3 === 2 ? '#E07A1F' : P.accent) + '" stroke="' + P.bg + '" stroke-width="1"/>';
+    }
+    return s + '<text x="60" y="106" text-anchor="middle" font-size="' + (comb.word.length > 7 ? 10 : 14) + '" font-weight="700" font-family="\'JetBrains Mono\', monospace" fill="#FFD877">' + comb.word.replace(/</g, '&lt;') + '</text>';
+  }
   var ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
   /* A card of Les Tablettes de Pompéi: a cream tablet, its fresco on a red panel, the room's name in
      capitals and its Roman numeral. */
@@ -778,6 +824,11 @@
     'pin-nebuleuse': function (c, accent) {
       return '<path d="M30 30 m-2 0 a2 2 0 1 1 4 0 a5 5 0 1 1 -9 1 a9 9 0 1 1 16 -3 a13 13 0 1 1 -21 9" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linecap="round"/>' +
         '<circle cx="30" cy="30" r="2.6" fill="' + c + '"/><circle cx="43" cy="19" r="1.5" fill="' + (accent || c) + '"/><circle cx="17" cy="42" r="1.2" fill="' + (accent || c) + '"/>';
+    },
+    // JavaScript pas à pas: a honeycomb cell holding a drop of amber.
+    'pin-ambre': function (c, accent) {
+      return '<path d="M30 16 L42 23 L42 37 L30 44 L18 37 L18 23 Z" fill="none" stroke="' + c + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+        '<path d="M30 23 C34 27.5 36.5 30.5 36.5 33.5 C36.5 37 33.6 39 30 39 C26.4 39 23.5 37 23.5 33.5 C23.5 30.5 26 27.5 30 23 Z" fill="' + (accent || c) + '"/>';
     },
     // SQL pas à pas: the pole star, four-pointed, and two small stars of its constellation.
     'pin-polaire': function (c, accent) {

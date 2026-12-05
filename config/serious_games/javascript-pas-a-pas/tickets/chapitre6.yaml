@@ -1,0 +1,200 @@
+# JavaScript pas à pas — chapter 6, « Les fonctions ». A ticket is a level or a mastery challenge (« défi de
+# maîtrise »); the steps run in the order written (scenario.free_order). A `fix` step is measured by the
+# game on the visible case and the hidden ones and sends {passed, failed}; an `explain` step - « Comprendre »
+# - is corrected here, each wrong option naming its misconception. `hints` is the number of written hints
+# the game holds for the level's measured steps, the two reminders included: the bench checks it.
+tickets:
+  - id: N45
+    act: 6
+    after: [N44]
+    requester: guide
+    title: "Les fonctions de JavaScript"
+    request: "length · toUpperCase · includes · slice · split · trim · Number"
+    course: "Les fonctions de JavaScript"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pourquoi nom.length() s'arrête-t-il sur « TypeError: nom.length is not a function » ?"
+        options:
+          - { text: "Parce que length est une propriété, une valeur que le texte connaît déjà : elle s'écrit sans parenthèses, nom.length. Les parenthèses sont pour les méthodes, comme toUpperCase().", ok: true }
+          - text: "Parce que length ne marche que sur les tableaux, pas sur les textes."
+            misconception: c6-length-tableau
+            reaction: { who: guide, expr: neutre, text: "length marche aussi sur les textes : \"Tom\".length vaut 3. Ce sont les parenthèses qui gênent : length n'est pas une fonction." }
+          - text: "Parce qu'il faut donner le texte entre les parenthèses : nom.length(nom)."
+            misconception: c6-length-argument
+            reaction: { who: guide, expr: neutre, text: "Le texte est déjà avant le point : nom.length est la longueur de nom. Il n'y a rien à appeler, donc pas de parenthèses du tout." }
+          - text: "Parce que length s'écrit avec une majuscule : nom.Length()."
+            misconception: c6-length-majuscule
+            reaction: { who: guide, expr: neutre, text: "C'est bien length, en minuscules. Le message dit autre chose : « is not a function ». On a mis des parenthèses à ce qui n'est pas une fonction." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N46
+    act: 6
+    after: [N45]
+    requester: guide
+    title: "Écrire sa fonction"
+    request: "function nom(param) { … } · appeler"
+    course: "Écrire une fonction"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Tu as écrit function carte(nom) { console.log(nom); } en haut du programme, et rien ne s'affiche. Pourquoi ?"
+        options:
+          - { text: "Parce qu'écrire une fonction ne l'exécute pas : elle attend d'être appelée, par exemple carte(\"Dodo\");, et elle s'exécute à chaque appel.", ok: true }
+          - text: "Parce que JavaScript exécute une fonction une seule fois, à l'endroit où elle est écrite, et qu'il manque une valeur pour nom."
+            misconception: c6-fonction-auto
+            reaction: { who: guide, expr: neutre, text: "JavaScript lit la fonction et la met de côté, sans rien exécuter. Elle ne s'exécute qu'à un appel, autant de fois qu'on l'appelle." }
+          - text: "Parce qu'il faut d'abord écrire let nom = \"Dodo\"; au-dessus de la fonction."
+            misconception: c6-parametre-avant
+            reaction: { who: guide, expr: neutre, text: "Le paramètre nom reçoit sa valeur au moment de l'appel : carte(\"Dodo\") range « Dodo » dans nom. Une variable nom du programme ne la ferait pas s'exécuter." }
+          - text: "Parce que console.log n'a pas le droit d'être utilisé dans une fonction."
+            misconception: c6-log-interdit
+            reaction: { who: guide, expr: neutre, text: "Une fonction peut contenir console.log, des if, des boucles… Tout ce qu'on écrit ailleurs. Il manque seulement l'appel." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M19
+    act: 6
+    after: [N46]
+    requester: guide
+    title: "Défi de maîtrise · Fonctions de JavaScript et fonctions à soi"
+    request: "3 programmes, sans indice"
+    course: "Fonctions de JavaScript et fonctions à soi"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N47
+    act: 6
+    after: [N46]
+    requester: guide
+    title: "return n'est pas console.log"
+    request: "return · réutiliser la valeur · sans return : undefined"
+    course: "return"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "function ttc(ht) { console.log(ht * 1.2); } puis const total = ttc(10) + ttc(20); console.log(total); : pourquoi la dernière ligne affichée est-elle NaN ?"
+        options:
+          - { text: "Parce que la fonction affiche son résultat mais ne le renvoie pas : chaque appel vaut undefined, et undefined + undefined donne NaN. Il faut return dans la fonction, et l'affichage dans le programme.", ok: true }
+          - text: "Parce qu'on ne peut pas additionner deux appels de fonction."
+            misconception: c6-appel-calcul
+            reaction: { who: guide, expr: neutre, text: "Un appel est remplacé par la valeur que la fonction renvoie : on peut l'additionner, le comparer, le ranger. Ici, la fonction ne renvoie rien, donc undefined." }
+          - text: "Parce que total est calculé avant que les fonctions s'exécutent."
+            misconception: c6-ordre-appel
+            reaction: { who: guide, expr: neutre, text: "JavaScript exécute les deux appels d'abord, puis additionne leurs valeurs. Les appels ont bien lieu : on voit même 12 et 24 s'afficher. Mais ils ne renvoient rien." }
+          - text: "Parce qu'un console.log écrit dans une fonction n'affiche rien à l'écran."
+            misconception: c6-log-fonction-muet
+            reaction: { who: guide, expr: neutre, text: "Il affiche bel et bien : 12 puis 24, chacun sur sa ligne, juste avant le NaN. Ce qu'il ne fait pas, c'est renvoyer la valeur au programme." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N48
+    act: 6
+    after: [N47]
+    requester: guide
+    title: "Ce qu'une fonction voit"
+    request: "let dans la fonction · paramètres · un tableau passé n'est pas copié"
+    course: "Ce qu'une fonction voit"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "function ajouter(t) { t.push(\"Dodo\"); } puis const salles = [\"Lynx\"]; ajouter(salles); console.log(salles); affiche [ 'Lynx', 'Dodo' ]. Pourquoi salles a-t-il changé ?"
+        options:
+          - { text: "Parce qu'un tableau passé à une fonction n'est pas copié : t et salles désignent le même tableau, et ce que la fonction y ajoute, le programme le voit.", ok: true }
+          - text: "Ça ne devrait pas : salles est déclaré avec const, il ne peut pas changer."
+            misconception: c6-const-fige
+            reaction: { who: guide, expr: neutre, text: "const interdit de mettre un autre tableau dans la boîte (salles = [ … ]), pas de modifier le tableau qui est dedans : push reste permis." }
+          - text: "Parce que la fonction a renvoyé le tableau, et que JavaScript l'a rangé tout seul dans salles."
+            misconception: c6-retour-auto
+            reaction: { who: guide, expr: neutre, text: "Il n'y a pas de return, et JavaScript ne range jamais rien tout seul. Le tableau a changé parce que c'est le même que t." }
+          - text: "Parce qu'une fonction modifie toujours ce qu'on lui passe, même un nombre."
+            misconception: c6-parametre-nombre-partage
+            reaction: { who: guide, expr: neutre, text: "Un nombre ou un texte passé en paramètre est copié : le changer dans la fonction ne change rien dehors. Seuls les tableaux et les objets sont partagés." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M20
+    act: 6
+    after: [N48]
+    requester: guide
+    title: "Défi de maîtrise · return et portée"
+    request: "3 programmes, sans indice"
+    course: "return et portée"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N49
+    act: 6
+    after: [N48]
+    requester: guide
+    title: "Fonctions fléchées, map et filter"
+    request: "(x) => x * 2 · map · filter · une fonction qui prend un tableau"
+    course: "Fléchées, map et filter"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "const notes = [12, 8]; notes.map((n) => n + 2); console.log(notes); affiche encore [ 12, 8 ]. Pourquoi ?"
+        options:
+          - { text: "Parce que map ne change pas le tableau : il en renvoie un nouveau, qu'il faut ranger, const bonifiees = notes.map((n) => n + 2);.", ok: true }
+          - text: "Parce que (n) => n + 2 ne renvoie rien : il manque return."
+            misconception: c6-fleche-return
+            reaction: { who: guide, expr: neutre, text: "Sans accolades, la flèche renvoie son expression toute seule : n + 2 est bien renvoyé. C'est le résultat de map qui n'est rangé nulle part." }
+          - text: "Parce que const empêche map de modifier notes."
+            misconception: c6-const-map
+            reaction: { who: guide, expr: neutre, text: "Même avec let, notes resterait [ 12, 8 ] : map ne touche jamais au tableau de départ, il en construit un autre." }
+          - text: "Parce que map ne marche qu'avec une fonction écrite avec le mot function."
+            misconception: c6-map-function
+            reaction: { who: guide, expr: neutre, text: "map accepte toute fonction, fléchée ou non. Il a bien calculé [ 14, 10 ]… et ce tableau a été perdu, faute d'être rangé." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M21
+    act: 6
+    after: [N49]
+    requester: guide
+    title: "Défi de maîtrise · Fonctions et tableaux"
+    request: "3 programmes, sans indice"
+    course: "Fonctions et tableaux"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }

@@ -1,0 +1,145 @@
+# JavaScript pas à pas — chapter 1, « Afficher et calculer ». A ticket is a level or a mastery challenge
+# (« défi de maîtrise »); the steps run in the order written (scenario.free_order). A `fix` step is measured
+# by the game on the visible case and the hidden ones and sends {passed, failed}; an `explain` step -
+# « Comprendre » - is corrected here, each wrong option naming its misconception. `hints` is the number of
+# written hints the game holds for the level's measured steps: the bench checks it against the package.
+tickets:
+  - id: N01
+    act: 1
+    after: []
+    requester: guide
+    title: "Afficher du texte"
+    request: "console.log(\"…\") · une ligne par appel"
+    course: "console.log"
+    hints: 11
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pourquoi console.log(Bonjour); s'arrête-t-il sur « ReferenceError: Bonjour is not defined » ?"
+        options:
+          - { text: "Parce que, sans guillemets, Bonjour est lu comme le nom d'une variable, et aucune variable ne porte ce nom. Un texte s'écrit entre guillemets.", ok: true }
+          - text: "Parce que console.log n'affiche que des nombres."
+            misconception: log-nombres
+            reaction: { who: guide, expr: neutre, text: "console.log affiche des textes, des nombres, des tableaux… Mais un texte s'écrit entre guillemets : sans eux, JavaScript cherche une variable." }
+          - text: "Parce qu'il manque un point-virgule."
+            misconception: point-virgule-erreur
+            reaction: { who: guide, expr: neutre, text: "Le point-virgule est bien là. Le message parle d'un nom inconnu : sans guillemets, Bonjour est pris pour une variable." }
+          - text: "Parce qu'un texte affiché doit commencer par une minuscule."
+            misconception: majuscule-texte
+            reaction: { who: guide, expr: neutre, text: "Un texte entre guillemets peut contenir ce qu'on veut, majuscules comprises. Ce sont les guillemets qui manquent." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+
+  - id: N02
+    act: 1
+    after: [N01]
+    requester: guide
+    title: "Les variables"
+    request: "let · const · changer · réutiliser"
+    course: "Les variables"
+    hints: 11
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - id: comprendre
+        kind: explain
+        prompt: "let auteur = prenom; puis prenom = \"Anonyme\"; Que contient auteur ensuite ?"
+        options:
+          - { text: "L'ancien prénom : auteur a reçu une copie de la valeur au moment de l'affectation ; changer prenom ensuite ne la touche pas.", ok: true }
+          - text: "« Anonyme » : auteur suit prenom, puisqu'on a écrit auteur = prenom."
+            misconception: affectation-lien
+            reaction: { who: guide, expr: neutre, text: "= range une valeur, une fois, au moment où la ligne s'exécute. Les deux boîtes sont ensuite indépendantes. Ouvre « Pas à pas » pour les voir." }
+          - text: "Rien : une variable ne peut pas recevoir une autre variable."
+            misconception: affectation-variable
+            reaction: { who: guide, expr: neutre, text: "À droite de =, on peut mettre une valeur, une variable ou un calcul : JavaScript en calcule la valeur et la range à gauche." }
+          - text: "« prenom », le nom de la variable."
+            misconception: variable-nom
+            reaction: { who: guide, expr: neutre, text: "Sans guillemets, prenom désigne la valeur de la boîte, pas son nom." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+
+  - id: M01
+    act: 1
+    after: [N02]
+    requester: guide
+    title: "Défi de maîtrise · console.log et variables"
+    request: "3 programmes, sans indice"
+    course: "console.log et variables"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N03
+    act: 1
+    after: [N02]
+    requester: guide
+    title: "Calculer"
+    request: "+ - * / % · priorités · Math.floor · toFixed"
+    course: "Les calculs"
+    hints: 11
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pourquoi console.log(a + b / 2); n'affiche-t-il pas la moyenne de a et b ?"
+        options:
+          - { text: "Parce que la division passe avant l'addition : JavaScript calcule b / 2, puis ajoute a. Il faut des parenthèses : (a + b) / 2.", ok: true }
+          - text: "Parce que JavaScript calcule de gauche à droite sans regarder les signes."
+            misconception: calcul-gauche-droite
+            reaction: { who: guide, expr: neutre, text: "JavaScript suit les priorités des mathématiques : * et / avant + et -. C'est pour ça que b / 2 est calculé en premier." }
+          - text: "Parce que / donne une division entière en JavaScript."
+            misconception: division-entiere
+            reaction: { who: guide, expr: neutre, text: "/ donne le résultat exact, décimales comprises : 7 / 2 vaut 3.5. La partie entière, c'est Math.floor(7 / 2)." }
+          - text: "Parce qu'on ne peut pas diviser une variable par un nombre."
+            misconception: division-variable
+            reaction: { who: guide, expr: neutre, text: "Une variable qui contient un nombre se calcule comme ce nombre. Le problème vient de l'ordre des opérations." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+
+  - id: N04
+    act: 1
+    after: [N03]
+    requester: guide
+    title: "Assembler un texte"
+    request: "\"…\" + valeur · `…${valeur}…` · \"2\" + 3"
+    course: "Assembler un texte"
+    hints: 11
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - id: comprendre
+        kind: explain
+        prompt: "Avec a = 5 et b = 7, pourquoi console.log(\"Total : \" + a + b); affiche-t-il « Total : 57 » ?"
+        options:
+          - { text: "Parce que JavaScript lit de gauche à droite : « Total : » + 5 donne un texte, et à ce texte, + 7 colle encore 7. Il faut calculer d'abord : \"Total : \" + (a + b).", ok: true }
+          - text: "Parce que + additionne toujours deux nombres, et que JavaScript s'est trompé."
+            misconception: plus-additionne-toujours
+            reaction: { who: guide, expr: neutre, text: "Dès qu'il y a un texte à gauche, + colle. JavaScript ne se trompe pas : il lit « Total : » + 5, puis ce texte + 7." }
+          - text: "Parce que a et b sont des textes."
+            misconception: nombres-textes
+            reaction: { who: guide, expr: neutre, text: "a et b sont bien des nombres. C'est le texte « Total : », à gauche, qui fait que chaque + colle." }
+          - text: "Parce qu'un console.log ne peut afficher qu'une chose à la fois."
+            misconception: log-une-chose
+            reaction: { who: guide, expr: neutre, text: "console.log affiche ce qu'on lui donne, et un texte peut être assemblé de plusieurs morceaux. Le problème est l'ordre des +." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+
+  - id: M02
+    act: 1
+    after: [N04]
+    requester: guide
+    title: "Défi de maîtrise · calculer et assembler"
+    request: "3 programmes, sans indice"
+    course: "calculs et texte"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }

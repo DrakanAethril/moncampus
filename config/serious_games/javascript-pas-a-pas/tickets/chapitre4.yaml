@@ -1,0 +1,382 @@
+# JavaScript pas à pas — chapter 4, « Tableaux et objets ». A ticket is a level or a mastery challenge
+# (« défi de maîtrise »); the steps run in the order written (scenario.free_order). A `fix` step is measured
+# by the game on the visible case and the hidden ones and sends {passed, failed}; an `explain` step -
+# « Comprendre » - is corrected here, each wrong option naming its misconception. `hints` is the number of
+# written hints the game holds for the level's measured steps, two per reminder: the bench checks it
+# against the package.
+tickets:
+  - id: N25
+    act: 4
+    after: [N24]
+    requester: guide
+    title: "Un tableau"
+    request: "[ … ] · t[0] · length · length - 1"
+    course: "Un tableau"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Avec const notes = [12, 8, 15], pourquoi la dernière note est-elle notes[2] et pas notes[3] ?"
+        options:
+          - { text: "Parce que les cases sont numérotées à partir de 0 : trois cases portent les numéros 0, 1 et 2. La dernière est toujours notes[notes.length - 1].", ok: true }
+          - text: "Parce que notes.length vaut 2."
+            misconception: c4-length-indice
+            reaction: { who: guide, expr: neutre, text: "notes.length compte les cases : il y en a 3. C'est le numéro de la dernière qui vaut 2, un de moins que le nombre de cases, parce qu'on commence à 0." }
+          - text: "Parce que notes[3] existe aussi, mais elle vaut 0."
+            misconception: c4-case-absente-zero
+            reaction: { who: guide, expr: neutre, text: "Il n'y a pas de case 3. La lire ne donne pas 0 : JavaScript donne undefined, sans prévenir, et un calcul avec undefined donne NaN." }
+          - text: "Parce que la case 0 reste vide : les valeurs commencent à la case 1."
+            misconception: c4-case-un
+            reaction: { who: guide, expr: neutre, text: "La case 0 n'est jamais vide : c'est elle qui contient la première valeur, 12. notes[1] est la deuxième note." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N26
+    act: 4
+    after: [N25]
+    requester: guide
+    title: "Parcourir"
+    request: "for (let i = 0; i < t.length; i++) · for … of"
+    course: "Parcourir un tableau"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Dans for (let i = 0; i < t.length; i++), pourquoi la condition est-elle < et pas <= ?"
+        options:
+          - { text: "Parce que les cases vont de 0 à t.length - 1 : avec <=, le dernier tour lirait la case t.length, qui n'existe pas, et obtiendrait undefined.", ok: true }
+          - text: "Les deux marchent : avec <=, la boucle fait juste un tour de plus qui ne fait rien."
+            misconception: c4-tour-de-trop-muet
+            reaction: { who: guide, expr: neutre, text: "Ce tour de trop n'est pas muet : il lit une case qui n'existe pas. JavaScript ne prévient pas, mais il affiche undefined, ou NaN dans un calcul." }
+          - text: "Parce qu'avec <=, la boucle sauterait la première case."
+            misconception: c4-borne-premiere
+            reaction: { who: guide, expr: neutre, text: "La première case dépend du départ, let i = 0. La condition décide de la fin : <= ajoute un tour au bout, pas au début." }
+          - text: "Parce que t.length compte à partir de 0, comme les cases."
+            misconception: c4-length-zero
+            reaction: { who: guide, expr: neutre, text: "length compte normalement : 3 cases, length vaut 3. Ce sont les numéros de case qui partent de 0, d'où le dernier numéro length - 1." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N27
+    act: 4
+    after: [N26]
+    requester: guide
+    title: "Modifier et ajouter"
+    request: "t[i] = · push · pop · un tableau const se modifie"
+    course: "Modifier, ajouter, retirer"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "const notes = [12, 8]; puis notes.push(15); s'exécute sans erreur. Pourquoi, alors que notes est déclaré avec const ?"
+        options:
+          - { text: "Parce que const interdit seulement de ranger un autre tableau dans la variable (notes = [1, 2]; serait refusé). Le contenu du tableau, lui, peut changer : push y ajoute une case.", ok: true }
+          - text: "Ça ne s'exécute pas : push sur une constante provoque « Assignment to constant variable »."
+            misconception: c4-const-fige
+            reaction: { who: guide, expr: neutre, text: "Essaie : push marche très bien. L'erreur « Assignment to constant variable » ne vient que si l'on écrit notes = …, c'est-à-dire si l'on range autre chose dans la variable." }
+          - text: "Parce que push crée une copie du tableau, et c'est la copie qui reçoit 15."
+            misconception: c4-push-copie
+            reaction: { who: guide, expr: neutre, text: "push ne copie rien : il modifie le tableau lui-même. Après la ligne, notes contient bien [12, 8, 15]." }
+          - text: "Parce que const n'est vérifié qu'à la fin du programme."
+            misconception: c4-const-tardif
+            reaction: { who: guide, expr: neutre, text: "const est vérifié à chaque ligne : notes = [1, 2]; s'arrêterait tout de suite. Simplement, push ne change pas la variable, seulement le contenu du tableau." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M11
+    act: 4
+    after: [N27]
+    requester: guide
+    title: "Défi de maîtrise · Tableaux"
+    request: "3 programmes, sans indice"
+    course: "Les tableaux"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N28
+    act: 4
+    after: [N27]
+    requester: guide
+    title: "Totaliser"
+    request: "somme · moyenne · le plus grand · Math.max(...t)"
+    course: "Totaliser un tableau"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour trouver la plus grande valeur d'un tableau, pourquoi part-on de let max = t[0] et pas de let max = 0 ?"
+        options:
+          - { text: "Parce que si toutes les valeurs sont négatives, aucune ne dépasse 0 : max resterait à 0, une valeur qui n'est pas dans le tableau. La première case, elle, est une vraie valeur.", ok: true }
+          - text: "C'est pareil : les valeurs d'un tableau sont toujours positives, donc 0 marche toujours."
+            misconception: c4-max-zero
+            reaction: { who: guide, expr: neutre, text: "Des températures, des altitudes ou des soldes peuvent être tous négatifs. Avec -3, -8 et -1, let max = 0 afficherait 0 au lieu de -1." }
+          - text: "Parce que la première case est toujours la plus grande."
+            misconception: c4-premiere-plus-grande
+            reaction: { who: guide, expr: neutre, text: "La première case n'est qu'un point de départ : la boucle la remplace dès qu'une case la dépasse." }
+          - text: "Parce que let max = 0 effacerait la case 0 du tableau."
+            misconception: c4-affectation-efface
+            reaction: { who: guide, expr: neutre, text: "let max = 0 range 0 dans la variable max ; le tableau n'est pas touché. Le problème, c'est que 0 n'est peut-être aucune des valeurs." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N29
+    act: 4
+    after: [N28]
+    requester: guide
+    title: "Filtrer dans un nouveau tableau"
+    request: "const res = [] · if · push · join"
+    course: "Filtrer un tableau"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour garder les notes d'au moins 10 dans admis, pourquoi écrit-on const admis = []; avant la boucle, et pas au début de la boucle ?"
+        options:
+          - { text: "Parce que dans la boucle, la ligne créerait un nouveau tableau vide à chaque tour, qui disparaît à la fin du tour : après la boucle, admis n'existerait même plus.", ok: true }
+          - text: "C'est pareil : cette ligne n'est exécutée qu'une fois de toute façon."
+            misconception: c4-boucle-une-fois
+            reaction: { who: guide, expr: neutre, text: "Tout ce qui est entre les accolades de la boucle est exécuté à chaque tour, cette ligne comprise. Ouvre « Pas à pas » pour voir le tableau repartir de zéro." }
+          - text: "Parce que const est interdit à l'intérieur d'une boucle."
+            misconception: c4-const-boucle
+            reaction: { who: guide, expr: neutre, text: "const est permis dans une boucle : for (const n of notes) en déclare un à chaque tour. Le problème est qu'une variable déclarée dans la boucle n'existe que le temps d'un tour." }
+          - text: "Parce qu'on ne peut pas faire push dans un tableau vide."
+            misconception: c4-push-vide
+            reaction: { who: guide, expr: neutre, text: "push marche très bien sur un tableau vide : c'est justement comme ça qu'on le remplit. Ce qui pose problème, c'est de le recréer à chaque tour." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N30
+    act: 4
+    after: [N29]
+    requester: guide
+    title: "Chercher"
+    request: "drapeau · le premier qui… · includes · indexOf"
+    course: "Chercher dans un tableau"
+    hints: 16
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Dans une boucle qui cherche cherche avec un drapeau trouve, pourquoi ne faut-il pas écrire else { trouve = false; } ?"
+        options:
+          - { text: "Parce que la case suivante, différente, remettrait le drapeau à false : seule la dernière case compterait. Une fois trouvé, c'est trouvé.", ok: true }
+          - text: "Le else ne change rien : trouve vaut déjà false au départ."
+            misconception: c4-else-sans-effet
+            reaction: { who: guide, expr: neutre, text: "Au départ, oui. Mais après avoir trouvé, trouve vaut true, et le else de la case suivante le remet à false. Suis-le avec « Pas à pas »." }
+          - text: "Parce que else est interdit à l'intérieur d'une boucle."
+            misconception: c4-else-boucle
+            reaction: { who: guide, expr: neutre, text: "Un if / else marche très bien dans une boucle. C'est ce else-là qui pose problème, parce qu'il défait ce qu'on a trouvé." }
+          - text: "Parce que sans break, la boucle ne s'arrête jamais."
+            misconception: c4-boucle-infinie
+            reaction: { who: guide, expr: neutre, text: "for … of s'arrête toujours après la dernière case. break sert seulement à sortir plus tôt, quand on a trouvé." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M12
+    act: 4
+    after: [N30]
+    requester: guide
+    title: "Défi de maîtrise · Totaliser, filtrer, chercher"
+    request: "3 programmes, sans indice"
+    course: "Totaliser, filtrer, chercher"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N31
+    act: 4
+    after: [N30]
+    requester: guide
+    title: "Un objet : clés et valeurs"
+    request: "{ nom: \"Inès\", age: 17 } · e.nom · e[\"nom\"] · ajouter une clé"
+    course: "Un objet"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Dans const notes = { \"Léa\": 14, Tom: 9 }, qu'est-ce que \"Léa\" ?"
+        options:
+          - { text: "La clé : le nom de la valeur, qui remplace le numéro de case. 14 est la valeur rangée sous ce nom, et on la lit avec notes[\"Léa\"].", ok: true }
+          - text: "Une deuxième valeur, rangée au même endroit que 14."
+            misconception: c4-cle-valeur
+            reaction: { who: guide, expr: neutre, text: "Une clé ne porte qu'une valeur, 14. \"Léa\" est l'étiquette : c'est par elle qu'on retrouve la valeur." }
+          - text: "Le nom d'une variable Léa, qui vaut 14."
+            misconception: c4-cle-variable
+            reaction: { who: guide, expr: neutre, text: "Aucune variable Léa n'est créée : \"Léa\" est un nom à l'intérieur de l'objet notes. On écrit notes[\"Léa\"]." }
+          - text: "Un autre nom de la case 0, puisque c'est la première : notes[0] vaut aussi 14."
+            misconception: c4-cle-numero
+            reaction: { who: guide, expr: neutre, text: "Un objet n'a pas de cases numérotées : notes[0] cherche une clé « 0 », qui n'existe pas, et donne undefined." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N32
+    act: 4
+    after: [N31]
+    requester: guide
+    title: "Parcourir un objet, la clé absente"
+    request: "for … in · Object.keys · Object.entries · undefined · ??"
+    course: "Parcourir un objet, in et ??"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pourquoi écrire notes.Hugo ?? 0 plutôt que notes.Hugo quand Hugo n'est peut-être pas dans le carnet ?"
+        options:
+          - { text: "Parce qu'une clé absente donne undefined, qui s'affiche tel quel et donne NaN dans un calcul ; ?? donne la valeur de la clé si elle existe, et 0 sinon.", ok: true }
+          - text: "Parce qu'une clé absente vaut 0 de toute façon : ?? l'écrit seulement plus clairement."
+            misconception: c4-absente-zero
+            reaction: { who: guide, expr: neutre, text: "Une clé absente ne vaut pas 0 : elle vaut undefined, et undefined + 1 donne NaN. C'est ?? qui fournit le 0." }
+          - text: "Parce que ?? ajoute la clé Hugo au carnet, avec la note 0."
+            misconception: c4-coalesce-ajoute
+            reaction: { who: guide, expr: neutre, text: "?? ne modifie pas l'objet : il donne seulement une valeur de remplacement. Le carnet n'a toujours pas de clé Hugo." }
+          - text: "Parce que ?? compare la note de Hugo à 0."
+            misconception: c4-coalesce-compare
+            reaction: { who: guide, expr: neutre, text: "?? ne compare rien : il regarde seulement si la valeur de gauche est undefined (ou null). Si non, cette valeur ; sinon, ce qui est écrit après ??." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M13
+    act: 4
+    after: [N32]
+    requester: guide
+    title: "Défi de maîtrise · Objets"
+    request: "3 programmes, sans indice"
+    course: "Les objets"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N33
+    act: 4
+    after: [N32]
+    requester: guide
+    title: "Compter des occurrences"
+    request: "compte[x] = (compte[x] ?? 0) + 1 · le plus fréquent"
+    course: "Compter les occurrences"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour compter les votes, pourquoi écrire compte[v] = (compte[v] ?? 0) + 1; et pas seulement compte[v] = compte[v] + 1; ?"
+        options:
+          - { text: "Parce que la première fois qu'un lieu apparaît, sa clé n'existe pas encore : compte[v] vaut undefined, et undefined + 1 donne NaN. ?? 0 part de 0 et la clé est créée à 1.", ok: true }
+          - text: "Parce que sans ??, chaque vote serait compté deux fois."
+            misconception: c4-double-compte
+            reaction: { who: guide, expr: neutre, text: "Chaque tour ajoute 1, avec ou sans ??. La différence est au premier passage : la clé n'existe pas, et undefined + 1 donne NaN." }
+          - text: "Parce que ?? 0 remet le compteur à zéro à chaque tour."
+            misconception: c4-coalesce-raz
+            reaction: { who: guide, expr: neutre, text: "?? 0 ne sert que si la clé n'existe pas. Dès qu'elle existe, ?? donne sa valeur, et le compteur continue de monter." }
+          - text: "Parce que + 1 ne marche pas sur une valeur d'objet."
+            misconception: c4-plus-cle
+            reaction: { who: guide, expr: neutre, text: "Une valeur d'objet qui contient un nombre se calcule comme ce nombre : compte.Zoo + 1 marche très bien, une fois la clé créée." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N34
+    act: 4
+    after: [N33]
+    requester: guide
+    title: "Atelier : tableaux et objets"
+    request: "les erreurs fréquentes · tout le chapitre"
+    course: "Atelier : tableaux et objets"
+    hints: 22
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "Ton programme de moyenne affiche le bon résultat avec notes = [12, 8, 15]. Quel cas faut-il essayer ensuite pour être sûr de lui ?"
+        options:
+          - { text: "Le tableau vide : length vaut 0, et 0 / 0 donne NaN, sans aucun message. C'est le cas qu'un exemple « normal » ne montre jamais.", ok: true }
+          - text: "Aucun : un programme qui marche sur un exemple marche sur tous."
+            misconception: c4-un-cas-suffit
+            reaction: { who: guide, expr: neutre, text: "Un exemple ne montre que ce cas-là. Le tableau vide, une seule case ou des valeurs négatives cassent souvent un programme qui marchait." }
+          - text: "Un tableau plus long, comme [12, 8, 15, 10, 9, 14]."
+            misconception: c4-tester-plus-long
+            reaction: { who: guide, expr: neutre, text: "Si le programme marche pour 3 notes, il marchera presque toujours pour 6 : rien de nouveau ne s'y passe. Ce sont les cas extrêmes qui piègent, et d'abord le tableau vide." }
+          - text: "Les mêmes notes dans un autre ordre, comme [15, 12, 8]."
+            misconception: c4-ordre-teste
+            reaction: { who: guide, expr: neutre, text: "L'ordre ne change ni le total ni le nombre de notes : la moyenne sera la même. Le cas qui piège, c'est le tableau vide." }
+      - { id: reparer1, kind: fix, prompt: "Réparer" }
+      - { id: reparer2, kind: fix, prompt: "Réparer" }
+      - { id: reparer3, kind: fix, prompt: "Réparer" }
+      - { id: reparer4, kind: fix, prompt: "Réparer" }
+      - { id: reparer5, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M14
+    act: 4
+    after: [N34]
+    requester: guide
+    title: "Défi de maîtrise · Compter dans un tableau"
+    request: "3 programmes, sans indice"
+    course: "Compter dans un tableau"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
