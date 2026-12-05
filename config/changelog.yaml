@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.05.2'
+      date: '2026-12-05'
+      summary: "JavaScript pas à pas, un nouveau jeu pour apprendre à programmer en JavaScript depuis zéro, sur le modèle de PHP pas à pas : les conditions, les boucles, les tableaux et les objets y reviennent sans cesse, et le dernier chapitre fait réagir une page."
+      entries:
+          - type: nouveaute
+            title: "JavaScript pas à pas : un jeu d'entraînement pour débuter en programmation JavaScript, en cinquante-deux niveaux"
+            detail: "Chaque niveau apprend une notion : un court cours, puis prédire, suivre le programme tour après tour, comprendre, compléter, réparer et écrire trois programmes, avec des rappels des notions déjà vues ; un défi de maîtrise sans chronomètre clôt chaque notion, et l'exécution pas à pas montre le programme ligne par ligne."
+          - type: fix
+            title: "PHP pas à pas : les numéros de ligne restent alignés quand une longue ligne se replie sur téléphone"
     - version: '2026.12.05'
       date: '2026-12-05'
       summary: "Le connecteur Claude, toujours en essai, sait construire une progression pédagogique : reprendre une séquence pour une classe, la planifier sur l'emploi du temps, ajuster le placement et récupérer l'export PDF de la progression."
