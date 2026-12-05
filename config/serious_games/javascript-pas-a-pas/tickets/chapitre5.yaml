@@ -1,0 +1,387 @@
+# JavaScript pas à pas — chapter 5, « Grilles et tableaux d'objets ». A ticket is a level or a mastery challenge
+# (« défi de maîtrise »); the steps run in the order written (scenario.free_order). A `fix` step is measured
+# by the game on the visible case and the hidden ones and sends {passed, failed}; an `explain` step -
+# « Comprendre » - is corrected here, each wrong option naming its misconception. `hints` is the number of
+# written hints the game holds for the level's measured steps: the bench checks it against the package.
+tickets:
+  - id: N35
+    act: 5
+    after: [N34]
+    requester: guide
+    title: "Une grille"
+    request: "g[ligne][colonne] · g.length · g[0].length"
+    course: "Une grille"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Dans places[1][3], que désigne le premier crochet, [1] ?"
+        options:
+          - { text: "La ligne : places[1] est toute la ligne 1 (un tableau), et [3] choisit ensuite la case 3 dans cette ligne.", ok: true }
+          - text: "La colonne, comme le x d'un point en mathématiques : on va d'abord vers la droite, puis on descend."
+            misconception: c5-colonne-dabord
+            reaction: { who: guide, expr: neutre, text: "Le premier crochet choisit une case du grand tableau, et cette case est une ligne entière. Le deuxième crochet choisit la case dans cette ligne : la colonne. Ligne d'abord, colonne ensuite." }
+          - text: "La première ligne de la grille."
+            misconception: c5-index-un
+            reaction: { who: guide, expr: neutre, text: "Les numéros commencent à 0, pour les lignes comme pour les colonnes : [0] est la première ligne, [1] la deuxième." }
+          - text: "Une case à part : places[1][3] lit deux cases, la case 1 et la case 3."
+            misconception: c5-crochets-deux-cases
+            reaction: { who: guide, expr: neutre, text: "Les deux crochets se lisent l'un après l'autre : [1] donne une ligne, puis [3] choisit une seule case dans cette ligne. Le résultat est une seule valeur." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N36
+    act: 5
+    after: [N35]
+    requester: guide
+    title: "Parcourir une grille"
+    request: "for dans for · for…of dans for…of · total par ligne"
+    course: "Parcourir une grille"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Une grille a 2 lignes et 5 colonnes. On la parcourt avec deux boucles for imbriquées. Combien de fois la ligne qui est dans la boucle intérieure s'exécute-t-elle ?"
+        options:
+          - { text: "10 fois : la boucle intérieure fait ses 5 tours en entier pour chacune des 2 lignes, soit 2 × 5.", ok: true }
+          - text: "7 fois : 2 tours pour les lignes plus 5 tours pour les colonnes."
+            misconception: c5-imbrique-addition
+            reaction: { who: guide, expr: neutre, text: "Les deux boucles ne se suivent pas, elles sont l'une dans l'autre : à chaque tour de la boucle des lignes, la boucle des colonnes recommence et fait ses 5 tours. 5 tours, deux fois : 10." }
+          - text: "5 fois : la boucle intérieure ne fait ses tours qu'une seule fois, au premier passage."
+            misconception: c5-imbrique-une-fois
+            reaction: { who: guide, expr: neutre, text: "À chaque nouveau tour de la boucle extérieure, la boucle intérieure repart de zéro (let c = 0) et refait tous ses tours. Ouvre « Pas à pas » pour voir c repartir." }
+          - text: "2 fois : les deux compteurs l et c avancent ensemble, et on s'arrête à la fin des lignes."
+            misconception: c5-imbrique-parallele
+            reaction: { who: guide, expr: neutre, text: "l ne bouge pas pendant que c fait tous ses tours. C'est seulement quand la boucle intérieure est finie que l passe à la ligne suivante." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M15
+    act: 5
+    after: [N36]
+    requester: guide
+    title: "Défi de maîtrise · Grilles"
+    request: "3 programmes, sans indice"
+    course: "Grilles"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N37
+    act: 5
+    after: [N36]
+    requester: guide
+    title: "Un tableau d'objets"
+    request: "eleves[1].nom · for (const e of eleves) · e.note"
+    course: "Un tableau d'objets"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "eleves est un tableau d'objets (nom, note). Pourquoi console.log(eleves.note); affiche-t-il undefined au lieu des notes ?"
+        options:
+          - { text: "Parce que le tableau n'a que des cases numérotées 0, 1, 2… : la propriété note est dans chaque objet. Il faut d'abord choisir un élève : eleves[0].note.", ok: true }
+          - text: "Parce qu'il faudrait écrire eleves[note], avec des crochets."
+            misconception: c5-propriete-sans-guillemets
+            reaction: { who: guide, expr: neutre, text: "Sans guillemets, eleves[note] cherche une variable note, et JavaScript s'arrête sur « note is not defined ». Et même eleves[\"note\"] vaudrait undefined : on n'a pas choisi d'élève." }
+          - text: "Parce que console.log ne sait pas afficher plusieurs notes à la fois : il faudrait les mettre entre parenthèses."
+            misconception: c5-propriete-sur-tableau
+            reaction: { who: guide, expr: neutre, text: "eleves.note ne désigne pas « toutes les notes » : JavaScript cherche une propriété note sur le tableau lui-même, et elle n'existe pas. Pour toutes les notes, on parcourt le tableau avec for…of et on lit e.note à chaque tour." }
+          - text: "Parce que, dans les objets, la note est rangée avant le nom."
+            misconception: c5-ordre-des-proprietes
+            reaction: { who: guide, expr: neutre, text: "Dans un objet, l'ordre des propriétés ne change rien : e.note trouve la note où qu'elle soit. Ce qui manque, c'est le numéro de l'élève : eleves[0].note." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N38
+    act: 5
+    after: [N37]
+    requester: guide
+    title: "Filtrer et totaliser des objets"
+    request: "if (s.salle === …) · total d'une propriété · moyenne"
+    course: "Filtrer et totaliser des objets"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour la moyenne des notes des élèves sans absence, pourquoi divise-t-on le total par le compteur n, et pas par eleves.length ?"
+        options:
+          - { text: "Parce que eleves.length compte toute la classe, y compris les élèves qu'on n'a pas gardés : seuls les n élèves additionnés doivent compter.", ok: true }
+          - text: "Parce que length ne marche pas sur un tableau d'objets."
+            misconception: c5-length-objets
+            reaction: { who: guide, expr: neutre, text: "eleves.length marche très bien : il donne le nombre d'objets, donc d'élèves. Mais tous les élèves n'ont pas été additionnés : on divise par ceux qu'on a gardés." }
+          - text: "Ça ne change rien : les deux donnent le même résultat."
+            misconception: c5-moyenne-diviseur-indifferent
+            reaction: { who: guide, expr: neutre, text: "Ce n'est vrai que si tous les élèves sont gardés. Avec 4 élèves dont 2 sans absence, diviser par 4 compte deux fois zéro : la moyenne est deux fois trop basse." }
+          - text: "Parce que eleves.length compte les propriétés de chaque objet (nom, note, absences)."
+            misconception: c5-length-proprietes
+            reaction: { who: guide, expr: neutre, text: "eleves.length compte les cases du tableau, c'est-à-dire les objets. Un objet, lui, n'a même pas de length. Le problème est ailleurs : on n'a pas additionné tous les élèves." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N39
+    act: 5
+    after: [N38]
+    requester: guide
+    title: "Le meilleur, le pire"
+    request: "garder l'objet entier · ou son indice · ex æquo"
+    course: "Le meilleur, le pire"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour trouver l'élève qui a la meilleure note, pourquoi garder meilleur = e (tout l'objet) plutôt que max = e.note ?"
+        options:
+          - { text: "Parce qu'on veut savoir qui c'est : la note seule ne dit pas à qui elle appartient, alors que l'objet garde le nom et la note ensemble.", ok: true }
+          - text: "Ce n'est pas utile : avec la note, on retrouve l'élève en écrivant eleves[max]."
+            misconception: c5-max-note-indice
+            reaction: { who: guide, expr: neutre, text: "eleves[16] chercherait l'objet numéro 16 : une note n'est pas un numéro de case. Il faut garder soit l'objet, soit son numéro (iMax), jamais seulement la note." }
+          - text: "Parce que max = e.note modifierait la note dans l'objet de l'élève."
+            misconception: c5-affectation-modifie-source
+            reaction: { who: guide, expr: neutre, text: "max = e.note range la note dans max ; l'objet n'est pas touché. Le problème est qu'après la boucle on a la note, mais plus le nom." }
+          - text: "Parce que JavaScript refuse de comparer deux notes si on ne garde pas l'objet."
+            misconception: c5-comparer-objets
+            reaction: { who: guide, expr: neutre, text: "On compare toujours des notes, des nombres : e.note > meilleur.note. Garder l'objet sert seulement à ne pas perdre le nom." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M16
+    act: 5
+    after: [N39]
+    requester: guide
+    title: "Défi de maîtrise · Tableaux d'objets"
+    request: "3 programmes, sans indice"
+    course: "Tableaux d'objets"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N40
+    act: 5
+    after: [N39]
+    requester: guide
+    title: "Un tableau dans un objet"
+    request: "classe[1].notes[2] · e.notes.length · moyenne de chaque élève"
+    course: "Un tableau dans un objet"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Chaque objet de eleves a un nom et un tableau de notes. Que compte eleves[0].notes.length ?"
+        options:
+          - { text: "Le nombre de notes du premier élève : eleves[0] est son objet, .notes son tableau de notes, et length compte les cases de ce tableau.", ok: true }
+          - text: "Le nombre d'élèves de la classe."
+            misconception: c5-length-eleves
+            reaction: { who: guide, expr: neutre, text: "Le nombre d'élèves, ce serait eleves.length. Ici, on est entré dans l'objet 0, puis dans son tableau de notes : length compte les cases de ce tableau-là." }
+          - text: "2 : les deux propriétés de l'objet, le nom et les notes."
+            misconception: c5-length-objet-entier
+            reaction: { who: guide, expr: neutre, text: "Un objet n'a pas de length : eleves[0].length vaudrait undefined. Le point .notes entre un étage plus loin, dans le tableau des notes, qui lui a une longueur." }
+          - text: "La somme des notes du premier élève."
+            misconception: c5-length-somme
+            reaction: { who: guide, expr: neutre, text: "length compte les cases, il n'additionne pas les valeurs. La somme, il faut la calculer avec une boucle sur eleves[0].notes." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N41
+    act: 5
+    after: [N40]
+    requester: guide
+    title: "Regrouper"
+    request: "parSalle[s.salle] ??= [] · push · compter par groupe"
+    course: "Regrouper"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Que fait parSalle[s.salle] ??= []; quand la salle du spécimen n'existe pas encore dans parSalle ? Et quand elle existe déjà ?"
+        options:
+          - { text: "La première fois, la propriété vaut undefined : ??= y range un tableau vide, et le push qui suit peut y ajouter le nom. Ensuite, elle a déjà un tableau : ??= ne touche à rien.", ok: true }
+          - text: "Elle remet le tableau de la salle à vide à chaque spécimen."
+            misconception: c5-groupe-reinitialise
+            reaction: { who: guide, expr: neutre, text: "C'est ce que ferait parSalle[s.salle] = []; ??= n'agit que si la propriété vaut undefined (ou null) : un tableau déjà rempli reste tel quel." }
+          - text: "Elle ne sert à rien : JavaScript crée la salle tout seul au moment du push."
+            misconception: c5-groupe-creation-auto
+            reaction: { who: guide, expr: neutre, text: "Sans elle, parSalle[s.salle] vaut undefined, et undefined.push(…) arrête le programme : « Cannot read properties of undefined (reading 'push') ». Le tableau doit exister avant qu'on y ajoute." }
+          - text: "Elle range un tableau vide dans la case 0 de parSalle : la salle ne sert à rien."
+            misconception: c5-groupe-numero
+            reaction: { who: guide, expr: neutre, text: "Entre les crochets, s.salle donne le nom de la propriété : \"R1\", \"R2\"… parSalle[s.salle], c'est parSalle.R1 quand le spécimen est en R1." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M17
+    act: 5
+    after: [N41]
+    requester: guide
+    title: "Défi de maîtrise · Tableaux dans des objets"
+    request: "3 programmes, sans indice"
+    course: "Tableaux dans des objets"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }
+
+  - id: N42
+    act: 5
+    after: [N41]
+    requester: guide
+    title: "Construire"
+    request: "remplir une grille · eleves.push({ nom, note })"
+    course: "Construire"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pour construire une grille, pourquoi écrire const ligne = []; au début de la boucle des lignes, et pas une seule fois avant les deux boucles ?"
+        options:
+          - { text: "Parce que chaque tour doit créer un tableau neuf : avec un seul tableau, g.push(ligne) rangerait plusieurs fois le même tableau, et toutes les lignes de la grille seraient ce tableau, avec toutes les cases.", ok: true }
+          - text: "Ça ne change rien : g.push(ligne) range une copie de la ligne dans la grille."
+            misconception: c5-push-copie
+            reaction: { who: guide, expr: neutre, text: "push ne recopie pas : il range le tableau lui-même. Si c'est toujours le même tableau, la grille contient plusieurs fois la même ligne, qui grandit à chaque tour." }
+          - text: "Pour effacer la grille déjà construite et repartir de zéro à chaque ligne."
+            misconception: c5-reset-efface-grille
+            reaction: { who: guide, expr: neutre, text: "const ligne = [] ne touche pas g : les lignes déjà rangées dans la grille restent. On crée seulement un tableau neuf pour la ligne en cours." }
+          - text: "Parce qu'un tableau déclaré avec const ne peut plus recevoir de push au tour suivant."
+            misconception: c5-const-fige-tableau
+            reaction: { who: guide, expr: neutre, text: "const interdit de ranger un autre tableau dans la variable, pas de modifier le tableau : push marche sur un tableau const. La vraie raison : un tableau neuf par ligne." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N43
+    act: 5
+    after: [N42]
+    requester: guide
+    title: "Trier"
+    request: "sort() trie comme du texte · sort((a, b) => a - b) · trier des objets"
+    course: "Trier"
+    hints: 17
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - { id: viser, kind: fix, prompt: "Viser" }
+      - id: comprendre
+        kind: explain
+        prompt: "Pourquoi const t = [10, 9, 1]; t.sort(); donne-t-il [ 1, 10, 9 ] ?"
+        options:
+          - { text: "Parce que, sans formule, sort compare les éléments comme du texte, caractère par caractère : \"10\" commence par 1, qui passe avant 9. Pour des nombres : t.sort((a, b) => a - b).", ok: true }
+          - text: "Parce que sort trie du plus grand au plus petit."
+            misconception: c5-sort-decroissant
+            reaction: { who: guide, expr: neutre, text: "Du plus grand au plus petit, on aurait [ 10, 9, 1 ]. Ici, 1 est bien en tête : c'est l'ordre du texte, où \"10\" passe avant \"9\"." }
+          - text: "Parce que sort ne range que les premières cases du tableau."
+            misconception: c5-sort-partiel
+            reaction: { who: guide, expr: neutre, text: "sort range tout le tableau. Le résultat est trié, mais comme des textes : \"1\", \"10\", \"9\", l'ordre d'un dictionnaire." }
+          - text: "Parce que sort ne modifie pas t : il aurait fallu écrire t = t.sort()."
+            misconception: c5-sort-copie
+            reaction: { who: guide, expr: neutre, text: "sort trie le tableau lui-même (et le renvoie) : t a bien changé d'ordre. Il a été trié comme du texte, faute de formule de comparaison." }
+      - { id: completer, kind: fix, prompt: "Compléter" }
+      - { id: reparer, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: N44
+    act: 5
+    after: [N43]
+    requester: guide
+    title: "Atelier : données"
+    request: "cinq réparations · trois programmes qui mêlent tout"
+    course: "Atelier : grilles et tableaux d'objets"
+    hints: 22
+    steps:
+      - { id: predire, kind: fix, prompt: "Prédire" }
+      - { id: suivre, kind: fix, prompt: "Suivre" }
+      - id: comprendre
+        kind: explain
+        prompt: "console.log(\"Élève : \" + eleves[1]); affiche « Élève : [object Object] ». Qu'est-ce que cela veut dire ?"
+        options:
+          - { text: "Que eleves[1] est un objet entier, et qu'un objet collé à un texte devient « [object Object] » : il manque la propriété à afficher, comme eleves[1].nom.", ok: true }
+          - text: "Que le tableau eleves est vide."
+            misconception: c5-object-vide
+            reaction: { who: guide, expr: neutre, text: "Une case qui n'existe pas donnerait « Élève : undefined ». « [object Object] » veut dire au contraire qu'il y a quelque chose, et que c'est un objet." }
+          - text: "Que l'élève numéro 1 s'appelle Object."
+            misconception: c5-object-nom
+            reaction: { who: guide, expr: neutre, text: "« [object Object] » est ce que devient n'importe quel objet quand on le colle à un texte. Le nom est dans l'objet, dans la propriété .nom." }
+          - text: "Qu'il faut écrire eleves[1] entre guillemets pour l'afficher."
+            misconception: c5-object-guillemets
+            reaction: { who: guide, expr: neutre, text: "Entre guillemets, on afficherait le texte « eleves[1] » lui-même. Ce n'est pas l'écriture qui manque, c'est la propriété : eleves[1].nom." }
+      - { id: reparer1, kind: fix, prompt: "Réparer" }
+      - { id: reparer2, kind: fix, prompt: "Réparer" }
+      - { id: reparer3, kind: fix, prompt: "Réparer" }
+      - { id: reparer4, kind: fix, prompt: "Réparer" }
+      - { id: reparer5, kind: fix, prompt: "Réparer" }
+      - { id: ecrire1, kind: fix, prompt: "Écrire" }
+      - { id: ecrire2, kind: fix, prompt: "Écrire" }
+      - { id: ecrire3, kind: fix, prompt: "Écrire" }
+      - { id: rappel1, kind: fix, prompt: "Rappel" }
+      - { id: rappel2, kind: fix, prompt: "Rappel" }
+
+  - id: M18
+    act: 5
+    after: [N44]
+    requester: guide
+    title: "Défi de maîtrise · Construire et trier"
+    request: "3 programmes, sans indice"
+    course: "Construire et trier"
+    steps:
+      - { id: maitrise, kind: fix, prompt: "Défi de maîtrise" }

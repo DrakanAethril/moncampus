@@ -35,7 +35,8 @@
     { id: 'pin-passerelle', name: 'Épinglette Passerelle', color: '#D8C29D', glyph: '⊓' },
     { id: 'pin-neon', name: 'Épinglette Néon', color: '#14111F', glyph: '☾' },
     { id: 'pin-polaire', name: 'Épinglette Polaire', color: '#0B1030', glyph: '✦' },
-    { id: 'pin-nebuleuse', name: 'Épinglette Nébuleuse', color: '#120E2A', glyph: '꩜' }
+    { id: 'pin-nebuleuse', name: 'Épinglette Nébuleuse', color: '#120E2A', glyph: '꩜' },
+    { id: 'pin-ambre', name: 'Épinglette Ambre', color: '#16100A', glyph: '⬡' }
   ];
   A.PINS = PINS;
 
@@ -517,6 +518,14 @@
       return el('circle', { cx: 124, cy: 205, r: 9, fill: '#1E1846', stroke: '#D6A8FF', strokeWidth: 1.4 }) +
         el('path', sx({ d: 'M124 205 m-1 0 a1 1 0 1 1 2 0 a3 3 0 1 1 -5 1 a5.5 5.5 0 1 1 9 -2', stroke: '#8FE9FF', strokeWidth: 1.3 })) +
         el('circle', { cx: 131, cy: 199, r: 1.2, fill: '#FFD47A' });
+    } },
+    // JavaScript pas à pas: a drop of amber on a gold mount, a small bug caught inside, pinned on the chest
+    // (design/validated/serious-games-javascript-pas-a-pas.md §4) - on the body, nothing on the head.
+    'javascript-pas-a-pas': { label: 'Broche d\'ambre', svg: function () {
+      return el('circle', { cx: 124, cy: 206, r: 9.5, fill: '#E2B23A', stroke: '#6F4C0E', strokeWidth: 1 }) +
+        el('path', { d: 'M124 197 C129 202 132 205.5 132 208.5 C132 212.6 128.4 215 124 215 C119.6 215 116 212.6 116 208.5 C116 205.5 119 202 124 197 Z', fill: '#FFB938', stroke: '#8A3B0A', strokeWidth: 0.8 }) +
+        el('ellipse', { cx: 124, cy: 209, rx: 1.8, ry: 2.6, fill: '#3A1E05', opacity: 0.6 }) +
+        el('path', sx({ d: 'M119.5 205 Q120.5 201.5 123 199.5', stroke: '#FFF6DD', strokeWidth: 1.2 }));
     } },
     // Service de nuit: the night porter's badge, a pink neon crescent on a dark plate
     // (design/validated/serious-games-service-de-nuit.md §4) - on the body, nothing on the head.
