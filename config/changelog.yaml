@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.12'
+      date: '2026-12-12'
+      summary: "Dans la liste des alternances, un lien « Signer » mène directement à la signature attendue du centre de formation, et le livret reste toujours consultable depuis chaque ligne."
+      entries:
+          - type: nouveaute
+            title: "Alternances : un lien « Signer » sur les lignes qui attendent la signature du centre de formation"
+            detail: "Pour l'engagement, il ouvre la page de signature ; pour un bilan, il mène directement à la signature de clôture, sans repasser par les étapes de relecture."
+          - type: modification
+            title: "Alternances : le lien « Livret » reste affiché sur chaque ligne, à côté de « Relancer » ou de « Signer »"
     - version: '2026.12.05.2'
       date: '2026-12-05'
       summary: "JavaScript pas à pas, un nouveau jeu pour apprendre à programmer en JavaScript depuis zéro, sur le modèle de PHP pas à pas : les conditions, les boucles, les tableaux et les objets y reviennent sans cesse, et le dernier chapitre fait réagir une page."
