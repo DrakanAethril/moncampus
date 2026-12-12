@@ -130,6 +130,9 @@ class UfaDashboardStepFilterTest extends FunctionalTestCase
         self::assertSelectorTextContains(\sprintf('a[href="/ufa/alternances/%d/engagement"]', $engagementWaiting->getId()), 'Signer');
         // A bilan's Signer skips the three reading steps: it lands on the closing signature.
         self::assertSelectorTextContains(\sprintf('a[href="/ufa/alternances/%d/periods/%d/supervisor/remarques"]', $bilanWaiting->getId(), $period->getId()), 'Signer');
+        // Signing comes in addition: the booklet can still be read without signing it.
+        self::assertSelectorExists(\sprintf('td.text-end a[href="/ufa/alternances/%d/booklet"]', $engagementWaiting->getId()));
+        self::assertSelectorExists(\sprintf('td.text-end a[href="/ufa/alternances/%d/booklet"]', $bilanWaiting->getId()));
         self::assertSelectorNotExists(\sprintf('a[href="/ufa/alternances/%d/engagement"]', $tutorTurn->getId()));
         self::assertSelectorNotExists(\sprintf('a[href^="/ufa/alternances/%d/periods/"]', $tutorTurn->getId()));
     }
