@@ -38,4 +38,14 @@ final readonly class AlternanceStepStatus
     {
         return \in_array($this->step, [self::STEP_ENGAGEMENT_TUTOR, self::STEP_ENGAGEMENT_STUDENT, self::STEP_ENGAGEMENT_CENTER], true);
     }
+
+    /**
+     * True when the next signature is the centre's own - the engagement's centre box, or the
+     * chargé de suivi's closing of a bilan - which the UFA list offers as « Signer ».
+     */
+    public function awaitsCenterSignature(): bool
+    {
+        return self::STEP_ENGAGEMENT_CENTER === $this->step
+            || (self::STEP_SUPERVISOR === $this->step && null !== $this->period);
+    }
 }
