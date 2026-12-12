@@ -59,17 +59,19 @@
                                 <a href="{{ path('app_ufa_alternance_livret', {id: tutorLink.id}) }}">{{ 'ufaAlternanceActionLivretLabel'|trans }}</a>
                             {% else %}
                                 {# Spec §5: Suivi / Livret / Modifier - the Livret is replaced by
-                                   Relancer on the overdue rows, and by Signer when the next
-                                   signature is the centre's own (nobody to chase then). A bilan's
-                                   Signer opens the chargé de suivi's closing step straight away,
-                                   past the three reading steps. #}
+                                   Relancer on the overdue rows. When the next signature is the
+                                   centre's own, Signer comes in addition - the Livret stays, one
+                                   may read it without signing - and Relancer does not, nobody
+                                   else being waited on. A bilan's Signer opens the chargé de
+                                   suivi's closing step straight away, past the three reading steps. #}
                                 <a href="{{ path('app_ufa_alternance_show', {id: tutorLink.id}) }}">{{ 'ufaAlternanceActionSuiviLabel'|trans }}</a>
                                 {% if row.status.awaitsCenterSignature %}
                                     {% set sign_path = row.status.isEngagementStep
                                         ? path('app_ufa_alternance_engagement', {id: tutorLink.id})
                                         : path('app_ufa_alternance_period_suivi', {id: tutorLink.id, periodId: row.status.period.id, step: 'remarques'}) %}
                                     <a href="{{ sign_path }}" class="ms-2 fw-bold">{{ 'ufaAlternanceActionSignLabel'|trans }}</a>
-                                {% elseif row.status.isLate %}
+                                {% endif %}
+                                {% if row.status.isLate and not row.status.awaitsCenterSignature %}
                                     <a href="{{ path('app_ufa_alternance_show', {id: tutorLink.id}) }}" class="ms-2 text-warning">{{ 'ufaAlternanceActionRelancerLabel'|trans }}</a>
                                 {% else %}
                                     <a href="{{ path('app_ufa_alternance_livret', {id: tutorLink.id}) }}" class="ms-2">{{ 'ufaAlternanceActionLivretLabel'|trans }}</a>
