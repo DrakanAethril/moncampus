@@ -103,6 +103,8 @@ class UfaDashboardStepFilterTest extends FunctionalTestCase
         $engagementWaiting = $this->alternance('blum', 'Léon', 'Blum', tutor: true, student: true);
         $bilanWaiting = $this->alternance('curie', 'Marie', 'Curie', tutor: true, student: true, center: true);
         $tutorTurn = $this->alternance('zola', 'Émile', 'Zola', tutor: true, student: true, center: true);
+        // An engagement is overdue as soon as it is waited on: nobody has signed this one.
+        $overdue = $this->alternance('adam', 'Paul', 'Adam');
 
         $period = new InternshipEvaluationPeriod($this->program);
         $period->setName('Bilan d’automne')
@@ -133,6 +135,10 @@ class UfaDashboardStepFilterTest extends FunctionalTestCase
         // Signing comes in addition: the booklet can still be read without signing it.
         self::assertSelectorExists(\sprintf('td.text-end a[href="/ufa/alternances/%d/booklet"]', $engagementWaiting->getId()));
         self::assertSelectorExists(\sprintf('td.text-end a[href="/ufa/alternances/%d/booklet"]', $bilanWaiting->getId()));
+        // Relancer comes in addition too, and never on a row only the centre has to sign.
+        self::assertSelectorTextContains(\sprintf('td.text-end a.text-warning[href="/ufa/alternances/%d"]', $overdue->getId()), 'Relancer');
+        self::assertSelectorExists(\sprintf('td.text-end a[href="/ufa/alternances/%d/booklet"]', $overdue->getId()));
+        self::assertSelectorNotExists(\sprintf('td.text-end a.text-warning[href="/ufa/alternances/%d"]', $engagementWaiting->getId()));
         self::assertSelectorNotExists(\sprintf('a[href="/ufa/alternances/%d/engagement"]', $tutorTurn->getId()));
         self::assertSelectorNotExists(\sprintf('a[href^="/ufa/alternances/%d/periods/"]', $tutorTurn->getId()));
     }
