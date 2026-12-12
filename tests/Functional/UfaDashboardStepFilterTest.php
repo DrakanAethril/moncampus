@@ -7,7 +7,10 @@ namespace App\Tests\Functional;
 use App\Entity\Enterprise;
 use App\Entity\InternshipEvaluationPeriod;
 use App\Entity\InternshipLivretEngagement;
+use App\Entity\InternshipStudentEvaluation;
+use App\Entity\InternshipTutorEvaluation;
 use App\Entity\InternshipTutorLink;
+use App\Entity\Modality;
 use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\ContractTypeCode;
@@ -19,6 +22,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The « Étape » filter of the UFA list keeps the alternances standing at that step - the status
  * resolver's decision, read for a whole formation at once - and the list stays in surname order.
+ * When the next signature is the centre's own, the row offers « Signer », straight to it.
  */
 class UfaDashboardStepFilterTest extends FunctionalTestCase
 {
@@ -87,6 +91,47 @@ class UfaDashboardStepFilterTest extends FunctionalTestCase
             ),
         );
         self::assertSame(0, $repository->countForDashboard([$this->program], false, null, null, false, []));
+    }
+
+    public function testARowWaitingOnTheCentreOffersToSignStraightAway(): void
+    {
+        $modality = (new Modality('Alternance', '#445566'))->setIsAlternance(true);
+        $modality->setCreatedBy($this->author);
+        $this->entityManager->persist($modality);
+        $this->program->addModality($modality);
+
+        $engagementWaiting = $this->alternance('blum', 'Léon', 'Blum', tutor: true, student: true);
+        $bilanWaiting = $this->alternance('curie', 'Marie', 'Curie', tutor: true, student: true, center: true);
+        $tutorTurn = $this->alternance('zola', 'Émile', 'Zola', tutor: true, student: true, center: true);
+
+        $period = new InternshipEvaluationPeriod($this->program);
+        $period->setName('Bilan d’automne')
+            ->setStartDate(new \DateTimeImmutable('-1 month'))
+            ->setEndDate(new \DateTimeImmutable('+1 month'));
+        $period->setCreatedBy($this->author);
+        $this->entityManager->persist($period);
+
+        $tutorEvaluation = new InternshipTutorEvaluation($bilanWaiting, $period);
+        $tutorEvaluation->setSignedAt(new \DateTimeImmutable('-2 days'));
+        $tutorEvaluation->setCreatedBy($this->author);
+        $this->entityManager->persist($tutorEvaluation);
+        $student = $bilanWaiting->getStudent();
+        self::assertNotNull($student);
+        $studentEvaluation = new InternshipStudentEvaluation($student, $this->program, $period);
+        $studentEvaluation->setSignedAt(new \DateTimeImmutable('-1 day'));
+        $studentEvaluation->setCreatedBy($this->author);
+        $this->entityManager->persist($studentEvaluation);
+        $this->entityManager->flush();
+
+        $this->client->loginUser($this->author);
+        $this->client->request('GET', '/ufa?formation='.$this->program->getId());
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains(\sprintf('a[href="/ufa/alternances/%d/engagement"]', $engagementWaiting->getId()), 'Signer');
+        // A bilan's Signer skips the three reading steps: it lands on the closing signature.
+        self::assertSelectorTextContains(\sprintf('a[href="/ufa/alternances/%d/periods/%d/supervisor/remarques"]', $bilanWaiting->getId(), $period->getId()), 'Signer');
+        self::assertSelectorNotExists(\sprintf('a[href="/ufa/alternances/%d/engagement"]', $tutorTurn->getId()));
+        self::assertSelectorNotExists(\sprintf('a[href^="/ufa/alternances/%d/periods/"]', $tutorTurn->getId()));
     }
 
     private function alternance(string $username, string $firstname, string $lastname, bool $tutor = false, bool $student = false, bool $center = false): InternshipTutorLink
