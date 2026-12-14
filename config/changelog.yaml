@@ -26,6 +26,13 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.14'
+      date: '2026-12-14'
+      summary: "Dans le jeu Service de nuit, le curseur de l'éditeur de code se place de nouveau exactement là où l'on écrit."
+      entries:
+          - type: fix
+            title: "Service de nuit : le curseur de l'éditeur de code ne se décale plus du texte au fil des lignes et des colonnes"
+            detail: "Le décalage se voyait surtout dans Safari et Firefox."
     - version: '2026.12.12'
       date: '2026-12-12'
       summary: "Dans la liste des alternances, un lien « Signer » mène directement à la signature attendue du centre de formation, et le livret reste toujours consultable depuis chaque ligne."
