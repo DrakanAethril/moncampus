@@ -213,7 +213,11 @@ button { font: inherit; color: inherit; }
 .ed-nums div { height: 1.6em; }
 .ed-nums div.on { color: var(--ambre); }
 .ed-zone { position: relative; min-height: 0; overflow: hidden; }
-.ed-zone pre, .ed-zone textarea { position: absolute; inset: 0; margin: 0; padding: 12px 14px; font: inherit; line-height: inherit; white-space: pre; overflow: auto; tab-size: 4; border: 0; }
+.ed-zone pre, .ed-zone textarea { position: absolute; inset: 0; margin: 0; padding: 12px 14px; font: inherit; line-height: inherit; white-space: pre; overflow: auto; tab-size: 4; border: 0; font-variant-ligatures: none; }
+/* The browser's own stylesheet gives <code> the system's monospace: the coloured copy would then be
+   drawn in another font than the textarea the caret lives in, drifting further at every column and
+   every line. Ligatures are off on both sides: the copy cuts them at each token, the textarea would not. */
+.ed-zone code { font: inherit; }
 .ed-zone pre { color: var(--craie); pointer-events: none; }
 .ed-zone textarea { background: transparent; color: transparent; caret-color: var(--rose); resize: none; outline: none; }
 .ed-zone textarea::selection { background: rgba(63, 224, 208, .3); color: transparent; }
