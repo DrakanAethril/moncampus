@@ -6,8 +6,7 @@ namespace App\Service\Wall;
 
 use App\Entity\User;
 use App\Entity\Wall;
-use App\Entity\WallCard;
-use App\Entity\WallList;
+use App\Repository\WallEventRepository;
 use App\Service\FileUploadService;
 use App\Service\StagedUpload;
 use App\Service\StagedUploadStore;
@@ -25,8 +24,9 @@ use Symfony\Component\Validator\Validator\ValidatorInterface;
  * narrowing is checked against that token - a picture is `UploadPolicy::images()`, a file is the
  * platform rule the wiki also applies - then the object is claimed into the wall's prefix.
  *
- * One key belongs to one row. A copied card gets copies of its objects (duplicate()), so forgetting
- * a card can schedule its objects for deletion without asking who else points at them.
+ * One key belongs to one wall. A card copied, or moved to another wall, gets copies of its objects
+ * (duplicate()), so deleting a wall can schedule its objects for deletion without asking who else
+ * points at them.
  */
 final class WallFiles
 {
@@ -37,6 +37,7 @@ final class WallFiles
         private readonly UploadIntake $intake,
         private readonly FileUploadService $files,
         private readonly ValidatorInterface $validator,
+        private readonly WallEventRepository $events,
     ) {
     }
 
@@ -63,31 +64,19 @@ final class WallFiles
         return $copy;
     }
 
-    public function forget(?string $key): void
-    {
-        if (null !== $key && '' !== $key) {
-            $this->files->delete($key);
-        }
-    }
-
-    public function forgetCard(WallCard $card): void
-    {
-        $this->forget($card->getImageKey());
-        $this->forget($card->getFileKey());
-    }
-
-    public function forgetList(WallList $list): void
-    {
-        foreach ($list->getCards() as $card) {
-            $this->forgetCard($card);
-        }
-    }
-
+    /**
+     * Hands every object of a wall to the deferred purge: its background, its cards' pictures and
+     * files, and what its history alone still names. Nothing else ever purges one - a picture
+     * replaced, a card deleted stay restorable for as long as the wall does.
+     */
     public function forgetWall(Wall $wall): void
     {
-        $this->forget($wall->getBackgroundImageKey());
+        $keys = [$wall->getBackgroundImageKey(), ...$this->events->findFileKeys($wall)];
         foreach ($wall->getLists() as $list) {
-            $this->forgetList($list);
+            $keys = [...$keys, ...WallSnapshots::keysOfList($list)];
+        }
+        foreach (array_unique(array_filter($keys)) as $key) {
+            $this->files->delete($key);
         }
     }
 

@@ -1526,10 +1526,11 @@ class RoleAccessSmokeTest extends FunctionalTestCase
         $entityManager->flush();
         $path = '/walls/'.$wall->getId();
 
-        $this->assertScreens($this->teacher, [$path => 200]);
-        $this->assertScreens($this->student, [$path => 200]);
-        $this->assertScreens($this->admin, [$path => 404]);
-        $this->assertScreens($this->tutor, [$path => 404]);
+        // Its history is its creator's alone, whoever else the wall is open to.
+        $this->assertScreens($this->teacher, [$path => 200, $path.'/history' => 200]);
+        $this->assertScreens($this->student, [$path => 200, $path.'/history' => 404]);
+        $this->assertScreens($this->admin, [$path => 404, $path.'/history' => 404]);
+        $this->assertScreens($this->tutor, [$path => 404, $path.'/history' => 404]);
 
         // « Murs étudiants » is a teacher's screen: it lists the classes one teaches, and an
         // administrator who does not teach has none to read - for them it does not exist.

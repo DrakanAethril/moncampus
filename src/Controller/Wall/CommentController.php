@@ -55,7 +55,7 @@ class CommentController extends AbstractController
         $comment = $this->comment($id, $entityManager);
         $wall = $comment->getCard()->getWall();
 
-        $writer->deleteComment($comment);
+        $writer->deleteComment($comment, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);

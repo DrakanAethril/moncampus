@@ -298,6 +298,16 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     card of somebody without `wall_edit`) is left out of `WallBoardView` for everybody but its
     author, the supervisors and those who run the wall - never hidden by a stylesheet - and is **never projected**. A card that arrives from
     another wall is moderated by the wall it lands on, and is never published by being copied.
+  - **The history** (`WallEvent`, `/walls/{id}/history`, the creator's alone - 404 for the
+    supervisors and administrators too) is written by `WallJournal` and nothing else, from inside
+    `WallWriter` / `WallCopier` / `WallAudience` / `WallRestorer`, in the same unit of work as the
+    change: a new write method records its line (`WallHistoryTest` plays every gesture and compares the
+    kinds of line found with the enum). The same field changed again by the same person within two
+    minutes joins the line already there. A deletion, or a departure to another wall, keeps a whole
+    **snapshot** (`WallSnapshots`), which « Restaurer » brings back once, as a new row. So **nothing
+    purges a card's picture or file any more**: `WallFiles::forgetWall()` alone does, with every key the
+    history names; a card moved to another wall gets copies of its objects and leaves its own behind.
+    Deleting the wall deletes its history.
   - **`WallWriter` and `WallCopier` hold every write** and never flush; `WallResponder::commit()`
     does, moving `Wall::$revision`. An update names its fields and writes no other. A card is moved
     by naming the card it lands *before*, never a rank: a participant does not see the pending

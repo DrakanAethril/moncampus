@@ -92,7 +92,7 @@ class CardController extends AbstractController
             if ($list->getWall() === $card->getWall() && !$this->isGranted(WallVoter::LIST_RECEIVE_CARD, $list)) {
                 throw new WallRefusal('wallListLockedMessage');
             }
-            $writer->moveCard($card, $list, $before);
+            $writer->moveCard($card, $list, $before, $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -108,7 +108,7 @@ class CardController extends AbstractController
         $card = $this->card($id, $entityManager, WallVoter::CARD_DELETE);
         $wall = $card->getWall();
 
-        $writer->deleteCard($card);
+        $writer->deleteCard($card, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);
@@ -176,7 +176,7 @@ class CardController extends AbstractController
         $card = $this->card($id, $entityManager);
         $this->denyAccessUnlessGranted(WallVoter::EDIT, $card->getWall());
 
-        $writer->approve($card);
+        $writer->approve($card, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);
@@ -194,7 +194,7 @@ class CardController extends AbstractController
             throw $this->createNotFoundException();
         }
 
-        $writer->deleteCard($card);
+        $writer->reject($card, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);
@@ -207,7 +207,7 @@ class CardController extends AbstractController
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
         try {
-            $writer->addChecklistItem($card, JsonRequestPayload::fromRequest($request)->string('text'));
+            $writer->addChecklistItem($card, JsonRequestPayload::fromRequest($request)->string('text'), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -222,7 +222,7 @@ class CardController extends AbstractController
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
-        $writer->toggleChecklistItem($card, $item);
+        $writer->toggleChecklistItem($card, $item, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);
@@ -234,7 +234,7 @@ class CardController extends AbstractController
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
-        $writer->removeChecklistItem($card, $item);
+        $writer->removeChecklistItem($card, $item, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);

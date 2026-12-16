@@ -124,7 +124,7 @@ class WallController extends AbstractController
         $wall = $this->wall($id, $entityManager, WallVoter::OWN);
 
         try {
-            $writer->setRights($wall, WallRights::fromArray(JsonRequestPayload::fromRequest($request)->object('rights')->toArray()));
+            $writer->setRights($wall, WallRights::fromArray(JsonRequestPayload::fromRequest($request)->object('rights')->toArray()), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -142,7 +142,7 @@ class WallController extends AbstractController
         $dates = JsonRequestPayload::fromRequest($request);
 
         try {
-            $writer->setWindow($wall, $dates->string('opensAt'), $dates->string('closesAt'), $dates->string('afterClose'));
+            $writer->setWindow($wall, $dates->string('opensAt'), $dates->string('closesAt'), $dates->string('afterClose'), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }

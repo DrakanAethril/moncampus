@@ -297,4 +297,12 @@ class WallCard
     {
         return $this->createdAt;
     }
+
+    /** A restored card keeps the moment it was first written (App\Service\Wall\WallSnapshots). */
+    public function writtenAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
+    }
 }

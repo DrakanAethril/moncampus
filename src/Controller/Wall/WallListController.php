@@ -59,7 +59,7 @@ class WallListController extends AbstractController
         $list = $this->wallList($id, $entityManager);
 
         try {
-            $writer->renameList($list, JsonRequestPayload::fromRequest($request)->string('title'));
+            $writer->renameList($list, JsonRequestPayload::fromRequest($request)->string('title'), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -76,7 +76,7 @@ class WallListController extends AbstractController
         $list = $this->wallList($id, $entityManager);
 
         try {
-            $writer->colorList($list, JsonRequestPayload::fromRequest($request)->string('color'));
+            $writer->colorList($list, JsonRequestPayload::fromRequest($request)->string('color'), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -104,7 +104,7 @@ class WallListController extends AbstractController
         $list = $this->wallList($id, $entityManager, WallVoter::LIST_DELETE);
         $wall = $list->getWall();
 
-        $writer->deleteList($list);
+        $writer->deleteList($list, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);
@@ -142,7 +142,7 @@ class WallListController extends AbstractController
         $this->assertCsrf($request);
         $list = $this->wallList($id, $entityManager, WallVoter::OWN);
 
-        $writer->lockList($list, JsonRequestPayload::fromRequest($request)->bool('locked'));
+        $writer->lockList($list, JsonRequestPayload::fromRequest($request)->bool('locked'), $this->actor());
         $responder->commit($list->getWall());
 
         return $responder->state($list->getWall(), $this->currentUser(), $request);
