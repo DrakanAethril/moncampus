@@ -1,0 +1,36 @@
+{% extends 'base.html.twig' %}
+
+{# /feedback without its code (App\Controller\Feedback\PublicController::join()): the projected screen
+   and the poster print « …/feedback » with the code under it, for whoever cannot scan. #}
+{% block title %}{{ 'feedbackJoinTitle'|trans }}{% endblock %}
+
+{% block web_app_meta %}
+    <meta name="theme-color" content="#1b6ba8">
+{% endblock %}
+
+{% block stylesheets %}
+    <link rel="stylesheet" href="{{ asset('styles/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feedback/respond.css') }}">
+{% endblock %}
+
+{% block javascripts %}{% endblock %}
+
+{% block body %}
+    <main class="cm-fb-page" data-feedback-theme="horizon">
+        <div class="cm-fb">
+            <div class="cm-fb__level" style="--cm-fb-level: 22"><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 10V6C17-1 33-1 50 5S83 11 100 4V10z"/></svg></div>
+            <form class="cm-fb__screen" method="get" action="{{ path('app_feedback_public_join') }}">
+                <div class="cm-fb__plate">
+                    <img src="{{ asset('images/beaupeyrat-logo.png') }}" alt="{{ 'feedbackScreenLogoAlt'|trans }}" width="300" height="164">
+                    <svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path fill="currentColor" d="M0 0H100V4C83 11 67 9 50 5S17-1 0 6z"/></svg>
+                </div>
+                <div class="cm-fb__body"><div class="cm-fb__mid">
+                    <h1 class="cm-fb__title"><label for="fb-code">{{ 'feedbackJoinTitle'|trans }}</label></h1>
+                    <input id="fb-code" class="cm-fb__code" name="code" value="{{ typed }}" required autofocus autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="80" {% if error %}aria-describedby="fb-error" aria-invalid="true"{% endif %}>
+                    {% if error %}<div class="cm-fb__text" id="fb-error" role="alert">{{ error|trans }}</div>{% endif %}
+                </div></div>
+                <div class="cm-fb__foot"><button type="submit" class="cm-fb__go">{{ 'feedbackJoinAction'|trans }}</button></div>
+            </form>
+        </div>
+    </main>
+{% endblock %}

@@ -1,0 +1,33 @@
+# The questionnaires « Nouveau feedback » offers to start from (App\Service\Feedback\FeedbackStarters).
+# One is copied into the editor, where everything can be changed; nothing stays linked to it.
+#
+# `type`: rating (low, high), stars (words, 5 of them), choice, multi (max), top (top: how many), text.
+# `required` defaults to true, and to false for a text.
+starters:
+    formation:
+        label: Fin de formation
+        publicTitle: Votre avis sur la formation
+        welcomeText: Merci d’être venu. Dites-nous ce qui a marché et ce qu’il faut changer.
+        elements:
+            - { type: rating, question: À quel point cette formation vous sera-t-elle utile ?, low: Pas du tout, high: Indispensable }
+            - { type: stars, question: Comment était l’animation ?, words: [Décevante, Moyenne, Correcte, Très bien, Excellente] }
+            - { type: choice, question: Le rythme était…, options: [Trop lent, Adapté, Trop rapide] }
+            - { type: top, question: Qu’est-ce qui vous a le plus servi ?, top: 3, options: [Les exercices, Les exemples, Le support remis, Les échanges, Les démonstrations] }
+            - { type: text, question: Une chose à changer la prochaine fois ? }
+    intervention:
+        label: Après une intervention
+        publicTitle: Votre avis sur l’intervention
+        welcomeText: Une minute pour nous dire ce que vous en retenez.
+        elements:
+            - { type: stars, question: Qu’avez-vous pensé de cette intervention ?, words: [Décevante, Moyenne, Correcte, Très bien, Excellente] }
+            - { type: choice, question: Vous avez appris…, options: [Rien de nouveau, Deux ou trois choses, Beaucoup de choses] }
+            - { type: text, question: Qu’en retenez-vous ? }
+    cours:
+        label: Fin de cours ou de séquence
+        publicTitle: Votre avis sur le cours
+        welcomeText: Vos réponses servent à préparer la suite.
+        elements:
+            - { type: rating, question: À quel point avez-vous compris ?, low: Rien du tout, high: Tout est clair }
+            - { type: choice, question: Le rythme était…, options: [Trop lent, Adapté, Trop rapide] }
+            - { type: multi, question: De quoi auriez-vous besoin pour la suite ?, options: [Plus d’exercices, Plus d’exemples, Un résumé écrit, Revoir le début, De rien de particulier] }
+            - { type: text, question: Un point à reprendre au prochain cours ? }

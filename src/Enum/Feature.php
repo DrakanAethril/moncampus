@@ -50,6 +50,7 @@ enum Feature: string
     case Surveys = 'surveys';
     case ClassTools = 'class_tools';
     case WordCloud = 'word_cloud';
+    case Feedback = 'feedback';
     case Walls = 'walls';
     case SeatingPlans = 'seating_plans';
     case TsfReferential = 'tsf_referential';
@@ -144,7 +145,7 @@ enum Feature: string
             self::Progression, self::SequenceLibrary, self::SequenceImport, self::CourseSpace,
             self::Video, self::Audio, self::FileLibrary, self::SharedDocuments,
             self::ContentSharing, self::Wiki, self::Documentation, self::Surveys,
-            self::ClassTools, self::WordCloud, self::Walls, self::SeatingPlans, self::TsfReferential, self::Game,
+            self::ClassTools, self::WordCloud, self::Feedback, self::Walls, self::SeatingPlans, self::TsfReferential, self::Game,
             self::Dossiers, self::Portfolio, self::OnlineCourses, self::LearningPaths, self::SeriousGames, self::QuizTournaments => FeatureFamily::Pedagogy,
 
             self::Timetable, self::TimetableSettings, self::EvaluationPlanning,
@@ -218,6 +219,7 @@ enum Feature: string
             self::Surveys => 'featureSurveysLabel',
             self::ClassTools => 'featureClassToolsLabel',
             self::WordCloud => 'featureWordCloudLabel',
+            self::Feedback => 'featureFeedbackLabel',
             self::Walls => 'featureWallsLabel',
             self::SeatingPlans => 'featureSeatingPlansLabel',
             self::TsfReferential => 'featureTsfReferentialLabel',
@@ -377,6 +379,10 @@ enum Feature: string
             // it ships visible to the administrator alone. It is one line for both sides of the
             // room, like the word cloud: a wall is shared with a class, and students open walls of
             // their own - lighting it for teachers alone would hand them walls nobody can join.
+
+            // « Feedbacks » (design/validated/feedback.md) is named by no role either: the administrator tries
+            // it first. One line for the author's screens alone - whoever answers holds a link, not a
+            // role - and a feedback's public address exists only while its author has it lit.
 
             // « Plans de classe » (design/validated/plans-de-classe.md) is named by no role either: it
             // ships visible to the administrator alone, who tries it before Gestion > Fonctionnalités

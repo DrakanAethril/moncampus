@@ -1,0 +1,100 @@
+{# The results as they are now (App\Service\Feedback\FeedbackResults): the page includes it, and asks for
+   it again when the hub says somebody has answered. One hue everywhere: the length says it all. #}
+{% set moment = 'feedbackMomentPattern'|trans %}
+{% macro bars(rows) %}
+    <div class="cm-fbk-bars">
+        {% for row in rows %}
+            <span class="cm-fbk-bars__label">{{ row.label }}</span>
+            <span class="cm-fbk-bars__track" title="{{ row.title }}"><i style="width: {{ row.length }}%"></i></span>
+            <span class="cm-fbk-bars__value">{{ row.value }}</span>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% if responses < minimum %}
+    <section class="cm-fbk-card{{ canManage ? ' cm-fbk-card--tabbed' }} cm-fbk-few">
+        <strong>{{ responses }}</strong>
+        <p>{{ 'feedbackFewResponses'|trans({'%count%': responses, '%minimum%': minimum}) }}</p>
+        {% if canManage and status.value != 'closed' %}
+            <twig:Cm:Button variant="outline" href="{{ path('app_feedback_share', {id: feedback.id}) }}">{{ 'feedbackGoShareAction'|trans }}</twig:Cm:Button>
+        {% endif %}
+    </section>
+{% else %}
+    <p class="cm-fbk-results__count"><b>{{ 'feedbackResponseCount'|trans({'%count%': responses}) }}</b>
+        {{ (status.value == 'closed' ? 'feedbackClosedSinceLabel' : 'feedbackOpenUntilLabel')|trans({'%moment%': feedback.closesAt|localized_date(moment)}) }}</p>
+    <div class="cm-fbk-results">
+        {% for result in results %}
+            {% set element = result.element %}
+            {% set type = element.type.value %}
+            <section class="cm-fbk-card" id="element-{{ element.id }}">
+                <h2 class="cm-fbk-title">{{ element.question }}
+                    {% if type == 'multi' %}<small>{{ 'feedbackMultiLabel'|trans }}</small>{% elseif type == 'top' %}<small>{{ 'feedbackTopOfLabel'|trans({'%count%': element.settings.top}) }}</small>{% endif %}
+                </h2>
+                {% if result.answered == 0 %}
+                    <p class="cm-fbk-hint">{{ 'feedbackNobodyAnswered'|trans }}</p>
+                {% elseif type in ['rating', 'stars'] %}
+                    <p class="cm-fbk-figure"><strong>{{ result.average|number_format(1, 'feedbackDecimalPoint'|trans, '') }}</strong>{{ (type == 'rating' ? 'feedbackOutOfTen' : 'feedbackOutOfFive')|trans({'%count%': result.answered}) }}</p>
+                    {% if type == 'rating' %}
+                        <div class="cm-fbk-columns">
+                            {% for bar in result.bars %}
+                                <div title="{{ 'feedbackRatingBarTitle'|trans({'%label%': bar.label, '%count%': bar.count, '%share%': bar.share}) }}"><span>{{ bar.count ?: '' }}<i style="height: {{ (bar.length * 0.84)|round }}px"></i></span><b>{{ bar.label }}</b></div>
+                            {% endfor %}
+                        </div>
+                        {% if element.settings.low or element.settings.high %}<p class="cm-fbk-ends"><span>{{ element.settings.low }}</span><span>{{ element.settings.high }}</span></p>{% endif %}
+                    {% else %}
+                        {{ _self.bars(result.bars|reverse|map(bar => {
+                            label: 'feedbackStarCount'|trans({'%count%': bar.label, '%word%': element.settings.words[bar.label - 1] ?? ''}),
+                            length: bar.length,
+                            value: 'feedbackCountAndShare'|trans({'%count%': bar.count, '%share%': bar.share}),
+                            title: 'feedbackCountAndShare'|trans({'%count%': bar.count, '%share%': bar.share}),
+                        })) }}
+                    {% endif %}
+                {% elseif type == 'top' %}
+                    {{ _self.bars(result.bars|map((bar, rank) => {
+                        label: (rank + 1) ~ '. ' ~ bar.label,
+                        length: bar.length,
+                        value: 'feedbackPoints'|trans({'%count%': bar.points}),
+                        title: 'feedbackPointsTitle'|trans({'%points%': bar.points, '%count%': bar.count, '%first%': bar.first}),
+                    })) }}
+                    <p class="cm-fbk-hint">{{ 'feedbackTopExplanation'|trans({'%count%': element.settings.top, '%answered%': result.answered}) }}</p>
+                {% elseif type == 'text' %}
+                    {% set shown = result.shownMessages %}
+                    <p class="cm-fbk-hint">{{ 'feedbackMessageCount'|trans({'%count%': result.answered}) }}</p>
+                    {% for part in [shown|slice(0, 4), shown|slice(4)] %}
+                        {% if part is not empty %}
+                            {% if not loop.first %}<details id="more-{{ element.id }}"><summary>{{ 'feedbackMoreMessages'|trans({'%count%': part|length}) }}</summary>{% endif %}
+                            <div class="cm-fbk-messages">
+                                {% for message in part %}
+                                    <div class="cm-fbk-message"><p>{{ message.text }}</p>{% if canManage %}{{ include('feedback/_message_toggle.html.twig', {hide: true}) }}{% endif %}</div>
+                                {% endfor %}
+                            </div>
+                            {% if not loop.first %}</details>{% endif %}
+                        {% endif %}
+                    {% endfor %}
+                    {% set hidden = result.hiddenMessages %}
+                    {% if hidden is not empty %}
+                        {% if canManage %}
+                            <details id="hidden-{{ element.id }}"><summary>{{ 'feedbackHiddenMessages'|trans({'%count%': hidden|length}) }}</summary>
+                                <div class="cm-fbk-messages">
+                                    {% for message in hidden %}
+                                        <div class="cm-fbk-message is-hidden"><p>{{ message.text }}</p>{{ include('feedback/_message_toggle.html.twig', {hide: false}) }}</div>
+                                    {% endfor %}
+                                </div>
+                            </details>
+                        {% else %}
+                            <p class="cm-fbk-hint">{{ 'feedbackHiddenMessages'|trans({'%count%': hidden|length}) }}</p>
+                        {% endif %}
+                    {% endif %}
+                {% else %}
+                    {{ _self.bars(result.bars|map(bar => {
+                        label: bar.label,
+                        length: bar.length,
+                        value: 'feedbackCountAndShare'|trans({'%count%': bar.count, '%share%': bar.share}),
+                        title: 'feedbackCountOutOf'|trans({'%count%': bar.count, '%total%': result.answered}),
+                    })) }}
+                    <p class="cm-fbk-hint">{{ 'feedbackResponseCount'|trans({'%count%': result.answered}) }}</p>
+                {% endif %}
+            </section>
+        {% endfor %}
+    </div>
+{% endif %}

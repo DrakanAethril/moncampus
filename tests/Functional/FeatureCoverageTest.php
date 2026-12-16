@@ -110,6 +110,9 @@ class FeatureCoverageTest extends KernelTestCase
                 'app_word_cloud_public_join',
                 'app_word_cloud_public',
                 'app_word_cloud_public_submit',
+                // A feedback's address, /feedback/{code} (design/validated/feedback.md §5), same shape:
+                // App\Controller\Feedback\PublicController asks the feature itself, for its author.
+                'app_feedback_public',
                 // A public wall's address, /wall/{code} (design/validated/collaborative-walls-v2.md
                 // §5), and every gesture a visitor may make there: App\Controller\Wall\
                 // PublicController asks the feature itself, for the wall's creator, and 404s when off.

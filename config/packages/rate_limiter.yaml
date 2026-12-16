@@ -26,6 +26,13 @@ framework:
             limit: 600
             interval: '10 minutes'
 
+        # A feedback sent, per IP (App\Controller\Feedback\PublicController): one token a questionnaire.
+        # A whole school behind one address answers a few hundred; a script does not stop there.
+        feedback_guest:
+            policy: sliding_window
+            limit: 600
+            interval: '10 minutes'
+
         # A visitor without an account writing on a public wall (App\Controller\Wall\
         # PublicController), keyed "ip:<address>": every gesture is one token, a drag included. A
         # whole class sits behind one address, so the ceiling is a class working hard for ten

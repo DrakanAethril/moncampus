@@ -1,0 +1,82 @@
+{% extends 'layout/app.html.twig' %}
+
+{# Outils › Feedbacks (design/validated/feedback.md §7): one's own, and those colleagues let one read. #}
+{% block title %}{{ 'feedbackNavLabel'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/feedback/manage.css') }}">
+{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [{label: 'feedbackNavLabel'|trans, url: path('app_feedbacks')}]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'feedbackNavLabel'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <twig:Cm:Button variant="primary" href="{{ path('app_feedback_new', program ? {program: program.id} : {}) }}"><twig:ux:icon name="plus" width="16" height="16"/>{{ 'feedbackNewAction'|trans }}</twig:Cm:Button>
+{% endblock %}
+
+{% block main %}
+    {% set short = 'feedbackShortMomentPattern'|trans %}
+    <div class="cm-fbk-intro">
+        <p>{{ 'feedbackListIntro'|trans }}</p>
+        {% if programs is not empty %}
+            <form method="get" action="{{ path('app_feedbacks') }}">
+                <label class="visually-hidden" for="fbk-class">{{ 'feedbackFilterLabel'|trans }}</label>
+                <select id="fbk-class" class="cm-input" name="class" data-controller="auto-submit" data-action="change->auto-submit#submit">
+                    <option value="">{{ 'feedbackFilterAll'|trans }}</option>
+                    <option value="none" {{ filter == 'none' ? 'selected' }}>{{ 'feedbackNoProgram'|trans }}</option>
+                    {% for choice in programs %}
+                        <option value="{{ choice.id }}" {{ filter == choice.id ~ '' ? 'selected' }}>{{ choice.displayShortName }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        {% endif %}
+    </div>
+
+    <section class="cm-fbk-card cm-fbk-card--flush">
+        {% if rows is empty %}
+            <p class="cm-fbk-empty">{{ (filter ? 'feedbackNoneForFilter' : 'feedbackNone')|trans }}</p>
+        {% else %}
+            <div class="cm-fbk-scroll">
+                <table class="cm-fbk-table">
+                    <thead><tr>
+                        <th>{{ 'feedbackColumnName'|trans }}</th>
+                        <th>{{ 'feedbackColumnProgram'|trans }}</th>
+                        <th>{{ 'feedbackColumnPeriod'|trans }}</th>
+                        <th>{{ 'feedbackColumnResponses'|trans }}</th>
+                        <th>{{ 'feedbackColumnState'|trans }}</th>
+                        <th><span class="visually-hidden">{{ 'feedbackColumnActions'|trans }}</span></th>
+                    </tr></thead>
+                    <tbody>
+                        {% for row in rows %}
+                            {% set feedback = row.feedback %}
+                            {# Before anybody has answered, the author comes back to prepare it; afterwards, to read it. #}
+                            {% set home = row.mine and row.responses == 0 ? path('app_feedback_share', {id: feedback.id}) : path('app_feedback_show', {id: feedback.id}) %}
+                            <tr>
+                                <td>
+                                    <a class="cm-fbk-table__name" href="{{ home }}">{{ feedback.name }}</a>
+                                    <span>{{ 'feedbackElementCount'|trans({'%count%': row.elements}) }}{% if not row.mine %} · {{ 'feedbackSharedBy'|trans({'%name%': feedback.owner.displayName ?? feedback.owner.username}) }}{% endif %}</span>
+                                </td>
+                                <td>{{ feedback.program.displayShortName ?? 'feedbackNoProgramShort'|trans }}</td>
+                                <td>{{ 'feedbackPeriod'|trans({'%from%': feedback.opensAt|localized_date(short), '%to%': feedback.closesAt|localized_date(short)}) }}</td>
+                                <td>{{ row.responses ?: 'feedbackNoResponseShort'|trans }}</td>
+                                <td><twig:Cm:Badge :of="row.status"/></td>
+                                <td><div class="cm-fbk-table__actions">
+                                    <a class="cm-fbk-tool" href="{{ path('app_feedback_new', {from: feedback.id}) }}" aria-label="{{ 'feedbackDuplicateNamedAction'|trans({'%name%': feedback.name}) }}" title="{{ 'feedbackDuplicateAction'|trans }}"><twig:ux:icon name="copy" width="16" height="16"/></a>
+                                    {% if row.mine and row.responses == 0 %}
+                                        <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_feedback_content', {id: feedback.id}) }}">{{ 'feedbackEditAction'|trans }}</twig:Cm:Button>
+                                    {% else %}
+                                        <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_feedback_show', {id: feedback.id}) }}">{{ 'feedbackResultsTab'|trans }}</twig:Cm:Button>
+                                    {% endif %}
+                                </div></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}
