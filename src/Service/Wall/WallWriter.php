@@ -21,7 +21,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * writes a wall call these, so a title is trimmed, a colour checked and a file forgotten the same
  * way whoever asks.
  *
- * It decides nothing about *who*: the controllers ask App\Security\Voter\WallVoter first. And it
+ * It decides nothing about *who*: the controllers ask App\Security\Voter\WallVoter (or, for a
+ * visitor, App\Service\Wall\WallAccess) first. Every gesture names who makes it - an account or a
+ * visitor, App\Service\Wall\WallActor - because what is written carries its author. And it
  * never flushes - the caller commits, which is also when the wall's revision moves and the
  * browsers watching it are told (App\Controller\Wall\WallControllerTrait::commit()).
  *
@@ -79,7 +81,9 @@ final class WallWriter
         $this->entityManager->persist($wall);
 
         foreach ($format->initialListKeys() as $position => $key) {
-            $this->entityManager->persist(new WallList($wall, $this->translator->trans($key), $position));
+            $list = new WallList($wall, $this->translator->trans($key), $position);
+            $list->setWrittenBy(WallActor::account($owner));
+            $this->entityManager->persist($list);
         }
 
         return $wall;
@@ -94,7 +98,7 @@ final class WallWriter
      * « Paramètres du mur »: only the settings the call names are written, so that one switch
      * flipped in one browser never rewrites the six others with what that browser last saw.
      */
-    public function applySettings(Wall $wall, JsonRequestPayload $settings, User $user): void
+    public function applySettings(Wall $wall, JsonRequestPayload $settings, WallActor $actor): void
     {
         if ($settings->has('title')) {
             $this->rename($wall, $settings->string('title'));
@@ -105,7 +109,7 @@ final class WallWriter
         }
 
         if ($settings->has('backgroundImage')) {
-            $key = $this->files->claimImage($settings->string('backgroundImage'), $user);
+            $key = $this->files->claimImage($settings->string('backgroundImage'), $this->uploader($actor));
             $this->files->forget($wall->getBackgroundImageKey());
             $wall->setBackgroundImageKey($key);
         } elseif ($settings->has('backgroundColor')) {
@@ -121,9 +125,6 @@ final class WallWriter
             'authorsShown' => $wall->setAuthorsShown(...),
             'labelsShown' => $wall->setLabelsShown(...),
             'countsShown' => $wall->setCountsShown(...),
-            'commentsEnabled' => $wall->setCommentsEnabled(...),
-            'participantsMayAdd' => $wall->setParticipantsMayAdd(...),
-            'participantsMayEditOthers' => $wall->setParticipantsMayEditOthers(...),
             'moderated' => $wall->setModerated(...),
         ] as $key => $setter) {
             if ($settings->has($key)) {
@@ -132,15 +133,27 @@ final class WallWriter
         }
     }
 
+    /** « Droits »: the whole grid, replaced. A wall that is not public keeps no visitor ticks. */
+    public function setRights(Wall $wall, WallRights $rights): void
+    {
+        $wall->setRights($wall->isPublic() ? $rights : $rights->withoutVisitors());
+    }
+
+    public function lockList(WallList $list, bool $locked): void
+    {
+        $list->setLocked($locked);
+    }
+
     public function delete(Wall $wall): void
     {
         $this->files->forgetWall($wall);
         $this->entityManager->remove($wall);
     }
 
-    public function addList(Wall $wall, string $title): WallList
+    public function addList(Wall $wall, string $title, WallActor $actor): WallList
     {
         $list = new WallList($wall, $this->required($title, self::LIST_TITLE_MAX, 'wallEmptyTitleMessage'), $this->nextListPosition($wall));
+        $list->setWrittenBy($actor);
         $this->entityManager->persist($list);
 
         return $list;
@@ -165,9 +178,10 @@ final class WallWriter
     }
 
     /** A new card goes to the foot of its list, awaiting validation if the wall asks its author for one. */
-    public function addCard(WallList $list, User $author, string $title): WallCard
+    public function addCard(WallList $list, WallActor $author, string $title): WallCard
     {
-        $card = new WallCard($list, $this->required($title, self::TITLE_MAX, 'wallEmptyTitleMessage'), $author);
+        $card = new WallCard($list, $this->required($title, self::TITLE_MAX, 'wallEmptyTitleMessage'), $author->user);
+        $card->setWrittenBy($author);
         $card->setPosition($this->nextCardPosition($list, $card));
         $card->setStatus($this->access->statusOfNewCard($list->getWall(), $author));
         $this->entityManager->persist($card);
@@ -179,7 +193,7 @@ final class WallWriter
      * Writes the fields the call names and no other. A block is removed by naming it empty: an
      * empty text, an empty link, `image: null`.
      */
-    public function updateCard(WallCard $card, JsonRequestPayload $fields, User $user): void
+    public function updateCard(WallCard $card, JsonRequestPayload $fields, WallActor $actor): void
     {
         if ($fields->has('title')) {
             $card->setTitle($this->required($fields->string('title'), self::TITLE_MAX, 'wallEmptyTitleMessage'));
@@ -208,14 +222,14 @@ final class WallWriter
 
         if ($fields->has('image')) {
             $token = $fields->string('image');
-            $key = '' === $token ? null : $this->files->claimImage($token, $user);
+            $key = '' === $token ? null : $this->files->claimImage($token, $this->uploader($actor));
             $this->files->forget($card->getImageKey());
             $card->setImageKey($key);
         }
 
         if ($fields->has('file')) {
             $token = $fields->string('file');
-            $file = '' === $token ? null : $this->files->claimFile($token, $user);
+            $file = '' === $token ? null : $this->files->claimFile($token, $this->uploader($actor));
             $this->files->forget($card->getFileKey());
             $card->setFile($file['key'] ?? null, $file['name'] ?? null, $file['size'] ?? null);
         }
@@ -279,14 +293,15 @@ final class WallWriter
         $card->setChecklist(array_filter($card->getChecklist(), static fn (array $item): bool => $item['id'] !== $itemId));
     }
 
-    public function comment(WallCard $card, User $author, string $text): WallComment
+    public function comment(WallCard $card, WallActor $author, string $text): WallComment
     {
         $text = mb_substr(trim($text), 0, self::COMMENT_MAX);
         if ('' === $text) {
             throw new WallRefusal('wallEmptyCommentMessage');
         }
 
-        $comment = new WallComment($card, $author, $text);
+        $comment = new WallComment($card, $author->user, $text);
+        $comment->setWrittenBy($author);
         $this->entityManager->persist($comment);
 
         return $comment;
@@ -383,6 +398,15 @@ final class WallWriter
         usort($cards, static fn (WallCard $a, WallCard $b): int => [$a->getPosition(), $a->getId() ?? \PHP_INT_MAX] <=> [$b->getPosition(), $b->getId() ?? \PHP_INT_MAX]);
 
         return $cards;
+    }
+
+    /**
+     * The account a file is staged by: a visitor has none, and so attaches nothing - opening the
+     * bucket to anonymous uploads is not a consequence to take in passing (§2.3 of the design).
+     */
+    private function uploader(WallActor $actor): User
+    {
+        return $actor->user ?? throw new WallRefusal('wallGuestNoFileMessage');
     }
 
     private function clean(string $value, int $max): string

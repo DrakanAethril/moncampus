@@ -13791,7 +13791,7 @@ dialog.cm-wall-dialog--card { width: 780px; overflow-y: auto; }
 
 /* --- « Paramètres du mur », the side panel ------------------------------------------------ */
 dialog.cm-wall-panel {
-    position: fixed; inset: var(--cm-topbar-h) 0 0 auto; margin: 0; width: 380px; max-width: 100vw; height: auto; max-height: none;
+    position: fixed; inset: var(--cm-topbar-h) 0 0 auto; margin: 0; width: 420px; max-width: 100vw; height: auto; max-height: none;
     border: 0; padding: 0; background: var(--cm-surface); color: var(--cm-text); box-shadow: -12px 0 30px rgba(16, 42, 67, .16); flex-direction: column;
 }
 dialog.cm-wall-panel[open] { display: flex; }
@@ -13814,6 +13814,28 @@ dialog.cm-wall-panel::backdrop { background: rgba(18, 52, 77, .2); }
 .cm-wall-switch input:checked + .cm-wall-switch__track::after { left: 18px; }
 .cm-wall-switch input:focus-visible + .cm-wall-switch__track { outline: 2px solid var(--cm-brand); outline-offset: 2px; }
 .cm-wall-panel__danger { margin: 0; display: flex; flex-direction: column; }
+
+/* « Droits »: the rights grid of the creator (design/validated/collaborative-walls-v2.md §4.2). */
+.cm-wall-rights { display: flex; flex-direction: column; gap: 10px; }
+.cm-wall-rights__hint { margin: 0; font-size: 12.5px; color: var(--cm-muted); line-height: 1.45; }
+.cm-wall-rights__presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-wall-rights__preset { border: 1px solid var(--cm-border); background: var(--cm-surface); color: var(--cm-brand-strong); padding: 6px 12px; }
+.cm-wall-rights__preset:hover { border-color: var(--cm-brand); background: var(--cm-blue-bg-soft); }
+.cm-wall-rights__grid { width: 100%; border-collapse: collapse; font: 600 12px var(--cm-font-ui); }
+.cm-wall-rights__grid th, .cm-wall-rights__grid td { padding: 5px 2px; text-align: center; border-bottom: 1px solid var(--cm-border-soft); }
+.cm-wall-rights__grid tbody th { text-align: left; color: var(--cm-ink); padding-right: 6px; white-space: nowrap; }
+.cm-wall-rights__group { color: var(--cm-ink); font-size: 11.5px; border-bottom: 0 !important; padding-bottom: 0 !important; }
+.cm-wall-rights__grid .cm-wall-rights__gesture { vertical-align: bottom; }
+/* The rotation is on the text, never on the cell: a turned cell takes its border with it. */
+.cm-wall-rights__gesture span { display: inline-block; writing-mode: vertical-rl; transform: rotate(180deg); color: var(--cm-muted); font-size: 10.5px; line-height: 1; white-space: nowrap; }
+.cm-wall-rights__grid .is-first { border-left: 1px solid var(--cm-border-soft); }
+.cm-wall-rights__box { width: 16px; height: 16px; accent-color: var(--cm-brand); cursor: pointer; }
+.cm-wall-rights__none { color: var(--cm-faint); }
+
+/* A locked list (« lecture seule »): its padlock beside the title. */
+.cm-wall-list__lock { display: inline-flex; color: var(--cm-muted); }
+.cm-wall-list.has-color .cm-wall-list__lock { color: #6b7b88; }
+.cm-wall-avatar--guest { background: var(--cm-surface-alt); color: var(--cm-ink); border: 1px dashed var(--cm-border); }
 
 /* --- « Mode projection » ------------------------------------------------------------------ */
 .cm-wall-proj {

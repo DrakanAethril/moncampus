@@ -52,7 +52,8 @@
      data-wall-csrf-value="{{ csrf_token('wall') }}"
      data-wall-revision-value="{{ wall.revision }}"
      data-wall-view-value="{{ view.value }}"
-     data-wall-manages-value="{{ board.manages ? 'true' : 'false' }}"
+     data-wall-edits-wall-value="{{ board.mayEditWall ? 'true' : 'false' }}"
+     data-wall-rights-url-value="{{ path('app_wall_rights', {id: wall.id}) }}"
      data-wall-mercure-url-value="{{ mercurePublicUrl }}"
      data-wall-topic-value="{{ topic }}"
      data-wall-labels-value="{{ {
@@ -86,7 +87,7 @@
             {% if board.owns %}
                 <twig:Cm:Button variant="outline" data-action="wall#openShare">{{ 'wallShareAction'|trans }}</twig:Cm:Button>
             {% endif %}
-            {% if board.manages %}
+            {% if board.mayEditWall or board.owns %}
                 <twig:Cm:Button variant="outline" data-action="wall#openSettings">
                     <twig:ux:icon name="settings" width="15" height="15"/>{{ 'wallSettingsAction'|trans }}
                 </twig:Cm:Button>
@@ -156,16 +157,19 @@
         </dialog>
     {% endif %}
 
-    {% if board.manages %}
+    {% if board.mayEditWall or board.owns %}
         {# « Paramètres du mur », the side panel. Each control writes as it is touched; the title
            and the deletion are the two things the handoff's panel does not draw and a wall cannot
-           do without. #}
+           do without. Two halves (design/validated/collaborative-walls-v2.md §8): the settings,
+           for whoever the grid lets run the wall (« Mur · modifier »), and what stays with the
+           creator - the rights, the deletion. #}
         <dialog class="cm-wall-panel" data-wall-target="settingsDialog" aria-labelledby="wall-settings-title" data-action="click->wall#backdropClose">
             <header class="cm-wall-dialog__head">
                 <h2 class="cm-wall-dialog__title" id="wall-settings-title">{{ 'wallSettingsHeading'|trans }}</h2>
                 <button type="button" class="cm-wall-close" data-action="wall#closeSettings" aria-label="{{ 'wallCloseAction'|trans }}">×</button>
             </header>
             <div class="cm-wall-panel__body">
+                {% if board.mayEditWall %}
                 <div class="cm-wall-field">
                     <label class="cm-wall-label" for="wall-settings-name">{{ 'wallTitleLabel'|trans }}</label>
                     <input class="cm-wall-input" id="wall-settings-name" type="text" maxlength="255" value="{{ wall.title }}"
@@ -187,7 +191,7 @@
                 </div>
                 {% for group, switches in {
                     wallDisplayLabel: {authorsShown: 'wallSettingAuthorsLabel', labelsShown: 'wallSettingLabelsLabel', countsShown: 'wallSettingCountsLabel'},
-                    wallParticipationLabel: {commentsEnabled: 'wallSettingCommentsLabel', participantsMayAdd: 'wallSettingAddLabel', participantsMayEditOthers: 'wallSettingEditOthersLabel', moderated: 'wallSettingModeratedLabel'},
+                    wallParticipationLabel: {moderated: 'wallSettingModeratedLabel'},
                 } %}
                     <div class="cm-wall-switches">
                         <span class="cm-wall-label">{{ group|trans }}</span>
@@ -201,6 +205,10 @@
                         {% endfor %}
                     </div>
                 {% endfor %}
+                {% endif %}
+                {% if board.owns %}
+                    {{ include('wall/_rights.html.twig') }}
+                {% endif %}
                 {% if board.owns %}
                     <form class="cm-wall-panel__danger" method="post" action="{{ path('app_wall_delete', {id: wall.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">

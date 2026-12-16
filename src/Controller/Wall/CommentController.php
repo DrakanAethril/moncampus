@@ -21,9 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * The comments under an open card. They exist only while the wall's « Commentaires » switch is on:
- * with it off the voter refuses both gestures, so the switch has an effect on the server and not
- * only on what the dialog draws.
+ * The comments under an open card: written by whoever the rights grid lets comment
+ * (« Commenter »), withdrawn by their author or removed by whoever runs the wall - the voter says
+ * so, so the grid has an effect on the server and not only on what the dialog draws.
  */
 #[RequiresFeature(Feature::Walls)]
 #[IsGranted(new Expression(WallAccess::ELIGIBLE_EXPRESSION), statusCode: 404)]
@@ -38,7 +38,7 @@ class CommentController extends AbstractController
         $card = $this->card($id, $entityManager, WallVoter::CARD_COMMENT);
 
         try {
-            $writer->comment($card, $this->currentUser(), JsonRequestPayload::fromRequest($request)->string('text'));
+            $writer->comment($card, $this->actor(), JsonRequestPayload::fromRequest($request)->string('text'));
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }

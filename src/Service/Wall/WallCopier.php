@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Service\Wall;
 
-use App\Entity\User;
 use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Entity\WallList;
@@ -38,9 +37,9 @@ final class WallCopier
     }
 
     /** « Dupliquer »: right under the original, in the same list. */
-    public function duplicateCard(WallCard $card, User $user): WallCard
+    public function duplicateCard(WallCard $card, WallActor $actor): WallCard
     {
-        $copy = $this->cloneInto($card, $card->getList(), $user);
+        $copy = $this->cloneInto($card, $card->getList(), $actor);
         $copy->setTitle($this->copyTitle($card->getTitle(), WallWriter::TITLE_MAX));
         $this->writer->place($card->getList(), $copy, $this->nextAfter($card));
 
@@ -48,16 +47,16 @@ final class WallCopier
     }
 
     /** « Copier vers… »: at the foot of the list chosen, on this wall or another. */
-    public function copyCard(WallCard $card, WallList $target, User $user): WallCard
+    public function copyCard(WallCard $card, WallList $target, WallActor $actor): WallCard
     {
-        $copy = $this->cloneInto($card, $target, $user);
+        $copy = $this->cloneInto($card, $target, $actor);
         $this->writer->place($target, $copy);
 
         return $copy;
     }
 
     /** « Déplacer vers… »: the card itself, to the foot of the list chosen. */
-    public function moveCard(WallCard $card, WallList $target, User $user): void
+    public function moveCard(WallCard $card, WallList $target, WallActor $actor): void
     {
         $source = $card->getList();
         if ($source === $target) {
@@ -65,7 +64,7 @@ final class WallCopier
         }
 
         if ($source->getWall() !== $target->getWall()) {
-            $card->setStatus($this->arrivingStatus($card, $target->getWall(), $user));
+            $card->setStatus($this->arrivingStatus($card, $target->getWall(), $actor));
         }
 
         $card->setList($target);
@@ -74,7 +73,7 @@ final class WallCopier
     }
 
     /** « Dupliquer la liste »: right after the original, on the same wall. */
-    public function duplicateList(WallList $list, User $user): WallList
+    public function duplicateList(WallList $list, WallActor $actor): WallList
     {
         $wall = $list->getWall();
         foreach ($wall->getLists() as $other) {
@@ -83,23 +82,23 @@ final class WallCopier
             }
         }
 
-        return $this->cloneList($list, $wall, $list->getPosition() + 1, $this->copyTitle($list->getTitle(), WallWriter::LIST_TITLE_MAX), $user);
+        return $this->cloneList($list, $wall, $list->getPosition() + 1, $this->copyTitle($list->getTitle(), WallWriter::LIST_TITLE_MAX), $actor);
     }
 
     /** « Copier la liste vers… »: every card with it, after the last list of the wall chosen. */
-    public function copyList(WallList $list, Wall $target, User $user): WallList
+    public function copyList(WallList $list, Wall $target, WallActor $actor): WallList
     {
-        return $this->cloneList($list, $target, $this->writer->nextListPosition($target), $list->getTitle(), $user);
+        return $this->cloneList($list, $target, $this->writer->nextListPosition($target), $list->getTitle(), $actor);
     }
 
-    public function moveList(WallList $list, Wall $target, User $user): void
+    public function moveList(WallList $list, Wall $target, WallActor $actor): void
     {
         if ($list->getWall() === $target) {
             return;
         }
 
         foreach ($list->getCards() as $card) {
-            $card->setStatus($this->arrivingStatus($card, $target, $user));
+            $card->setStatus($this->arrivingStatus($card, $target, $actor));
         }
 
         $position = $this->writer->nextListPosition($target);
@@ -107,27 +106,29 @@ final class WallCopier
         $list->setPosition($position);
     }
 
-    private function cloneList(WallList $list, Wall $target, int $position, string $title, User $user): WallList
+    private function cloneList(WallList $list, Wall $target, int $position, string $title, WallActor $actor): WallList
     {
         $copy = new WallList($target, $title, $position);
+        $copy->setWrittenBy($actor);
         $copy->setColor($list->getColor());
         $this->entityManager->persist($copy);
 
         foreach ($list->getCards() as $card) {
-            $this->cloneInto($card, $copy, $user)->setPosition($card->getPosition());
+            $this->cloneInto($card, $copy, $actor)->setPosition($card->getPosition());
         }
 
         return $copy;
     }
 
-    private function cloneInto(WallCard $card, WallList $target, User $user): WallCard
+    private function cloneInto(WallCard $card, WallList $target, WallActor $actor): WallCard
     {
         $copy = new WallCard($target, $card->getTitle(), $card->getAuthor());
+        $copy->copyWrittenByFrom($card);
         $copy->setLabel($card->getLabel(), $card->getLabelTone());
         $copy->setText($card->getText());
         $copy->setLink($card->getLinkUrl(), $card->getLinkTitle());
         $copy->setChecklist($card->getChecklist());
-        $copy->setStatus($this->arrivingStatus($card, $target->getWall(), $user));
+        $copy->setStatus($this->arrivingStatus($card, $target->getWall(), $actor));
 
         if (null !== $card->getImageKey()) {
             $copy->setImageKey($this->files->duplicate($card->getImageKey()));
@@ -141,9 +142,9 @@ final class WallCopier
         return $copy;
     }
 
-    private function arrivingStatus(WallCard $card, Wall $target, User $user): WallCardStatus
+    private function arrivingStatus(WallCard $card, Wall $target, WallActor $actor): WallCardStatus
     {
-        return $card->isPending() ? WallCardStatus::Pending : $this->access->statusOfNewCard($target, $user);
+        return $card->isPending() ? WallCardStatus::Pending : $this->access->statusOfNewCard($target, $actor);
     }
 
     private function nextAfter(WallCard $card): ?WallCard

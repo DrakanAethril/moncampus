@@ -9,24 +9,29 @@ use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Entity\WallList;
 use App\Enum\WallRole;
+use App\Enum\WallWindowState;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * A wall as one person reads it: its lists, the cards that person may see in each, and for each
- * card whether they may change it. Built once per answer and handed to the templates, so that no
- * template asks a right card by card - and so that a card awaiting validation is left out here,
- * for everybody it is not meant for, rather than hidden by a stylesheet.
+ * A wall as one person reads it: its lists, the cards that person may see in each, and what they
+ * may do with each list and each card. Built once per answer and handed to the templates, so that
+ * no template asks a right card by card and no button is drawn for a gesture the server would
+ * refuse - and so that a card awaiting validation is left out here, for everybody it is not meant
+ * for, rather than hidden by a stylesheet.
  *
  * Lists, cards and authors come in one query, the comment counts in a second: a wall of two
  * hundred cards costs what a wall of two does.
  *
- * @phpstan-type CardView array{card: WallCard, editable: bool, comments: int}
- * @phpstan-type ListView array{list: WallList, cards: list<CardView>}
+ * @phpstan-type CardView array{card: WallCard, editable: bool, deletable: bool, mine: bool, comments: int}
+ * @phpstan-type ListView array{list: WallList, mayAddCard: bool, mayEdit: bool, mayDelete: bool, cards: list<CardView>}
  * @phpstan-type BoardView array{
  *     wall: Wall,
  *     role: WallRole,
- *     manages: bool,
  *     owns: bool,
+ *     guest: bool,
+ *     window: WallWindowState,
+ *     mayEditWall: bool,
+ *     mayAddList: bool,
  *     mayAdd: bool,
  *     lists: list<ListView>,
  * }
@@ -40,32 +45,46 @@ final class WallBoardView
     }
 
     /** @return BoardView */
-    public function build(Wall $wall, User $user): array
+    public function build(Wall $wall, WallActor $actor): array
     {
-        $role = $this->access->roleOf($wall, $user) ?? throw new \LogicException('A wall is only ever drawn for somebody who may read it.');
-        $comments = $wall->areCommentsEnabled() ? $this->commentCounts($wall) : [];
+        $role = $this->access->roleOf($wall, $actor) ?? throw new \LogicException('A wall is only ever drawn for somebody who may read it.');
+        $comments = $this->commentCounts($wall);
 
         $lists = [];
+        $mayAdd = false;
         foreach ($this->loadLists($wall) as $list) {
             $cards = [];
             foreach ($this->cardsOf($list) as $card) {
-                if ($this->access->maySeeCard($card, $user)) {
+                if ($this->access->maySeeCard($card, $actor)) {
                     $cards[] = [
                         'card' => $card,
-                        'editable' => $this->access->mayEditCard($card, $user),
+                        'editable' => $this->access->mayEditCard($card, $actor),
+                        'deletable' => $this->access->mayDeleteCard($card, $actor),
+                        'mine' => $card->isWrittenBy($actor),
                         'comments' => $comments[(int) $card->getId()] ?? 0,
                     ];
                 }
             }
-            $lists[] = ['list' => $list, 'cards' => $cards];
+            $mayAddCard = $this->access->mayAddCard($list, $actor);
+            $mayAdd = $mayAdd || $mayAddCard;
+            $lists[] = [
+                'list' => $list,
+                'mayAddCard' => $mayAddCard,
+                'mayEdit' => $this->access->mayEditList($list, $actor),
+                'mayDelete' => $this->access->mayDeleteList($list, $actor),
+                'cards' => $cards,
+            ];
         }
 
         return [
             'wall' => $wall,
             'role' => $role,
-            'manages' => $role->manages(),
             'owns' => WallRole::Owner === $role,
-            'mayAdd' => $this->access->mayAddCard($wall, $user),
+            'guest' => $actor->isGuest(),
+            'window' => $this->access->windowOf($wall),
+            'mayEditWall' => $this->access->mayEditWall($wall, $actor),
+            'mayAddList' => $this->access->mayAddList($wall, $actor),
+            'mayAdd' => $mayAdd,
             'lists' => $lists,
         ];
     }

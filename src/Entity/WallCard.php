@@ -31,6 +31,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'wall_card')]
 class WallCard
 {
+    use WallAuthorshipTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -266,11 +268,6 @@ class WallCard
     public function getAuthor(): ?User
     {
         return $this->author;
-    }
-
-    public function isWrittenBy(User $user): bool
-    {
-        return $this->author === $user;
     }
 
     public function getStatus(): WallCardStatus

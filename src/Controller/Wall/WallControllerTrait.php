@@ -10,6 +10,7 @@ use App\Entity\WallCard;
 use App\Entity\WallComment;
 use App\Entity\WallList;
 use App\Security\Voter\WallVoter;
+use App\Service\Wall\WallActor;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -32,6 +33,11 @@ trait WallControllerTrait
         return $user;
     }
 
+    private function actor(): WallActor
+    {
+        return WallActor::account($this->currentUser());
+    }
+
     private function wall(int $id, EntityManagerInterface $entityManager, string $attribute = WallVoter::VIEW): Wall
     {
         $wall = $entityManager->find(Wall::class, $id);
@@ -43,14 +49,17 @@ trait WallControllerTrait
         return $wall;
     }
 
-    /** A list is reached through its wall: `$attribute` is asked of the wall. */
-    private function wallList(int $id, EntityManagerInterface $entityManager, string $attribute = WallVoter::MANAGE): WallList
+    /**
+     * A list is read through its wall. `$attribute` is a list attribute (WallVoter::LIST_*), asked
+     * of the list, or a wall one, asked of its wall.
+     */
+    private function wallList(int $id, EntityManagerInterface $entityManager, string $attribute = WallVoter::LIST_EDIT): WallList
     {
         $list = $entityManager->find(WallList::class, $id);
         if (null === $list || !$this->isGranted(WallVoter::VIEW, $list->getWall())) {
             throw $this->createNotFoundException();
         }
-        $this->denyAccessUnlessGranted($attribute, $list->getWall());
+        $this->denyAccessUnlessGranted($attribute, str_starts_with($attribute, 'WALL_LIST_') ? $list : $list->getWall());
 
         return $list;
     }

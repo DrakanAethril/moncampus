@@ -15,7 +15,7 @@ export default class extends Controller {
     static targets = [
         'title', 'board', 'viewButton', 'addButton', 'exitFullscreen', 'fullscreenLabel',
         'cardDialog', 'transferDialog', 'transferTitle', 'transferModes', 'transferBody', 'transferSubmit',
-        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch',
+        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch', 'right',
         'projection', 'projectionList', 'projectionCount', 'projectionPrevious', 'projectionNext', 'slide',
         'fileInput', 'toast', 'toastMessage', 'toastLink',
     ];
@@ -31,7 +31,8 @@ export default class extends Controller {
         csrf: String,
         revision: Number,
         view: String,
-        manages: Boolean,
+        editsWall: Boolean,
+        rightsUrl: String,
         mercureUrl: String,
         topic: String,
         labels: Object,
@@ -350,7 +351,9 @@ export default class extends Controller {
             this.view = 'columns';
             await this.refresh();
         }
-        const first = this.boardTarget.querySelector('.cm-wall-list[data-list-id]');
+        // The first list one may add a card on: the first list of the wall may be locked.
+        const first = [...this.boardTarget.querySelectorAll('.cm-wall-list[data-list-id]')]
+            .find((list) => null !== list.querySelector('.cm-wall-list__addbtn'));
         if (first) {
             this.openAdd(first.dataset.listId);
         }
@@ -409,7 +412,7 @@ export default class extends Controller {
         this.addingListId = null;
         this.addingList = false;
         this.view = view;
-        if (this.managesValue) {
+        if (this.editsWallValue) {
             this.request(this.settingsUrlValue, { body: { format: view } });
         } else {
             this.refresh();
@@ -716,6 +719,22 @@ export default class extends Controller {
         this.request(this.settingsUrlValue, { body: { [input.dataset.setting]: input.checked } });
     }
 
+    // « Droits »: every box writes the whole grid, read off the boxes as they now stand.
+    setRights() {
+        const rights = { teacher: [], student: [], visitor: [] };
+        this.rightTargets.forEach((input) => {
+            if (input.checked) {
+                rights[input.dataset.row].push(input.dataset.gesture);
+            }
+        });
+        this.request(this.rightsUrlValue, { body: { rights } });
+    }
+
+    // The three shortcuts only tick: the grid they send is the server's own.
+    presetRights(event) {
+        this.request(this.rightsUrlValue, { body: { rights: event.params.rights } });
+    }
+
     setGround(event) {
         this.request(this.settingsUrlValue, { body: { backgroundColor: event.currentTarget.dataset.ground } });
     }
@@ -733,6 +752,9 @@ export default class extends Controller {
 
         this.switchTargets.forEach((input) => {
             input.checked = true === settings[input.dataset.setting];
+        });
+        this.rightTargets.forEach((input) => {
+            input.checked = (settings.rights?.[input.dataset.row] ?? []).includes(input.dataset.gesture);
         });
         if (this.hasSettingTitleTarget && document.activeElement !== this.settingTitleTarget) {
             this.settingTitleTarget.value = settings.title;

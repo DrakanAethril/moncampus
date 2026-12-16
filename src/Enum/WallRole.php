@@ -6,30 +6,43 @@ namespace App\Enum;
 
 /**
  * What somebody is on one collaborative wall. Never stored: App\Service\Wall\WallAccess reads it
- * off the wall's owner, its named members and its classes each time it is asked.
+ * each time it is asked (design/validated/collaborative-walls-v2.md §4.1).
  *
- * - `Owner` created the wall: everything, sharing and deletion included.
- * - `Manager` runs it alongside the owner - a colleague a teacher shared their wall with: the
- *   settings, the lists, the moderation, the copies. Never the sharing, never the deletion.
- * - `Participant` writes on it within what the wall's settings allow.
- * - `Supervisor` reads it and writes nothing: a teacher of the class of a student who is on a
- *   student's wall (App\Service\Wall\WallSupervisors). Reached from « Murs étudiants ».
+ * - `Owner` created the wall: everything, always - sharing, rights, dates, history, deletion.
+ * - `Teacher`, `Student`, `Visitor` are the three rows of the wall's rights grid
+ *   (App\Service\Wall\WallRights): somebody the wall reaches is a Teacher if they hold a personnel
+ *   role, a Student if they are a student and nothing more, and a Visitor if they came by the
+ *   public link without an account - or with an account that is neither (a tutor, say).
+ * - `Supervisor` reads a student's wall without being on it - a teacher of the class
+ *   (App\Service\Wall\WallSupervisors) - and writes nothing, whatever the grid and the dates say.
  */
 enum WallRole: string
 {
     case Owner = 'owner';
-    case Manager = 'manager';
-    case Participant = 'participant';
+    case Teacher = 'teacher';
+    case Student = 'student';
+    case Visitor = 'visitor';
     case Supervisor = 'supervisor';
 
-    public function manages(): bool
+    /** @return list<self> the rows of the rights grid, in their order on screen */
+    public static function gridRows(): array
     {
-        return self::Owner === $this || self::Manager === $this;
+        return [self::Teacher, self::Student, self::Visitor];
     }
 
-    /** Everybody but the supervisor: whoever may, within the wall's settings, write on it. */
-    public function participates(): bool
+    public function isGridRow(): bool
     {
-        return self::Supervisor !== $this;
+        return \in_array($this, self::gridRows(), true);
+    }
+
+    public function labelKey(): string
+    {
+        return match ($this) {
+            self::Owner => 'wallRoleOwnerLabel',
+            self::Teacher => 'wallRoleTeacherLabel',
+            self::Student => 'wallRoleStudentLabel',
+            self::Visitor => 'wallRoleVisitorLabel',
+            self::Supervisor => 'wallRoleSupervisorLabel',
+        };
     }
 }
