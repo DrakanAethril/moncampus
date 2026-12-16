@@ -25,7 +25,15 @@ class FeedbackThemeStylesheetTest extends TestCase
             $colors = array_combine($properties[1], $properties[2]);
             self::assertSame(FeedbackTheme::from($name)->background(), $colors['back']);
 
-            foreach (['back', 'fill'] as $ground) {
+            // A seasonal theme, and only it, has drawings: its words are read over the motif too.
+            $isSeasonal = null !== FeedbackTheme::from($name)->season();
+            self::assertSame($isSeasonal, isset($colors['motif']), $name);
+            foreach ($isSeasonal ? ['scenery', 'pattern'] : [] as $drawing) {
+                self::assertStringContainsString("url(\"../../images/feedback/$name-$drawing.svg\")", $body);
+                self::assertFileExists(\dirname(__DIR__, 2)."/assets/images/feedback/$name-$drawing.svg");
+            }
+
+            foreach (['back', 'fill', ...($isSeasonal ? ['motif'] : [])] as $ground) {
                 self::assertContrast(4.5, $colors['ink'], $colors[$ground], $name.': ink on '.$ground);
                 self::assertContrast(4.5, $colors['ink'], self::over($colors['card'], $colors[$ground]), $name.': ink on a card over '.$ground);
                 // What tells a ticked option apart is a shape, not a text: 3 is its threshold.
@@ -33,6 +41,19 @@ class FeedbackThemeStylesheetTest extends TestCase
             }
             self::assertContrast(4.5, $colors['on-accent'], $colors['accent'], $name.': the button');
         }
+    }
+
+    public function testTheSeasonComesFirstInThePicker(): void
+    {
+        $groups = static fn (string $day): array => array_map(static fn (array $themes): array => array_column($themes, 'value'), FeedbackTheme::groupsOn(new \DateTimeImmutable($day)));
+
+        self::assertSame(['feedbackThemesInSeasonLabel', 'feedbackThemesAllYearLabel', 'feedbackThemesOtherSeasonsLabel'], array_keys($groups('2026-12-16')));
+        foreach (['2026-10-31' => ['automne', 'halloween'], '2026-11-24' => ['automne'], '2026-11-30' => ['automne', 'noel'], '2026-12-31' => ['noel'], '2027-01-06' => ['noel'], '2027-01-07' => ['neige'], '2027-03-16' => ['cerisier'], '2027-08-31' => ['ete']] as $day => $expected) {
+            self::assertSame($expected, $groups($day)['feedbackThemesInSeasonLabel'], $day);
+        }
+        // Nothing between two seasons: the group is not drawn empty.
+        self::assertArrayNotHasKey('feedbackThemesInSeasonLabel', $groups('2027-09-10'));
+        self::assertCount(\count(FeedbackTheme::cases()), array_merge(...array_values($groups('2026-12-16'))));
     }
 
     private static function assertContrast(float $least, string $a, string $b, string $what): void

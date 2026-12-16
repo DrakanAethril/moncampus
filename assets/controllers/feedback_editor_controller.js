@@ -369,7 +369,6 @@ export default class extends Controller {
             title: this.#title(),
             welcomeEnabled: doc.welcomeEnabled,
             welcomeText: doc.welcomeText,
-            reserved: doc.audience === 'program',
             elements: doc.elements.map((element) => ({
                 ...element,
                 id: element.key,
