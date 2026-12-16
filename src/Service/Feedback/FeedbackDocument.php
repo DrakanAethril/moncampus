@@ -81,14 +81,13 @@ final class FeedbackDocument
         ];
     }
 
-    /** @return array{title: string, welcomeEnabled: bool, welcomeText: string, reserved: bool, elements: list<ElementRow>} */
+    /** @return array{title: string, welcomeEnabled: bool, welcomeText: string, elements: list<ElementRow>} */
     public function forRespondent(Feedback $feedback): array
     {
         return [
             'title' => $feedback->displayTitle(),
             'welcomeEnabled' => $feedback->isWelcomeEnabled(),
             'welcomeText' => (string) $feedback->getWelcomeText(),
-            'reserved' => $feedback->isReservedToProgram(),
             'elements' => array_map($this->element(...), $feedback->getElements()),
         ];
     }

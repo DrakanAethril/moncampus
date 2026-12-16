@@ -23,8 +23,6 @@ final readonly class FeedbackScreenTexts
         'questionOf' => 'feedbackScreenQuestionOfLabel',
         'emptyQuestion' => 'feedbackScreenEmptyQuestion',
         'optional' => 'feedbackScreenOptionalHint',
-        'anonymous' => 'feedbackScreenAnonymousFact',
-        'anonymousReserved' => 'feedbackScreenAnonymousReservedFact',
         'keyHint' => 'feedbackScreenKeyHint',
         'starOf' => 'feedbackScreenStarOfLabel',
         'rank' => 'feedbackScreenRankLabel',

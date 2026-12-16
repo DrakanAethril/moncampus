@@ -58,7 +58,7 @@
 fieldset:disabled .cm-fbk-chip { opacity: .6; cursor: default; }
 fieldset:disabled .cm-fbk-chip input { cursor: default; }
 
-.cm-fbk-themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; }
+.cm-fbk-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
 .cm-fbk-theme { display: grid; gap: 7px; padding: 6px 6px 8px; border: 1px solid var(--cm-border); border-radius: 10px; background: var(--cm-surface); color: var(--cm-text); font: 600 13px var(--cm-font-ui); cursor: pointer; }
 .cm-fbk-theme[aria-pressed="true"] { border-color: var(--cm-brand); box-shadow: 0 0 0 2px var(--cm-brand); color: var(--cm-blue-tx); }
 .cm-fbk-theme:focus-visible { outline: 2px solid var(--cm-ink); outline-offset: 3px; }

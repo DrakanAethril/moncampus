@@ -163,7 +163,7 @@ export default class Questionnaire {
     }
 
     #drawQuestion(element) {
-        const { elements, reserved } = this.doc;
+        const { elements } = this.doc;
         const index = this.step;
         const isFirst = index === this.firstStep();
         const position = fill(this.texts.questionOf, { index: index + 1, count: elements.length });
@@ -178,7 +178,6 @@ export default class Questionnaire {
                 ${this.#control(element, value)}
             </fieldset></div>
             <div class="cm-fb__foot">
-                ${isFirst ? `<span class="cm-fb__anonymous">${escapeHtml(reserved ? this.texts.anonymousReserved : this.texts.anonymous)}</span>` : ''}
                 ${element.type === 'text' ? '' : `<span class="cm-fb__key">${escapeHtml(this.texts.keyHint)}</span>`}
                 <button type="button" class="cm-fb__go" data-go="next"></button>
             </div>`;
