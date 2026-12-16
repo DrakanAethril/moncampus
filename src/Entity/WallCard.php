@@ -31,6 +31,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'wall_card')]
 class WallCard
 {
+    use WallAuthorshipTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -268,11 +270,6 @@ class WallCard
         return $this->author;
     }
 
-    public function isWrittenBy(User $user): bool
-    {
-        return $this->author === $user;
-    }
-
     public function getStatus(): WallCardStatus
     {
         return $this->status;
@@ -299,5 +296,13 @@ class WallCard
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /** A restored card keeps the moment it was first written (App\Service\Wall\WallSnapshots). */
+    public function writtenAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
     }
 }

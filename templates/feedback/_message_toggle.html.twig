@@ -1,0 +1,6 @@
+{# « Masquer » a message, or bring it back (`hide`): off the screens and the exports, still counted. #}
+<form method="post" action="{{ path('app_feedback_message_toggle', {id: feedback.id, answerId: message.answerId}) }}">
+    <input type="hidden" name="_token" value="{{ csrf_token('feedback') }}">
+    <input type="hidden" name="hidden" value="{{ hide ? 1 : 0 }}">
+    <button type="submit">{{ (hide ? 'feedbackHideAction' : 'feedbackUnhideAction')|trans }}</button>
+</form>

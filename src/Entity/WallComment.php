@@ -16,6 +16,8 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\Table(name: 'wall_comment')]
 class WallComment
 {
+    use WallAuthorshipTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -35,7 +37,7 @@ class WallComment
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE)]
     private \DateTimeImmutable $createdAt;
 
-    public function __construct(WallCard $card, User $author, string $text)
+    public function __construct(WallCard $card, ?User $author, string $text)
     {
         $this->card = $card;
         $this->author = $author;
@@ -61,11 +63,6 @@ class WallComment
         return $this->author;
     }
 
-    public function isWrittenBy(User $user): bool
-    {
-        return $this->author === $user;
-    }
-
     public function getText(): string
     {
         return $this->text;
@@ -74,5 +71,13 @@ class WallComment
     public function getCreatedAt(): \DateTimeImmutable
     {
         return $this->createdAt;
+    }
+
+    /** A restored comment keeps the moment it was first written (App\Service\Wall\WallSnapshots). */
+    public function writtenAt(\DateTimeImmutable $createdAt): static
+    {
+        $this->createdAt = $createdAt;
+
+        return $this;
     }
 }

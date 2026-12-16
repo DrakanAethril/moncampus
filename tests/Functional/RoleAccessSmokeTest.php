@@ -337,6 +337,8 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             // on their dashboard. Piloting and writing are two doors, and this is the wrong one.
             '/tools/word-cloud' => 403,
             '/word-clouds' => 403,
+            // They answer a feedback at /feedback/{code}, with or without an account.
+            '/feedbacks' => 403,
             // The frise of a supervised copy: the teachers of the formation and the staff read it,
             // never the student it is about.
             $this->timelinePath => 403,
@@ -553,6 +555,8 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/word-cloud' => 302,
             '/word-clouds' => 200,
             '/word-clouds/new' => 200,
+            '/feedbacks' => 200,
+            '/feedbacks/new' => 200,
             // Not a picker: the cross-class quiz list renders whatever the viewer teaches, empty
             // included, so it answers 200 rather than handing over to a class.
             '/tools/quiz' => 200,
@@ -758,6 +762,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/job-search-tracking' => 302,
             '/tools/word-cloud' => 302,
             '/word-clouds' => 200,
+            '/feedbacks' => 200,
             '/tools/quiz' => 200,
             // Staff read the frise too: StructureAccessChecker::isProgramTeacher() bypasses for them.
             $this->timelinePath => 200,
@@ -1012,6 +1017,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             Feature::SignupLists,
             Feature::Eco,
             Feature::WordCloud,
+            Feature::Feedback,
         );
 
         // A 403 here would mean the role was refused before the feature was ever read, which is a
@@ -1033,6 +1039,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/timetable' => 404,
             '/tools/file-library' => 404,
             '/tools/word-cloud' => 404,
+            '/feedbacks' => 404,
             '/lesson-log' => 404,
             '/tools/gradebook' => 404,
             '/shares' => 404,
@@ -1526,10 +1533,23 @@ class RoleAccessSmokeTest extends FunctionalTestCase
         $entityManager->flush();
         $path = '/walls/'.$wall->getId();
 
-        $this->assertScreens($this->teacher, [$path => 200]);
-        $this->assertScreens($this->student, [$path => 200]);
-        $this->assertScreens($this->admin, [$path => 404]);
-        $this->assertScreens($this->tutor, [$path => 404]);
+        // Its history is its creator's alone, whoever else the wall is open to.
+        $this->assertScreens($this->teacher, [$path => 200, $path.'/history' => 200]);
+        $this->assertScreens($this->student, [$path => 200, $path.'/history' => 404]);
+        $this->assertScreens($this->admin, [$path => 404, $path.'/history' => 404]);
+        $this->assertScreens($this->tutor, [$path => 404, $path.'/history' => 404]);
+
+        // Public, it has an address of its own: whoever has walls is sent on to the wall itself,
+        // anybody else - an outside account here - reads it there. Its QR code is its creator's.
+        $this->assertScreens($this->teacher, [$path.'/qr' => 404]);
+        $shared = static::getContainer()->get(EntityManagerInterface::class)->find(Wall::class, $wall->getId());
+        self::assertNotNull($shared);
+        $shared->makePublic('SMQKE2');
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->assertScreens($this->teacher, [$path.'/qr' => 200, '/wall' => 200, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->student, [$path.'/qr' => 404, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->admin, [$path => 200, $path.'/qr' => 404, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->tutor, [$path => 404, $path.'/qr' => 404, '/wall/SMQKE2' => 200, '/wall/NXNE22' => 404]);
 
         // « Murs étudiants » is a teacher's screen: it lists the classes one teaches, and an
         // administrator who does not teach has none to read - for them it does not exist.
@@ -1541,6 +1561,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
         $this->switchOffEveryRole(Feature::Walls);
         $this->assertScreens($this->teacher, ['/walls' => 404, '/walls/students' => 404, $path => 404]);
         $this->assertScreens($this->student, ['/walls' => 404, $path => 404]);
+        $this->assertScreens($this->tutor, ['/wall/SMQKE2' => 404]);
         $this->assertScreens($this->admin, ['/walls' => 200]);
     }
 

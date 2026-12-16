@@ -9,7 +9,9 @@ use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Entity\WallComment;
 use App\Entity\WallList;
+use App\Enum\WallAfterClose;
 use App\Enum\WallCardStatus;
+use App\Enum\WallEventType;
 use App\Enum\WallFormat;
 use App\Enum\WallLabelTone;
 use App\Service\JsonRequestPayload;
@@ -21,7 +23,10 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * writes a wall call these, so a title is trimmed, a colour checked and a file forgotten the same
  * way whoever asks.
  *
- * It decides nothing about *who*: the controllers ask App\Security\Voter\WallVoter first. And it
+ * It decides nothing about *who*: the controllers ask App\Security\Voter\WallVoter (or, for a
+ * visitor, App\Service\Wall\WallAccess) first. Every gesture names who makes it - an account or a
+ * visitor, App\Service\Wall\WallActor - because what is written carries its author, and because
+ * every one of them leaves a line in the wall's history (App\Service\Wall\WallJournal). And it
  * never flushes - the caller commits, which is also when the wall's revision moves and the
  * browsers watching it are told (App\Controller\Wall\WallControllerTrait::commit()).
  *
@@ -64,6 +69,8 @@ final class WallWriter
         private readonly EntityManagerInterface $entityManager,
         private readonly WallAccess $access,
         private readonly WallFiles $files,
+        private readonly WallJournal $journal,
+        private readonly WallSnapshots $snapshots,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -79,57 +86,92 @@ final class WallWriter
         $this->entityManager->persist($wall);
 
         foreach ($format->initialListKeys() as $position => $key) {
-            $this->entityManager->persist(new WallList($wall, $this->translator->trans($key), $position));
+            $list = new WallList($wall, $this->translator->trans($key), $position);
+            $list->setWrittenBy(WallActor::account($owner));
+            $this->entityManager->persist($list);
         }
+        $this->journal->record($wall, WallActor::account($owner), WallEventType::WallCreated);
 
         return $wall;
     }
 
-    public function rename(Wall $wall, string $title): void
+    public function rename(Wall $wall, string $title, WallActor $actor): void
     {
+        $before = $wall->getTitle();
         $wall->setTitle($this->required($title, self::TITLE_MAX, 'wallEmptyTitleMessage'));
+        $this->journal->change($wall, $actor, WallEventType::WallChanged, 'title', $before, $wall->getTitle());
     }
 
     /**
      * « Paramètres du mur »: only the settings the call names are written, so that one switch
      * flipped in one browser never rewrites the six others with what that browser last saw.
      */
-    public function applySettings(Wall $wall, JsonRequestPayload $settings, User $user): void
+    public function applySettings(Wall $wall, JsonRequestPayload $settings, WallActor $actor): void
     {
         if ($settings->has('title')) {
-            $this->rename($wall, $settings->string('title'));
+            $this->rename($wall, $settings->string('title'), $actor);
         }
 
         if ($settings->has('format')) {
+            $before = $wall->getFormat()->value;
             $wall->setFormat(WallFormat::tryFrom($settings->string('format')) ?? throw new WallRefusal('wallInvalidRequestMessage'));
+            $this->journal->change($wall, $actor, WallEventType::WallChanged, 'format', $before, $wall->getFormat()->value);
         }
 
         if ($settings->has('backgroundImage')) {
-            $key = $this->files->claimImage($settings->string('backgroundImage'), $user);
-            $this->files->forget($wall->getBackgroundImageKey());
-            $wall->setBackgroundImageKey($key);
+            $key = $this->files->claimImage($settings->string('backgroundImage'), $this->uploader($actor));
+            $this->changeBackground($wall, $actor, static fn () => $wall->setBackgroundImageKey($key));
         } elseif ($settings->has('backgroundColor')) {
             $color = '' === $settings->string('backgroundColor') ? null : self::color($settings->string('backgroundColor'));
             if (null !== $color && !\in_array($color, self::BACKGROUND_COLORS, true)) {
                 throw new WallRefusal('wallInvalidColorMessage');
             }
-            $this->files->forget($wall->getBackgroundImageKey());
-            $wall->setBackgroundColor($color);
+            $this->changeBackground($wall, $actor, static fn () => $wall->setBackgroundColor($color));
         }
 
         foreach ([
-            'authorsShown' => $wall->setAuthorsShown(...),
-            'labelsShown' => $wall->setLabelsShown(...),
-            'countsShown' => $wall->setCountsShown(...),
-            'commentsEnabled' => $wall->setCommentsEnabled(...),
-            'participantsMayAdd' => $wall->setParticipantsMayAdd(...),
-            'participantsMayEditOthers' => $wall->setParticipantsMayEditOthers(...),
-            'moderated' => $wall->setModerated(...),
-        ] as $key => $setter) {
+            'authorsShown' => [$wall->areAuthorsShown(), $wall->setAuthorsShown(...)],
+            'labelsShown' => [$wall->areLabelsShown(), $wall->setLabelsShown(...)],
+            'countsShown' => [$wall->areCountsShown(), $wall->setCountsShown(...)],
+            'moderated' => [$wall->isModerated(), $wall->setModerated(...)],
+        ] as $key => [$before, $setter]) {
             if ($settings->has($key)) {
                 $setter($settings->bool($key));
+                $this->journal->change($wall, $actor, WallEventType::WallChanged, $key, $before, $settings->bool($key));
             }
         }
+    }
+
+    /** « Droits »: the whole grid, replaced. A wall that is not public keeps no visitor ticks. */
+    public function setRights(Wall $wall, WallRights $rights, WallActor $actor): void
+    {
+        $before = $wall->getRights()->toArray();
+        $wall->setRights($wall->isPublic() ? $rights : $rights->withoutVisitors());
+        $this->journal->change($wall, $actor, WallEventType::RightsChanged, 'rights', $before, $wall->getRights()->toArray());
+    }
+
+    /**
+     * « Dates »: the opening and the closing, each given as a `datetime-local` field writes it or
+     * empty, and what becomes of the wall after the closing.
+     */
+    public function setWindow(Wall $wall, string $opensAt, string $closesAt, string $afterClose, WallActor $actor): void
+    {
+        $opening = self::moment($opensAt);
+        $closing = self::moment($closesAt);
+        if (null !== $opening && null !== $closing && $closing <= $opening) {
+            throw new WallRefusal('wallWindowOrderMessage');
+        }
+
+        $before = self::window($wall);
+        $wall->setWindow($opening, $closing, WallAfterClose::tryFrom($afterClose) ?? throw new WallRefusal('wallInvalidRequestMessage'));
+        $this->journal->change($wall, $actor, WallEventType::DatesChanged, 'dates', $before, self::window($wall));
+    }
+
+    public function lockList(WallList $list, bool $locked, WallActor $actor): void
+    {
+        $before = $list->isLocked();
+        $list->setLocked($locked);
+        $this->journal->change($list->getWall(), $actor, WallEventType::ListChanged, 'locked', $before, $locked, $list);
     }
 
     public function delete(Wall $wall): void
@@ -138,39 +180,48 @@ final class WallWriter
         $this->entityManager->remove($wall);
     }
 
-    public function addList(Wall $wall, string $title): WallList
+    public function addList(Wall $wall, string $title, WallActor $actor): WallList
     {
         $list = new WallList($wall, $this->required($title, self::LIST_TITLE_MAX, 'wallEmptyTitleMessage'), $this->nextListPosition($wall));
+        $list->setWrittenBy($actor);
         $this->entityManager->persist($list);
+        $this->journal->record($wall, $actor, WallEventType::ListCreated, $list);
 
         return $list;
     }
 
-    public function renameList(WallList $list, string $title): void
+    public function renameList(WallList $list, string $title, WallActor $actor): void
     {
+        $before = $list->getTitle();
         $list->setTitle($this->required($title, self::LIST_TITLE_MAX, 'wallEmptyTitleMessage'));
+        $this->journal->change($list->getWall(), $actor, WallEventType::ListChanged, 'title', $before, $list->getTitle(), $list);
     }
 
-    public function colorList(WallList $list, string $color): void
+    public function colorList(WallList $list, string $color, WallActor $actor): void
     {
+        $before = $list->getColor();
         $color = self::color($color);
         $list->setColor(self::DEFAULT_LIST_COLOR === $color ? null : $color);
+        $this->journal->change($list->getWall(), $actor, WallEventType::ListChanged, 'color', $before, $list->getColor(), $list);
     }
 
-    public function deleteList(WallList $list): void
+    /** The pictures and the files of its cards stay in the bucket: its line may bring it back. */
+    public function deleteList(WallList $list, WallActor $actor): void
     {
-        $this->files->forgetList($list);
+        $this->journal->record($list->getWall(), $actor, WallEventType::ListDeleted, $list, data: $this->snapshots->ofList($list), fileKeys: WallSnapshots::keysOfList($list));
         $list->getWall()->removeList($list);
         $this->entityManager->remove($list);
     }
 
     /** A new card goes to the foot of its list, awaiting validation if the wall asks its author for one. */
-    public function addCard(WallList $list, User $author, string $title): WallCard
+    public function addCard(WallList $list, WallActor $author, string $title): WallCard
     {
-        $card = new WallCard($list, $this->required($title, self::TITLE_MAX, 'wallEmptyTitleMessage'), $author);
+        $card = new WallCard($list, $this->required($title, self::TITLE_MAX, 'wallEmptyTitleMessage'), $author->user);
+        $card->setWrittenBy($author);
         $card->setPosition($this->nextCardPosition($list, $card));
         $card->setStatus($this->access->statusOfNewCard($list->getWall(), $author));
         $this->entityManager->persist($card);
+        $this->journal->record($list->getWall(), $author, WallEventType::CardCreated, $list, $card, ['list' => $list->getTitle()]);
 
         return $card;
     }
@@ -179,8 +230,11 @@ final class WallWriter
      * Writes the fields the call names and no other. A block is removed by naming it empty: an
      * empty text, an empty link, `image: null`.
      */
-    public function updateCard(WallCard $card, JsonRequestPayload $fields, User $user): void
+    public function updateCard(WallCard $card, JsonRequestPayload $fields, WallActor $actor): void
     {
+        $before = self::fields($card);
+        $fileKeys = ['image' => $card->getImageKey(), 'file' => $card->getFileKey()];
+
         if ($fields->has('title')) {
             $card->setTitle($this->required($fields->string('title'), self::TITLE_MAX, 'wallEmptyTitleMessage'));
         }
@@ -208,16 +262,18 @@ final class WallWriter
 
         if ($fields->has('image')) {
             $token = $fields->string('image');
-            $key = '' === $token ? null : $this->files->claimImage($token, $user);
-            $this->files->forget($card->getImageKey());
+            $key = '' === $token ? null : $this->files->claimImage($token, $this->uploader($actor));
             $card->setImageKey($key);
         }
 
         if ($fields->has('file')) {
             $token = $fields->string('file');
-            $file = '' === $token ? null : $this->files->claimFile($token, $user);
-            $this->files->forget($card->getFileKey());
+            $file = '' === $token ? null : $this->files->claimFile($token, $this->uploader($actor));
             $card->setFile($file['key'] ?? null, $file['name'] ?? null, $file['size'] ?? null);
+        }
+
+        foreach (self::fields($card) as $field => $after) {
+            $this->journal->change($card->getWall(), $actor, WallEventType::CardChanged, $field, $before[$field], $after, card: $card, fileKeys: isset($fileKeys[$field]) ? [$fileKeys[$field]] : []);
         }
     }
 
@@ -226,74 +282,136 @@ final class WallWriter
      * is named rather than a rank given: a participant does not see the cards awaiting validation,
      * so the rank they count is not the rank the list holds.
      */
-    public function moveCard(WallCard $card, WallList $target, ?WallCard $before): void
+    public function moveCard(WallCard $card, WallList $target, ?WallCard $before, WallActor $actor): void
     {
         if ($target->getWall() !== $card->getWall() || (null !== $before && ($before->getList() !== $target || $before === $card))) {
             throw new WallRefusal('wallInvalidRequestMessage');
         }
 
         $source = $card->getList();
+        $rank = $card->getPosition();
         $card->setList($target);
         $this->place($target, $card, $before);
         if ($source !== $target) {
             $this->renumber($source);
         }
+        $this->journalMove($card, $source, $rank, $actor);
     }
 
-    public function deleteCard(WallCard $card): void
+    /** The line of a move within the wall: the list it left and the one it joined, or its rank. */
+    public function journalMove(WallCard $card, WallList $source, int $rank, WallActor $actor): void
     {
-        $this->files->forgetCard($card);
+        $target = $card->getList();
+        if ($source === $target) {
+            $this->journal->change($card->getWall(), $actor, WallEventType::CardMoved, 'position', $rank, $card->getPosition(), card: $card);
+
+            return;
+        }
+        $this->journal->change(
+            $card->getWall(),
+            $actor,
+            WallEventType::CardMoved,
+            'list',
+            ['id' => $source->getId(), 'title' => $source->getTitle()],
+            ['id' => $target->getId(), 'title' => $target->getTitle()],
+            card: $card,
+        );
+    }
+
+    /** Its picture and its file stay in the bucket: its line may bring it back with them. */
+    public function deleteCard(WallCard $card, WallActor $actor): void
+    {
+        $this->remove($card, $actor, WallEventType::CardDeleted);
+    }
+
+    /** « Refuser » a card awaiting validation. */
+    public function reject(WallCard $card, WallActor $actor): void
+    {
+        $this->remove($card, $actor, WallEventType::CardRejected);
+    }
+
+    private function remove(WallCard $card, WallActor $actor, WallEventType $type): void
+    {
+        $this->journal->record($card->getWall(), $actor, $type, card: $card, data: $this->snapshots->ofCard($card), fileKeys: WallSnapshots::keysOfCard($card));
         $list = $card->getList();
         $list->removeCard($card);
         $this->entityManager->remove($card);
         $this->renumber($list);
     }
 
-    public function approve(WallCard $card): void
+    public function approve(WallCard $card, WallActor $actor): void
     {
+        if (!$card->isPending()) {
+            return;
+        }
         $card->setStatus(WallCardStatus::Published);
+        $this->journal->record($card->getWall(), $actor, WallEventType::CardApproved, card: $card);
     }
 
-    public function addChecklistItem(WallCard $card, string $text): void
+    public function addChecklistItem(WallCard $card, string $text, WallActor $actor): void
     {
         $items = $card->getChecklist();
         if (\count($items) >= self::CHECKLIST_MAX_ITEMS) {
             throw new WallRefusal('wallChecklistFullMessage');
         }
 
-        $items[] = ['id' => bin2hex(random_bytes(4)), 'text' => $this->required($text, self::CHECKLIST_ITEM_MAX, 'wallEmptyTitleMessage'), 'done' => false];
-        $card->setChecklist($items);
+        $item = ['id' => bin2hex(random_bytes(4)), 'text' => $this->required($text, self::CHECKLIST_ITEM_MAX, 'wallEmptyTitleMessage'), 'done' => false];
+        $card->setChecklist([...$items, $item]);
+        $this->journal->record($card->getWall(), $actor, WallEventType::CardItemAdded, card: $card, data: ['item' => $item['text']]);
     }
 
     /** An item somebody else has just removed is simply not there any more: nothing to refuse. */
-    public function toggleChecklistItem(WallCard $card, string $itemId): void
+    public function toggleChecklistItem(WallCard $card, string $itemId, WallActor $actor): void
     {
+        $item = self::item($card, $itemId);
+        if (null === $item) {
+            return;
+        }
+
         $card->setChecklist(array_map(
             static fn (array $item): array => $item['id'] === $itemId ? ['id' => $item['id'], 'text' => $item['text'], 'done' => !$item['done']] : $item,
             $card->getChecklist(),
         ));
+        $this->journal->change(
+            $card->getWall(),
+            $actor,
+            WallEventType::CardTicked,
+            'check:'.$itemId,
+            ['text' => $item['text'], 'done' => $item['done']],
+            ['text' => $item['text'], 'done' => !$item['done']],
+            card: $card,
+        );
     }
 
-    public function removeChecklistItem(WallCard $card, string $itemId): void
+    public function removeChecklistItem(WallCard $card, string $itemId, WallActor $actor): void
     {
+        $item = self::item($card, $itemId);
+        if (null === $item) {
+            return;
+        }
+
+        $this->journal->record($card->getWall(), $actor, WallEventType::CardItemRemoved, card: $card, data: ['item' => $item['text']]);
         $card->setChecklist(array_filter($card->getChecklist(), static fn (array $item): bool => $item['id'] !== $itemId));
     }
 
-    public function comment(WallCard $card, User $author, string $text): WallComment
+    public function comment(WallCard $card, WallActor $author, string $text): WallComment
     {
         $text = mb_substr(trim($text), 0, self::COMMENT_MAX);
         if ('' === $text) {
             throw new WallRefusal('wallEmptyCommentMessage');
         }
 
-        $comment = new WallComment($card, $author, $text);
+        $comment = new WallComment($card, $author->user, $text);
+        $comment->setWrittenBy($author);
         $this->entityManager->persist($comment);
+        $this->journal->record($card->getWall(), $author, WallEventType::CommentAdded, card: $card, data: ['text' => $text]);
 
         return $comment;
     }
 
-    public function deleteComment(WallComment $comment): void
+    public function deleteComment(WallComment $comment, WallActor $actor): void
     {
+        $this->journal->record($comment->getCard()->getWall(), $actor, WallEventType::CommentDeleted, card: $comment->getCard(), data: ['text' => $comment->getText(), 'author' => $comment->getAuthorName()]);
         $comment->getCard()->getComments()->removeElement($comment);
         $this->entityManager->remove($comment);
     }
@@ -364,6 +482,64 @@ final class WallWriter
         return $url;
     }
 
+    /**
+     * What a card says, field by field as its history tells them.
+     *
+     * @return array{title: string, label: ?array{text: string, tone: ?string}, text: ?string, link: ?array{url: string, title: ?string}, image: ?string, file: ?array{key: string, name: ?string, size: ?int}}
+     */
+    private static function fields(WallCard $card): array
+    {
+        return [
+            'title' => $card->getTitle(),
+            'label' => null === $card->getLabel() ? null : ['text' => $card->getLabel(), 'tone' => $card->getLabelTone()?->value],
+            'text' => $card->getText(),
+            'link' => null === $card->getLinkUrl() ? null : ['url' => $card->getLinkUrl(), 'title' => $card->getLinkTitle()],
+            'image' => $card->getImageKey(),
+            'file' => null === $card->getFileKey() ? null : ['key' => $card->getFileKey(), 'name' => $card->getFileName(), 'size' => $card->getFileSize()],
+        ];
+    }
+
+    /** @return array{opensAt: ?string, closesAt: ?string, afterClose: string} */
+    private static function window(Wall $wall): array
+    {
+        return [
+            'opensAt' => $wall->getOpensAt()?->format('Y-m-d H:i'),
+            'closesAt' => $wall->getClosesAt()?->format('Y-m-d H:i'),
+            'afterClose' => $wall->getAfterClose()->value,
+        ];
+    }
+
+    /** @return ChecklistItem|null */
+    private static function item(WallCard $card, string $itemId): ?array
+    {
+        return array_find($card->getChecklist(), static fn (array $item): bool => $item['id'] === $itemId);
+    }
+
+    /** The picture that was there is kept: the history names it, and shows it. */
+    private function changeBackground(Wall $wall, WallActor $actor, \Closure $write): void
+    {
+        $read = static fn (): array => ['color' => $wall->getBackgroundColor(), 'image' => $wall->getBackgroundImageKey()];
+        $before = $read();
+        $write();
+        $this->journal->change($wall, $actor, WallEventType::WallChanged, 'background', $before, $read(), fileKeys: null === $before['image'] ? [] : [$before['image']]);
+    }
+
+    private static function moment(string $value): ?\DateTimeImmutable
+    {
+        $value = trim($value);
+        if ('' === $value) {
+            return null;
+        }
+
+        $moment = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        // A four-digit year typed digit by digit passes through « 0002 »: not a date anybody means.
+        if (false === $moment || $moment->format('Y-m-d\TH:i') !== $value || (int) $moment->format('Y') < 2000) {
+            throw new WallRefusal('wallInvalidDateMessage');
+        }
+
+        return $moment;
+    }
+
     private function nextCardPosition(WallList $list, WallCard $card): int
     {
         $last = -1;
@@ -383,6 +559,15 @@ final class WallWriter
         usort($cards, static fn (WallCard $a, WallCard $b): int => [$a->getPosition(), $a->getId() ?? \PHP_INT_MAX] <=> [$b->getPosition(), $b->getId() ?? \PHP_INT_MAX]);
 
         return $cards;
+    }
+
+    /**
+     * The account a file is staged by: a visitor has none, and so attaches nothing - opening the
+     * bucket to anonymous uploads is not a consequence to take in passing (§2.3 of the design).
+     */
+    private function uploader(WallActor $actor): User
+    {
+        return $actor->user ?? throw new WallRefusal('wallGuestNoFileMessage');
     }
 
     private function clean(string $value, int $max): string

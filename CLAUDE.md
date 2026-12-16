@@ -237,21 +237,57 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   Every word goes through `WordCloudSubmissionService::submitAs()`. The connector reads clouds with
   `word_cloud_list` / `word_cloud_get`: **words and figures, never a name** (the user's decision of
   2026-11-12), pending and refused words counted, not listed.
+- **Feedbacks** (Outils › Animer la classe) — `Feedback` → `FeedbackElement` / `FeedbackResponse` →
+  `FeedbackAnswer`, `App\Controller\Feedback\*`, `src/Service/Feedback/`, spec
+  `design/validated/feedback.md`. « One minute, on a phone, before leaving the room »: what people thought
+  of a training day, a visit or a course, at `/feedback/{code}`, by link or QR code. **Not a survey**: no
+  target, no response rate, no reminder. **`Feature::Feedback` is off for every role: administrators
+  only, until Gestion › Fonctionnalités opens it.** Rules the code holds:
+  - **Always anonymous, class mode included.** A response names nobody and keeps its *day*, never its
+    hour; who has answered is a row apart that nothing links to it (`FeedbackGuestPass`, the cookie
+    token's SHA-256; `FeedbackParticipation`, undated, for a feedback reserved to a class).
+    `FeedbackRecorder` is the only door and writes both in one transaction; every reading is sorted by
+    a random `displayKey`. Under three answers (`FeedbackResults::MIN_RESPONSES`) only their number
+    shows and the exports answer 404.
+  - **Read by its author and the colleagues they name, nobody else** - administrators included
+    (`FeedbackVoter`, 404). A reader reads, exports and duplicates; the rest is the author's.
+  - **The questionnaire is sent once, at the end**, and refused whole at its first impossible value
+    (`FeedbackResponseReader`, pure). The page draws its own submission key and keeps its draft in
+    `sessionStorage`: the same key twice is one response, so « Renvoyer » is always safe. A response
+    begun before the closing time is taken for ten minutes after it (`FeedbackSchedule`).
+  - **The structure freezes at the first answer** (types, options, order, audience); wordings, dates,
+    theme and messages never do. `FeedbackWriter` reads the editor's document whole, and answers
+    each problem by the field it is on. Starters are `config/feedback/starters.yaml`.
+  - `assets/feedback/questionnaire.js` draws the respondent's screens **and** the editor's preview. The
+    public page loads the `feedback_respond` entrypoint and its own stylesheet, never `app`.
+  - A theme is six custom properties in `assets/styles/feedback/respond.css` and a case of
+    `FeedbackTheme`; `FeedbackThemeStylesheetTest` pins the pairing and the contrasts. The
+    Institution's whole logo is on the welcome, the messages and the PDF synthesis, always on white -
+    **never on the projected screen nor on the poster** (the user's decision).
+  - The PDFs carry their fonts as data URIs (`FeedbackPdfFonts`): Gotenberg's page has no origin, so a
+    linked font is refused. The PNG QR code is written by hand (`QrCodePng`): no GD in the image.
 - **Murs collaboratifs** (Outils › Animer la classe; « Ressources » for a student) — `Wall` →
   `WallList` → `WallCard` → `WallComment`, `App\Controller\Wall\*`, `src/Service/Wall/`, handoff
-  `design/design_handoff_murs_collaboratifs/` (no spec in `design/validated/`: the handoff is the
-  design, and the rules it leaves open are the ones below). A Trello and a Padlet in one: lists
+  `design/design_handoff_murs_collaboratifs/`, rights, sharing, dates, history and public address
+  in `design/validated/collaborative-walls-v2.md` (the handoff draws the rest, and the rules it leaves
+  open are the ones below). A Trello and a Padlet in one: lists
   holding cards (label, text, picture, link, file, checklist, comments), read as « Colonnes » or
   « Grille », copied or moved from one wall to another, shown full screen or one card at a time.
   **`Feature::Walls` is off for every role: administrators only, until Gestion › Fonctionnalités
   opens it** - one line for both sides of the room, like the word cloud. There are **no template
   walls**: the handoff's third tab was dropped. Rules the code holds:
-  - **`App\Service\Wall\WallAccess` is the whole « qui fait quoi »**, read by `WallVoter` and by
-    nothing else. Its owner; a **Manager** - a colleague a teacher shared with, who runs the wall
-    (settings, lists, validation, copies) but neither shares nor deletes it; a **Participant** - a
-    student of a class the wall is shared with, or anybody a *student* invited, teachers included.
-    Tutors and outside accounts have no walls at all.
-  - **A student's wall is read by the teachers of the class** - `WallSupervisors`, a fourth role
+  - **A new wall is read-only for everybody but its creator**; what the others may do is a grid the
+    creator alone sets in « Paramètres » (`WallRights`, JSON on the wall, refused whole at the first
+    unknown row or gesture): three rows - **Teacher** (staff and staff-lead included), **Student**,
+    **Visitor** (nobody's account, on a public wall only) - by eight `WallGesture`s, create / edit /
+    delete each its own box. A role is read from the account, never from how the wall reached it:
+    there is no « co-animateur » any more. `WallPermissions::allows()` is the whole rule, a pure
+    function; `WallAccess` gathers its facts (role, author, lock, dates) and is read by `WallVoter`
+    and by nothing else. Beyond the grid: one's own card stays one's own to change while one's row may
+    create; a list « Verrouillée » takes nothing from anybody but the creator; sharing, rights, locks
+    and deletion are the creator's alone. `wall_edit` is what runs a wall (settings, validation,
+    somebody else's comment). Tutors and outside accounts have no walls at all.
+  - **A student's wall is read by the teachers of the class** - `WallSupervisors`, a role outside the grid
     (**Supervisor**) that reads everything, the cards awaiting validation included, and writes
     nothing: no card, no tick, no comment. It follows the *student* (a wall a student owns, read by
     whoever teaches an active class of its owner or of a classmate named on it) and the *class*:
@@ -266,20 +302,53 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     (`ProgramRepository::findAllForTeacher()`) and no other. The wall opens through its own route,
     told by `?class=` which trail to draw and by the `wall_supervised` request attribute which
     menu to light - the parameter opens nothing.
+  - **Opening a wall and writing on it are two questions**: the sharing answers the first
+    (`WallReach`), the grid the second. A wall reaches its named people, whole classes, an **Option**
+    of a class (`WallOption`) and a **group of a saved lot** (`WallGroup`, gone with the lot) - all
+    read on the day through `App\Service\ProgramSubsetMembers`, the same reading a tournament round
+    narrows itself by: a student who left the class leaves its Options and groups too.
+  - **The access dates** (opening, closing, « Lecture seule » or « Fermé » after it; the creator's
+    alone) are read at every gesture (`WallWindow`), never stored as a state nor set by a task. The
+    creator keeps the wall whatever they say, the supervision too; anybody else it is shared with
+    reads « Ce mur ouvre le… » / « Ce mur est fermé depuis le… » in its place
+    (`WallAccess::isOutOfDates()`), and every other door answers 404.
   - **`WallAudience` bounds what is *added***: a teacher adds the classes they teach
-    (`ClassBoardPrograms`, the virtual board's own list) and colleagues, never students one by one;
-    a student adds classmates and the teachers of their active classes, never a class. Somebody
-    already on a wall stays until the owner takes them off.
+    (`ClassBoardPrograms`, the virtual board's own list), their Options, the groups of the lots they
+    may read on them, colleagues, and the students of those classes by name; a student adds
+    classmates and the teachers of their active classes, nothing else. Whoever is already on a wall
+    stays until the owner takes them off.
+  - **A public wall** (`Wall::isPublic()`, a personnel's wall only - a student's never, whatever is
+    posted) is read at `/wall/{code}` (`PublicController`, PUBLIC_ACCESS, 404 unless the feature is
+    lit for its creator), opened in « Partager », its QR code projected on `/walls/{id}/qr`. The code
+    is kept for good; the Visitor row is emptied when the wall is closed to the public. Whoever has
+    walls of their own is redirected to `/walls/{id}`; any other account stays there under its name; a
+    visitor reads freely and gives a pseudonym at the first gesture that writes (`WallGuestToken`:
+    cookie per wall, only the token's SHA-256 stored, the live contests' `LiveNickname` rule, limiter
+    `wall_guest` per IP). **Each gesture there is a twin route** (`app_wall_x` →
+    `app_public_wall_x`) through the same `WallAccess` and `WallWriter`; the shared templates write
+    `wall_path()`, never `path()`, for a gesture, and `wall_author_name()` for a name (`App\Twig\
+    WallExtension`: « Prénom N. » and no photograph at the public address). What has no twin does not
+    exist there: picture, file, copy elsewhere, validation, projection, settings.
   - **The page draws nothing of its own.** Every action answers the same document - the wall as
     *this* person reads it (`WallResponder::state()`: revision, canvas in their view, the card they
     have open) - and `wall_controller.js` swaps it in. `WallLiveNotifier` only announces a revision
     over Mercure; each browser then asks for its own reading, because a card awaiting validation is
     not everybody's to read. A redraw waits for a field to be left and for one's own request to
     come back (the hub is told before the answer leaves).
-  - **A card awaiting validation** (`WallCardStatus::Pending`, only on a moderated wall, only for a
-    participant's card) is left out of `WallBoardView` for everybody but its author and the
-    managers - never hidden by a stylesheet - and is **never projected**. A card that arrives from
+  - **A card awaiting validation** (`WallCardStatus::Pending`, only on a moderated wall, only for the
+    card of somebody without `wall_edit`) is left out of `WallBoardView` for everybody but its
+    author, the supervisors and those who run the wall - never hidden by a stylesheet - and is **never projected**. A card that arrives from
     another wall is moderated by the wall it lands on, and is never published by being copied.
+  - **The history** (`WallEvent`, `/walls/{id}/history`, the creator's alone - 404 for the
+    supervisors and administrators too) is written by `WallJournal` and nothing else, from inside
+    `WallWriter` / `WallCopier` / `WallAudience` / `WallRestorer`, in the same unit of work as the
+    change: a new write method records its line (`WallHistoryTest` plays every gesture and compares the
+    kinds of line found with the enum). The same field changed again by the same person within two
+    minutes joins the line already there. A deletion, or a departure to another wall, keeps a whole
+    **snapshot** (`WallSnapshots`), which « Restaurer » brings back once, as a new row. So **nothing
+    purges a card's picture or file any more**: `WallFiles::forgetWall()` alone does, with every key the
+    history names; a card moved to another wall gets copies of its objects and leaves its own behind.
+    Deleting the wall deletes its history.
   - **`WallWriter` and `WallCopier` hold every write** and never flush; `WallResponder::commit()`
     does, moving `Wall::$revision`. An update names its fields and writes no other. A card is moved
     by naming the card it lands *before*, never a rank: a participant does not see the pending
@@ -1375,8 +1444,8 @@ password hash is ever stored locally.
 `ROLE_STUDENT`, `ROLE_TUTOR` (external apprenticeship tutors), `ROLE_SUPPORT-TECH`, `ROLE_ECO`,
 `ROLE_EXTERNAL`. `ROLE_TUTOR` and `ROLE_EXTERNAL` are both excluded from message recipients.
 
-**Fine-grained checks** are Voters (`src/Security/Voter/`, 37 of them: Assignment, AudienceTargetable, ClassBoard,
-DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, FileLibrary, GameGesture, GuestAccount,
+**Fine-grained checks** are Voters (`src/Security/Voter/`, 38 of them: Assignment, AudienceTargetable, ClassBoard,
+DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, Feedback, FileLibrary, GameGesture, GuestAccount,
 GuestConsole, InternshipTutorLink, LearningPath, LessonLog, MessageThread, OnlineCourse, Portfolio, Progression, ProxmoxHost, QuizFolder,
 QuizTemplate, QuizTournament, SeatingPlan, SequenceFolder, SequenceInstance, SequenceTemplate, SeriousGame, SignupList, Survey, SurveyFolder, TeacherDossier, Ticket,
 Wall, Wiki, WordCloud).

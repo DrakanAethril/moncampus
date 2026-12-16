@@ -1,17 +1,17 @@
 {# One card on the wall, in either view (design/design_handoff_murs_collaboratifs, « Carte »).
    Block order is the handoff's: picture, label, title, text, link, file, then the foot.
 
-   Parameters: entry ({card, editable, comments}), wall, manages, grid (bool), list (the card's list,
-   named on a grid card). #}
+   Parameters: entry ({card, editable, deletable, mine, comments}), wall, moderates (may validate),
+   grid (bool), list (the card's list, named on a grid card). #}
 {% set card = entry.card %}
 <article class="cm-wall-card{{ card.pending ? ' is-pending' }}{{ grid ? ' cm-wall-card--grid' }}{{ entry.editable and not grid ? ' is-movable' }}"
          data-card-id="{{ card.id }}" {% if entry.editable and not grid %}draggable="true"{% endif %}
-         data-move-url="{{ path('app_wall_card_move', {id: card.id}) }}"
+         data-move-url="{{ wall_path('app_wall_card_move', {id: card.id}) }}"
          data-action="click->wall#openCard keydown.enter->wall#openCard" tabindex="0">
     {% if card.pending %}
         <div class="cm-wall-card__pending">
             <span class="cm-wall-tag cm-wall-tag--pending">{{ 'wallPendingLabel'|trans }}</span>
-            {% if manages %}
+            {% if moderates %}
                 <span class="cm-wall-card__moderation">
                     <button type="button" class="cm-wall-mini cm-wall-mini--ok" data-action="wall#post:stop"
                             data-wall-url-param="{{ path('app_wall_card_approve', {id: card.id}) }}">{{ 'wallApproveAction'|trans }}</button>
@@ -52,8 +52,10 @@
         </span>
     {% endif %}
     {% set checklist_total = card.checklist|length %}
-    {% set comments_shown = wall.areCommentsEnabled and entry.comments > 0 %}
-    {% if checklist_total > 0 or comments_shown or (wall.areAuthorsShown and card.author) %}
+    {% set comments_shown = entry.comments > 0 %}
+    {% set author_name = wall_author_name(card) %}
+    {% set author_shown = wall.areAuthorsShown and author_name %}
+    {% if checklist_total > 0 or comments_shown or author_shown %}
         <div class="cm-wall-card__foot">
             {% if checklist_total > 0 %}
                 <span class="cm-wall-progress{{ card.checklistDoneCount == checklist_total ? ' is-done' }}">☑ {{ card.checklistDoneCount }}/{{ checklist_total }}</span>
@@ -61,13 +63,13 @@
             {% if comments_shown %}
                 <span class="cm-wall-card__comments"><twig:ux:icon name="message-circle" width="13" height="13"/>{{ entry.comments }}</span>
             {% endif %}
-            {% if wall.areAuthorsShown and card.author %}
+            {% if author_shown %}
                 {% if grid %}
-                    {{ include('wall/_avatar.html.twig', {user: card.author, size: 24}) }}
-                    <span class="cm-wall-card__author">{{ card.author.displayName ?? card.author.username }}</span>
+                    {{ include('wall/_avatar.html.twig', {user: card.author, guestName: card.guestName, size: 24}) }}
+                    <span class="cm-wall-card__author">{{ author_name }}</span>
                 {% else %}
                     <span class="cm-wall-card__spacer"></span>
-                    {{ include('wall/_avatar.html.twig', {user: card.author, size: 24}) }}
+                    {{ include('wall/_avatar.html.twig', {user: card.author, guestName: card.guestName, size: 24}) }}
                 {% endif %}
             {% endif %}
         </div>

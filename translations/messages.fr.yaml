@@ -11503,10 +11503,33 @@ wallInitialListDoing: "En cours"
 wallInitialListDone: "Terminé"
 wallInitialListCards: "Cartes"
 wallShareClassesLabel: "Partager avec"
+wallShareSubsetsLabel: "Options et groupes"
+wallPersonStaffLabel: "personnel"
+wallPersonStudentLabel: "étudiant"
 wallSharePeopleLabel: "Personnes"
 wallSharePeoplePlaceholder: "Rechercher une personne"
 wallShareAction: "Partager"
 wallShareHeading: "Partager le mur"
+wallPublicBadge: "Public"
+wallPublicLabel: "Ouvert à tous, par un lien"
+wallPublicHintText: "Toute personne qui a le lien ou le QR code ouvre le mur, sans compte. Ce qu'un visiteur peut y faire se règle ensuite dans Paramètres, onglet Droits : par défaut, il ne fait que lire."
+wallCopyLinkAction: "Copier le lien"
+wallQrAction: "Afficher le QR code"
+wallQrCodeLabel: "QR code du mur"
+wallJoinTitle: "Rejoindre un mur"
+wallJoinCodeLabel: "Code du mur"
+wallJoinAction: "Rejoindre"
+wallJoinEmptyMessage: "Saisissez le code affiché sous le QR code."
+wallJoinUnknownMessage: "Aucun mur ouvert à tous ne porte ce code."
+wallGuestNameHeading: "Avant d'écrire sur ce mur"
+wallGuestNameLabel: "Votre pseudo"
+wallGuestNameHintText: "Il signera vos cartes et vos commentaires, visibles par tous les lecteurs du mur."
+wallGuestNameAction: "Continuer"
+wallGuestNameRequiredMessage: "Choisissez un pseudo pour écrire sur ce mur."
+wallGuestNameTooShortMessage: "Au moins 2 caractères."
+wallGuestNameRefusedMessage: "Ce pseudo n'est pas accepté. Choisissez-en un autre."
+wallGuestNameTakenMessage: "Ce pseudo est déjà pris sur ce mur. Ajoutez un chiffre ?"
+wallGuestNoFileMessage: "Une image ou un fichier ne s'ajoute pas depuis le lien public."
 wallSharingSavedFlashMessage: "Le partage du mur est enregistré."
 wallCreateAction: "Créer le mur"
 wallCancelAction: "Annuler"
@@ -11606,9 +11629,6 @@ wallParticipationLabel: "Participation"
 wallSettingAuthorsLabel: "Avatars des auteurs"
 wallSettingLabelsLabel: "Étiquettes"
 wallSettingCountsLabel: "Nombre de cartes par colonne"
-wallSettingCommentsLabel: "Commentaires"
-wallSettingAddLabel: "Ajout de cartes par les participants"
-wallSettingEditOthersLabel: "Modification des cartes des autres"
 wallSettingModeratedLabel: "Validation des cartes avant publication"
 wallSlideCountLabel: "%current% / %total%"
 wallPreviousSlideLabel: "Carte précédente"
@@ -11618,9 +11638,130 @@ wallUploadingToast: "Envoi du fichier en cours…"
 wallErrorToast: "L’action n’a pas pu être enregistrée."
 wallEmptyTitleMessage: "Le titre ne peut pas être vide."
 wallEmptyCommentMessage: "Le commentaire ne peut pas être vide."
+wallGestureWallEditLabel: "modifier"
+wallGestureCreateLabel: "créer"
+wallGestureEditLabel: "modifier"
+wallGestureDeleteLabel: "supprimer"
+wallGestureCommentLabel: "écrire"
+wallRightsWallGroupLabel: "Mur"
+wallRightsListsGroupLabel: "Listes"
+wallRightsCardsGroupLabel: "Cartes"
+wallRightsCommentsGroupLabel: "Comm."
+wallRoleOwnerLabel: "Créateur"
+wallRoleTeacherLabel: "Enseignants"
+wallRoleStudentLabel: "Étudiants"
+wallRoleVisitorLabel: "Visiteurs"
+wallRoleSupervisorLabel: "Enseignant de la classe"
+wallRightsLabel: "Droits"
+wallRightsHint: "Par défaut, seul le créateur écrit sur le mur. Cochez ce que chacun peut y faire."
+wallRightsPresetsLabel: "Raccourcis"
+wallRightsPresetReadOnlyLabel: "Lecture seule"
+wallRightsPresetContributionLabel: "Contribution"
+wallRightsPresetCollaborationLabel: "Collaboration"
+wallRightsRoleLabel: "Rôle"
+wallRightsOwnCardsHint: "Chacun modifie et supprime ses propres cartes tant que son rôle peut en créer."
+wallRightsLockHint: "Pour mettre une seule liste en lecture seule, choisissez « Verrouiller » dans son menu."
+wallListLockedLabel: "Liste en lecture seule"
+wallLockListAction: "Verrouiller (lecture seule)"
+wallUnlockListAction: "Déverrouiller"
+wallListLockedMessage: "Cette liste est en lecture seule."
+wallWindowNotYetOpenLabel: "Pas encore ouvert"
+wallWindowOpenLabel: "Ouvert"
+wallWindowReadOnlyLabel: "Lecture seule"
+wallWindowClosedLabel: "Fermé"
+wallWindowOpensOnLabel: "Ouvre le %date%"
+wallWindowOrderMessage: "La clôture doit suivre l'ouverture."
+wallInvalidDateMessage: "Cette date n'est pas valide."
+wallOpensAtText: "Ce mur ouvre le %date% à %time%."
+wallClosedSinceText: "Ce mur est fermé depuis le %date% à %time%."
+wallDatesHint: "Hors de ces dates, vous gardez la main sur le mur. Les deux sont facultatives."
+wallOpensAtLabel: "Ouverture"
+wallClosesAtLabel: "Clôture"
+wallAfterCloseLabel: "Après la clôture"
+wallSaveDatesAction: "Enregistrer les dates"
+wallDatesSavedToast: "Dates enregistrées"
+wallPanelSettingsLabel: "Réglages"
+wallDatesLabel: "Dates"
+wallAfterCloseReadOnlyLabel: "Lecture seule"
+wallAfterCloseClosedLabel: "Fermé"
 wallInvalidColorMessage: "Cette couleur n’est pas reconnue."
 wallInvalidLinkMessage: "Ce lien n’est pas une adresse web valide."
 wallInvalidRequestMessage: "Cette action n’est pas possible sur ce mur."
+wallHistoryLabel: "Historique"
+wallHistoryAboutLabel: "À propos de"
+wallHistoryEverythingOption: "Tout"
+wallHistoryPersonLabel: "Par"
+wallHistoryEverybodyOption: "Tout le monde"
+wallHistoryEmptyText: "Aucune modification."
+wallHistoryPagerLabel: "Pages de l'historique"
+wallHistorySinceText: "Historique tenu depuis le %date%."
+wallHistoryBeforeLabel: "Avant"
+wallHistoryAfterLabel: "Après"
+wallHistoryNothingLabel: "Rien"
+wallHistoryYesLabel: "Oui"
+wallHistoryNoLabel: "Non"
+wallHistoryCommentsCountLabel: "{1}1 commentaire|]1,Inf[%count% commentaires"
+wallHistoryRestoredLabel: "Restaurée"
+wallHistoryIntoListLabel: "Dans la liste…"
+wallHistoryRestoreCardAction: "Restaurer la carte"
+wallHistoryRestoreListAction: "Restaurer la liste"
+wallHistoryRevertAction: "Revenir à cette version"
+wallHistoryRestoredFlashMessage: "Restauration effectuée."
+wallHistoryNothingToRestoreMessage: "Cette ligne n'a plus rien à restaurer."
+wallHistoryChooseListMessage: "Choisissez la liste où remettre la carte."
+wallHistorySharedWithLabel: "Partagé avec"
+wallHistoryNoLongerSharedLabel: "Plus partagé avec"
+wallHistoryGuestName: "%name% (visiteur)"
+wallHistoryWallGroupLabel: "Le mur"
+wallHistorySharingGroupLabel: "Le partage et les droits"
+wallHistoryListsGroupLabel: "Les listes"
+wallHistoryCardsGroupLabel: "Les cartes"
+wallHistoryCommentsGroupLabel: "Les commentaires"
+wallHistoryWallCreatedText: "%actor% a créé le mur"
+wallHistoryWallChangedTitleText: "%actor% a renommé le mur"
+wallHistoryWallChangedFormatText: "%actor% a changé la disposition du mur"
+wallHistoryWallChangedBackgroundText: "%actor% a changé le fond du mur"
+wallHistoryWallChangedAuthorsShownText: "%actor% a changé l'affichage des auteurs"
+wallHistoryWallChangedLabelsShownText: "%actor% a changé l'affichage des étiquettes"
+wallHistoryWallChangedCountsShownText: "%actor% a changé l'affichage des compteurs"
+wallHistoryWallChangedModeratedText: "%actor% a changé la validation des cartes"
+wallHistorySharingChangedText: "%actor% a changé le partage du mur"
+wallHistoryRightsChangedText: "%actor% a changé les droits du mur"
+wallHistoryDatesChangedText: "%actor% a changé les dates du mur"
+wallHistoryMadePublicText: "%actor% a rendu le mur public"
+wallHistoryMadePrivateText: "%actor% a fermé l'accès public du mur"
+wallHistoryListCreatedText: "%actor% a ajouté la liste « %subject% »"
+wallHistoryListDuplicatedText: "%actor% a copié une liste : « %subject% »"
+wallHistoryListArrivedText: "%actor% a apporté la liste « %subject% » depuis un autre mur"
+wallHistoryListChangedTitleText: "%actor% a renommé la liste « %subject% »"
+wallHistoryListChangedColorText: "%actor% a changé la couleur de la liste « %subject% »"
+wallHistoryListChangedLockedText: "%actor% a verrouillé la liste « %subject% »"
+wallHistoryListChangedUnlockedText: "%actor% a déverrouillé la liste « %subject% »"
+wallHistoryListLeftText: "%actor% a déplacé la liste « %subject% » vers un autre mur"
+wallHistoryListDeletedText: "%actor% a supprimé la liste « %subject% »"
+wallHistoryListRestoredText: "%actor% a restauré la liste « %subject% »"
+wallHistoryCardCreatedText: "%actor% a ajouté la carte « %subject% » dans « %list% »"
+wallHistoryCardDuplicatedText: "%actor% a copié une carte dans « %list% » : « %subject% »"
+wallHistoryCardArrivedText: "%actor% a apporté la carte « %subject% » depuis un autre mur, dans « %list% »"
+wallHistoryCardChangedTitleText: "%actor% a renommé la carte « %subject% »"
+wallHistoryCardChangedLabelText: "%actor% a modifié l'étiquette de la carte « %subject% »"
+wallHistoryCardChangedTextText: "%actor% a modifié le texte de la carte « %subject% »"
+wallHistoryCardChangedLinkText: "%actor% a modifié le lien de la carte « %subject% »"
+wallHistoryCardChangedImageText: "%actor% a modifié l'image de la carte « %subject% »"
+wallHistoryCardChangedFileText: "%actor% a modifié le fichier de la carte « %subject% »"
+wallHistoryCardTickedText: "%actor% a coché « %item% » sur la carte « %subject% »"
+wallHistoryCardUntickedText: "%actor% a décoché « %item% » sur la carte « %subject% »"
+wallHistoryCardItemAddedText: "%actor% a ajouté « %item% » à la checklist de la carte « %subject% »"
+wallHistoryCardItemRemovedText: "%actor% a retiré « %item% » de la checklist de la carte « %subject% »"
+wallHistoryCardMovedText: "%actor% a déplacé la carte « %subject% » de « %from% » vers « %to% »"
+wallHistoryCardReorderedText: "%actor% a changé la place de la carte « %subject% » dans sa liste"
+wallHistoryCardApprovedText: "%actor% a validé la carte « %subject% »"
+wallHistoryCardRejectedText: "%actor% a refusé la carte « %subject% »"
+wallHistoryCardLeftText: "%actor% a déplacé la carte « %subject% » vers un autre mur"
+wallHistoryCardDeletedText: "%actor% a supprimé la carte « %subject% »"
+wallHistoryCardRestoredText: "%actor% a restauré la carte « %subject% » dans « %list% »"
+wallHistoryCommentAddedText: "%actor% a commenté la carte « %subject% »"
+wallHistoryCommentDeletedText: "%actor% a supprimé un commentaire de la carte « %subject% »"
 
 # Murs étudiants (Ressources, côté enseignant)
 wallStudentsNavLabel: "Murs étudiants"
@@ -13416,3 +13557,231 @@ shiftedDatesBadge: 'À relire'
 shiftedDatesNoticeText: "{1}Une date a été décalée par l'import d'année scolaire : relisez-la, puis modifiez-la ou confirmez-la.|]1,Inf[%count% dates ont été décalées par l'import d'année scolaire : relisez-les, puis modifiez-les ou confirmez-les."
 shiftedDatesConfirmAction: 'Confirmer ces dates'
 shiftedDatesConfirmedFlashMessage: 'Dates confirmées : elles ne sont plus à relire.'
+
+# Feedbacks (design/validated/feedback.md)
+featureFeedbackLabel: 'Feedbacks'
+feedbackNavLabel: 'Feedbacks'
+feedbackTypeRatingLabel: 'Note de 1 à 10'
+feedbackTypeStarsLabel: 'Étoiles de 1 à 5'
+feedbackTypeChoiceLabel: 'Choix unique'
+feedbackTypeMultiLabel: 'Choix multiple'
+feedbackTypeTopLabel: 'Top X'
+feedbackTypeTextLabel: 'Texte libre'
+feedbackAudienceEveryoneLabel: 'Toute personne qui a le lien'
+feedbackAudienceProgramLabel: 'Étudiants de la classe, connectés'
+feedbackThemeHorizonLabel: 'Horizon'
+feedbackThemeCorailLabel: 'Corail'
+feedbackThemePrairieLabel: 'Prairie'
+feedbackThemeLagonLabel: 'Lagon'
+feedbackThemePruneLabel: 'Prune'
+feedbackStatusScheduledLabel: 'Programmé'
+feedbackStatusOpenLabel: 'Ouvert'
+feedbackStatusClosedLabel: 'Clos'
+feedbackMomentPattern: 'EEEE d MMMM ''à'' H ''h'' mm'
+feedbackShortMomentPattern: 'd MMM H ''h'' mm'
+feedbackDecimalPoint: ','
+feedbackListIntro: 'Une minute, sur un téléphone, avant de quitter la salle : chacun donne son avis sans compte et sans nom.'
+feedbackNewAction: 'Nouveau feedback'
+feedbackFilterLabel: 'Classe'
+feedbackFilterAll: 'Toutes les classes'
+feedbackNoProgram: 'Aucune classe'
+feedbackNoProgramShort: 'Aucune'
+feedbackNone: 'Aucun feedback pour l’instant. Créez le premier, puis projetez son QR code.'
+feedbackNoneForFilter: 'Aucun feedback pour ce choix.'
+feedbackColumnName: 'Feedback'
+feedbackColumnProgram: 'Classe'
+feedbackColumnPeriod: 'Période'
+feedbackColumnResponses: 'Réponses'
+feedbackColumnState: 'État'
+feedbackColumnActions: 'Actions'
+feedbackElementCount: '{0}Aucun élément|{1}1 élément|]1,Inf[%count% éléments'
+feedbackSharedBy: 'partagé par %name%'
+feedbackPeriod: 'Du %from% au %to%'
+feedbackNoResponseShort: 'Aucune'
+feedbackEditAction: 'Modifier'
+feedbackDuplicateAction: 'Dupliquer'
+feedbackDuplicateNamedAction: 'Dupliquer « %name% »'
+feedbackCopyName: '%name% (copie)'
+feedbackResultsTab: 'Résultats'
+feedbackShareTab: 'Partage'
+feedbackContentTab: 'Contenu'
+feedbackStartersLabel: 'Partir d’un modèle :'
+feedbackNameField: 'Nom dans Formatool'
+feedbackNamePlaceholder: 'Formation Git, équipe pédagogique'
+feedbackProgramField: 'Classe (facultatif)'
+feedbackOpensAtField: 'Ouverture'
+feedbackClosesAtField: 'Clôture'
+feedbackDurationsLabel: 'Durée rapide'
+feedbackDurationTonight: 'Jusqu’à ce soir'
+feedbackDurationDay: '24 heures'
+feedbackDurationTwoDays: '2 jours'
+feedbackDurationWeek: '1 semaine'
+feedbackAudienceField: 'Qui peut répondre'
+feedbackAudienceEveryoneNote: 'Sans compte. Une réponse par appareil : une fenêtre privée, ou un second appareil, permet d’en donner une autre.'
+feedbackAudienceProgramNote: 'Les étudiants de %class% se connectent. Une réponse par personne, sans lien avec leur nom.'
+feedbackThemeHeading: 'Thème'
+feedbackThemeHint: 'Il habille le questionnaire, l’écran projeté et l’affiche. Modifiable à tout moment.'
+feedbackElementsHeading: 'Accueil et éléments'
+feedbackAddLabel: 'Ajouter :'
+feedbackThanksField: 'Message de fin (facultatif)'
+feedbackCancelAction: 'Annuler'
+feedbackSaveAction: 'Enregistrer'
+feedbackSaveAndShareAction: 'Enregistrer et partager'
+feedbackPreviewLabel: 'Aperçu du téléphone'
+feedbackPreviewHint: 'L’aperçu n’enregistre aucune réponse.'
+feedbackPreviewEmptyTitle: 'Aucun élément'
+feedbackPreviewEmptyText: 'Ajoutez-en un pour le voir ici.'
+feedbackPreviewAgainAction: 'Recommencer l’essai'
+feedbackFrozenNotice: 'Des réponses sont arrivées : les textes, les dates et le thème se modifient encore, les éléments et leurs propositions ne changent plus. Pour repartir autrement :'
+feedbackDefaultLow: 'Pas du tout'
+feedbackDefaultHigh: 'Tout à fait'
+feedbackDefaultStarWords: 'Décevant|Moyen|Correct|Très bien|Excellent'
+feedbackDefaultOption: 'Proposition %letter%'
+feedbackUntitled: 'Titre du feedback'
+feedbackNoWelcomeLabel: 'Pas d’écran d’accueil'
+feedbackWelcomeRowHint: 'Accueil, avant les questions. Facultatif'
+feedbackWelcomeEnabledField: 'Afficher un accueil avant la première question'
+feedbackPublicTitleField: 'Titre vu par le public'
+feedbackPublicTitleHint: 'Il peut différer du nom dans Formatool. Vide, il reprend ce nom. Il sert aussi à l’écran projeté et à l’affiche.'
+feedbackWelcomeTextField: 'Texte sous le titre (facultatif)'
+feedbackQuestionField: 'Question'
+feedbackLowField: 'Libellé du 1'
+feedbackHighField: 'Libellé du 10'
+feedbackWordsField: 'Un mot par étoile'
+feedbackWordField: 'Mot de l’étoile %count%'
+feedbackTopField: 'Combien en choisir'
+feedbackTopOfLabel: 'Top %count%'
+feedbackMaxField: 'Réponses au plus'
+feedbackNoMaxOption: 'Sans limite'
+feedbackOptionsField: 'Propositions, une par ligne'
+feedbackOptionsFrozenField: 'Propositions'
+feedbackRequiredField: 'Réponse obligatoire'
+feedbackOptionalLabel: 'facultatif'
+feedbackMoveUpAction: 'Monter'
+feedbackMoveDownAction: 'Descendre'
+feedbackRemoveAction: 'Supprimer'
+feedbackProblemsLabel: '%count% points à corriger.'
+feedbackSaveFailedError: 'L’enregistrement n’a pas abouti. Vos saisies sont toujours là : réessayez.'
+feedbackNameRequiredError: 'Donnez un nom à ce feedback.'
+feedbackTooLongError: '%limit% caractères au plus.'
+feedbackProgramRequiredError: 'Choisissez une classe pour réserver ce feedback à ses étudiants.'
+feedbackOpensAtRequiredError: 'Indiquez quand ce feedback ouvre.'
+feedbackClosesAtRequiredError: 'Indiquez quand ce feedback se clôt.'
+feedbackClosesBeforeOpeningError: 'La clôture doit suivre l’ouverture.'
+feedbackNoElementError: 'Ajoutez au moins un élément.'
+feedbackTooManyElementsError: '%limit% éléments au plus.'
+feedbackElementTypeError: 'Ce type d’élément n’existe pas.'
+feedbackQuestionRequiredError: 'Écrivez la question.'
+feedbackStarWordsError: 'Donnez un mot à chacune des cinq étoiles.'
+feedbackLabelTooLongError: 'Un libellé dépasse %limit% caractères.'
+feedbackEmptyOptionError: 'Une proposition est vide.'
+feedbackTopError: 'Un top va de 2 à 5.'
+feedbackOptionCountError: 'Il faut de %min% à %max% propositions.'
+feedbackSameOptionError: 'Deux propositions sont identiques.'
+feedbackMaxError: 'Le maximum dépasse le nombre de propositions.'
+feedbackCreatedFlashMessage: 'Le feedback est prêt : projetez son QR code ou envoyez son lien.'
+feedbackSavedFlashMessage: 'Le feedback est enregistré.'
+feedbackDeletedFlashMessage: 'Le feedback et ses réponses sont supprimés.'
+feedbackReadersSavedFlashMessage: 'Les lecteurs sont enregistrés.'
+feedbackPdfFailedFlashMessage: 'Le PDF n’a pas pu être fabriqué. Réessayez dans un instant.'
+feedbackQrLabel: 'QR code du feedback'
+feedbackShortAddress: 'Ou l’adresse courte %address%, puis le code'
+feedbackProjectAction: 'Projeter le QR code'
+feedbackCopyLinkAction: 'Copier le lien'
+feedbackLinkCopied: 'Lien copié'
+feedbackPosterAction: 'Affiche A4'
+feedbackQrPngAction: 'QR code en PNG'
+feedbackQrSvgAction: 'QR code en SVG'
+feedbackOpensOnLabel: 'Ouvre le %moment%.'
+feedbackOpenUntilLabel: 'Ouvert jusqu’au %moment%.'
+feedbackClosedSinceLabel: 'Clos depuis le %moment%.'
+feedbackResponseCount: '{0}Aucune réponse.|{1}1 réponse.|]1,Inf[%count% réponses.'
+feedbackOpenNowAction: 'Ouvrir maintenant'
+feedbackCloseNowAction: 'Clore maintenant'
+feedbackExtendLabel: 'Prolonger de :'
+feedbackReopenLabel: 'Rouvrir pour :'
+feedbackExtendHour: '1 heure'
+feedbackExtendDay: '24 heures'
+feedbackExtendWeek: '1 semaine'
+feedbackReadersHeading: 'Collègues qui lisent les résultats'
+feedbackReadersHint: 'Ils voient les résultats et les exportent, sans rien modifier. Personne d’autre n’y a accès, administration comprise.'
+feedbackReadersPlaceholder: 'Chercher un collègue'
+feedbackReaderNotice: '%name% partage ces résultats avec vous.'
+feedbackDeleteHint: 'Supprimer efface aussi toutes les réponses.'
+feedbackDeleteAction: 'Supprimer le feedback'
+feedbackDeleteConfirmAction: 'Confirmer la suppression'
+feedbackExportCsvAction: 'Exporter en CSV'
+feedbackExportPdfAction: 'Synthèse PDF'
+feedbackFewResponses: '{0}Aucune réponse pour l’instant. Les résultats s’affichent à partir de %minimum% réponses, pour que personne ne soit reconnu.|{1}réponse reçue. Les résultats s’affichent à partir de %minimum%, pour que personne ne soit reconnu.|]1,Inf[réponses reçues. Les résultats s’affichent à partir de %minimum%, pour que personne ne soit reconnu.'
+feedbackGoShareAction: 'Partager le feedback'
+feedbackMultiLabel: 'plusieurs réponses'
+feedbackNobodyAnswered: 'Personne n’a répondu à cet élément.'
+feedbackOutOfTen: '{0}sur 10|{1}sur 10, 1 réponse|]1,Inf[sur 10, %count% réponses'
+feedbackOutOfFive: '{0}étoiles sur 5|{1}étoiles sur 5, 1 réponse|]1,Inf[étoiles sur 5, %count% réponses'
+feedbackRatingBarTitle: 'Note %label% : %count% (%share% %)'
+feedbackStarCount: '%count% : %word%'
+feedbackCountAndShare: '%count% · %share% %'
+feedbackCountOutOf: '%count% personnes sur %total%'
+feedbackPoints: '{0}0 point|{1}1 point|]1,Inf[%count% points'
+feedbackPointsTitle: '%points% points, cité par %count%, %first% fois en premier'
+feedbackTopExplanation: 'Le premier choix vaut %count% points, le dernier 1. Réponses : %answered%.'
+feedbackMessageCount: '{1}1 message|]1,Inf[%count% messages'
+feedbackMoreMessages: '{1}Voir 1 autre message|]1,Inf[Voir les %count% autres messages'
+feedbackHiddenMessages: '{1}1 message masqué|]1,Inf[%count% messages masqués'
+feedbackHideAction: 'Masquer'
+feedbackUnhideAction: 'Réafficher'
+feedbackPdfNote: 'Réponses anonymes. Synthèse du %date%.'
+feedbackLeaveAction: 'Quitter la projection'
+feedbackWallText: 'Une minute, sans compte et sans nom.'
+feedbackWallReservedText: 'Une minute, avec votre compte. Votre nom n’est pas lié à vos réponses.'
+feedbackWallAddress: 'Scannez, ou tapez %address% puis ce code'
+feedbackWallCountOne: '%count% réponse'
+feedbackWallCountMany: '%count% réponses'
+feedbackJoinTitle: 'Quel est votre code ?'
+feedbackJoinAction: 'Continuer'
+feedbackJoinEmpty: 'Tapez le code affiché sous le QR code.'
+feedbackJoinUnknown: 'Aucun feedback ne porte ce code. Vérifiez-le et réessayez.'
+feedbackScreenLogoAlt: 'Institution Beaupeyrat, depuis 1634'
+feedbackScreenStartAction: 'Commencer'
+feedbackScreenNextAction: 'Suivant'
+feedbackScreenSkipAction: 'Passer'
+feedbackScreenSendAction: 'Envoyer'
+feedbackScreenSendingLabel: 'Envoi…'
+feedbackScreenBackAction: 'Retour'
+feedbackScreenQuestionOfLabel: 'Question %index% sur %count%'
+feedbackScreenEmptyQuestion: 'Votre question'
+feedbackScreenOptionalHint: 'Facultatif.'
+feedbackScreenQuestionsFact: '%count% questions'
+feedbackScreenOneQuestionFact: '1 question'
+feedbackScreenMinutesFact: 'environ %count% minutes'
+feedbackScreenOneMinuteFact: 'environ une minute'
+feedbackScreenAnonymousFact: 'Sans compte et sans nom'
+feedbackScreenAnonymousReservedFact: 'Votre nom n’est pas lié à vos réponses'
+feedbackScreenKeyHint: 'ou la touche Entrée'
+feedbackScreenStarOfLabel: '%count% sur 5, %word%'
+feedbackScreenRankLabel: 'Choix %rank% : %label%'
+feedbackScreenNoNameHint: 'N’écrivez pas de nom.'
+feedbackScreenTextPlaceholder: 'Votre réponse'
+feedbackScreenMultiHint: 'Plusieurs réponses possibles.'
+feedbackScreenMultiMaxHint: '%count% réponses au plus.'
+feedbackScreenTopHint: 'Touchez vos %count% préférés, du premier au dernier.'
+feedbackScreenThanksTitle: 'Merci !'
+feedbackScreenThanksText: 'Votre avis est enregistré. Vous pouvez fermer cette page.'
+feedbackScreenOfflineTitle: 'Pas encore envoyé'
+feedbackScreenOfflineText: 'Le réseau ne répond pas. Vos réponses sont gardées sur cet appareil.'
+feedbackScreenTooManyText: 'Beaucoup de réponses arrivent en même temps. Les vôtres sont gardées : réessayez dans quelques minutes.'
+feedbackScreenResendAction: 'Renvoyer'
+feedbackScreenChangedTitle: 'Le questionnaire a changé'
+feedbackScreenChangedText: 'Il a été modifié pendant que vous répondiez. Il faut le reprendre depuis le début.'
+feedbackScreenRestartAction: 'Recommencer'
+feedbackScreenNothingTitle: 'Aucune réponse à envoyer'
+feedbackScreenNothingText: 'Vous avez passé toutes les questions. Répondez au moins à l’une d’elles.'
+feedbackScreenNotOpenTitle: 'C’est pour bientôt'
+feedbackScreenNotOpenText: 'Ce feedback ouvre le %moment%. Gardez cette page, elle s’ouvrira seule.'
+feedbackScreenClosedTitle: 'C’est terminé'
+feedbackScreenClosedText: 'Ce feedback est clos depuis le %moment%. Merci à toutes et à tous.'
+feedbackScreenReservedTitle: 'Pour %class%'
+feedbackScreenSignInText: 'Ce feedback est réservé aux étudiants de la classe. Votre nom n’est pas lié à vos réponses.'
+feedbackScreenSignInAction: 'Se connecter'
+feedbackScreenNotInProgramText: 'Ce feedback est réservé aux étudiants de la classe, et votre compte n’en fait pas partie.'
+feedbackScreenNoScriptText: 'Cette page a besoin de JavaScript pour afficher le questionnaire.'

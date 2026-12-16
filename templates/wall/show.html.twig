@@ -52,7 +52,9 @@
      data-wall-csrf-value="{{ csrf_token('wall') }}"
      data-wall-revision-value="{{ wall.revision }}"
      data-wall-view-value="{{ view.value }}"
-     data-wall-manages-value="{{ board.manages ? 'true' : 'false' }}"
+     data-wall-edits-wall-value="{{ board.mayEditWall ? 'true' : 'false' }}"
+     data-wall-dates-url-value="{{ path('app_wall_dates', {id: wall.id}) }}"
+     data-wall-rights-url-value="{{ path('app_wall_rights', {id: wall.id}) }}"
      data-wall-mercure-url-value="{{ mercurePublicUrl }}"
      data-wall-topic-value="{{ topic }}"
      data-wall-labels-value="{{ {
@@ -65,6 +67,7 @@
          fullscreen: 'wallFullscreenAction'|trans,
          exitFullscreen: 'wallExitFullscreenAction'|trans,
          uploading: 'wallUploadingToast'|trans,
+         datesSaved: 'wallDatesSavedToast'|trans,
          error: 'wallErrorToast'|trans,
          count: 'wallSlideCountLabel'|trans({'%current%': '__CURRENT__', '%total%': '__TOTAL__'}),
      }|json_encode }}"
@@ -78,6 +81,8 @@
                         data-wall-target="viewButton" data-view="{{ format.value }}" data-action="wall#setView">{{ format.labelKey|trans }}</button>
             {% endfor %}
         </div>
+        {{ include('wall/_window_badge.html.twig', {wall: wall, window: board.window}) }}
+        {% if wall.public %}<twig:Cm:Badge tone="blue">{{ 'wallPublicBadge'|trans }}</twig:Cm:Badge>{% endif %}
         <div class="cm-wall__tools">
             <div class="cm-wall-people">
                 {% for person in people.shown %}{{ include('wall/_avatar.html.twig', {user: person, size: 30}) }}{% endfor %}
@@ -86,7 +91,7 @@
             {% if board.owns %}
                 <twig:Cm:Button variant="outline" data-action="wall#openShare">{{ 'wallShareAction'|trans }}</twig:Cm:Button>
             {% endif %}
-            {% if board.manages %}
+            {% if board.mayEditWall or board.owns %}
                 <twig:Cm:Button variant="outline" data-action="wall#openSettings">
                     <twig:ux:icon name="settings" width="15" height="15"/>{{ 'wallSettingsAction'|trans }}
                 </twig:Cm:Button>
@@ -102,6 +107,11 @@
                     <button type="button" class="cm-wall-menu__item cm-wall-menu__item--icon" data-action="wall#enterProjection">
                         <twig:ux:icon name="device-desktop" width="16" height="16"/>{{ 'wallProjectionAction'|trans }}
                     </button>
+                    {% if board.owns and wall.public %}
+                        <a class="cm-wall-menu__item cm-wall-menu__item--icon" href="{{ path('app_wall_qr', {id: wall.id}) }}" data-turbo="false">
+                            <twig:ux:icon name="qrcode" width="16" height="16"/>{{ 'wallQrAction'|trans }}
+                        </a>
+                    {% endif %}
                 </div>
             </div>
             <button type="button" class="cm-wall__exit" hidden data-wall-target="exitFullscreen" data-action="wall#toggleFullscreen">{{ 'wallExitFullscreenAction'|trans }}</button>
@@ -156,16 +166,29 @@
         </dialog>
     {% endif %}
 
-    {% if board.manages %}
+    {% if board.mayEditWall or board.owns %}
         {# « Paramètres du mur », the side panel. Each control writes as it is touched; the title
            and the deletion are the two things the handoff's panel does not draw and a wall cannot
-           do without. #}
+           do without. Two halves (design/validated/collaborative-walls-v2.md §8): the settings,
+           for whoever the grid lets run the wall (« Mur · modifier »), and what stays with the
+           creator - the rights, the deletion. #}
         <dialog class="cm-wall-panel" data-wall-target="settingsDialog" aria-labelledby="wall-settings-title" data-action="click->wall#backdropClose">
             <header class="cm-wall-dialog__head">
                 <h2 class="cm-wall-dialog__title" id="wall-settings-title">{{ 'wallSettingsHeading'|trans }}</h2>
                 <button type="button" class="cm-wall-close" data-action="wall#closeSettings" aria-label="{{ 'wallCloseAction'|trans }}">×</button>
             </header>
-            <div class="cm-wall-panel__body">
+            {% if board.owns %}
+                <div class="cm-wall-panel__tabs">
+                    <div class="cm-wall-seg cm-wall-seg--soft" role="tablist" aria-label="{{ 'wallSettingsHeading'|trans }}">
+                        {% for name, label in {settings: 'wallPanelSettingsLabel', rights: 'wallRightsLabel', dates: 'wallDatesLabel'} %}
+                            <button type="button" class="cm-wall-seg__btn{{ loop.first ? ' is-active' }}" role="tab" id="wall-tab-{{ name }}" aria-controls="wall-panel-{{ name }}"
+                                    aria-selected="{{ loop.first ? 'true' : 'false' }}" data-wall-target="panelTab" data-panel="{{ name }}" data-action="wall#showPanel">{{ label|trans }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            <div class="cm-wall-panel__body" data-wall-target="panel" data-panel="settings" id="wall-panel-settings"{% if board.owns %} role="tabpanel" aria-labelledby="wall-tab-settings"{% endif %}>
+                {% if board.mayEditWall %}
                 <div class="cm-wall-field">
                     <label class="cm-wall-label" for="wall-settings-name">{{ 'wallTitleLabel'|trans }}</label>
                     <input class="cm-wall-input" id="wall-settings-name" type="text" maxlength="255" value="{{ wall.title }}"
@@ -187,7 +210,7 @@
                 </div>
                 {% for group, switches in {
                     wallDisplayLabel: {authorsShown: 'wallSettingAuthorsLabel', labelsShown: 'wallSettingLabelsLabel', countsShown: 'wallSettingCountsLabel'},
-                    wallParticipationLabel: {commentsEnabled: 'wallSettingCommentsLabel', participantsMayAdd: 'wallSettingAddLabel', participantsMayEditOthers: 'wallSettingEditOthersLabel', moderated: 'wallSettingModeratedLabel'},
+                    wallParticipationLabel: {moderated: 'wallSettingModeratedLabel'},
                 } %}
                     <div class="cm-wall-switches">
                         <span class="cm-wall-label">{{ group|trans }}</span>
@@ -201,7 +224,9 @@
                         {% endfor %}
                     </div>
                 {% endfor %}
+                {% endif %}
                 {% if board.owns %}
+                    <a class="cm-wall-side" href="{{ path('app_wall_history', {id: wall.id}) }}" data-turbo="false">{{ 'wallHistoryLabel'|trans }}</a>
                     <form class="cm-wall-panel__danger" method="post" action="{{ path('app_wall_delete', {id: wall.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
                         <button type="button" class="cm-wall-side cm-wall-side--danger" data-action="wall#armSubmit"
@@ -209,6 +234,14 @@
                     </form>
                 {% endif %}
             </div>
+            {% if board.owns %}
+                <div class="cm-wall-panel__body" hidden data-wall-target="panel" data-panel="rights" id="wall-panel-rights" role="tabpanel" aria-labelledby="wall-tab-rights">
+                    {{ include('wall/_rights.html.twig') }}
+                </div>
+                <div class="cm-wall-panel__body" hidden data-wall-target="panel" data-panel="dates" id="wall-panel-dates" role="tabpanel" aria-labelledby="wall-tab-dates">
+                    {{ include('wall/_dates.html.twig') }}
+                </div>
+            {% endif %}
         </dialog>
     {% endif %}
 

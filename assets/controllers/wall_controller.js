@@ -10,14 +10,18 @@ import { Controller } from '@hotwired/stimulus';
 //
 // What does live here is what a redraw would lose and the server cannot know: which inline form is
 // open, what is being dragged, the view this person switched to, the slide being projected.
+//
+// The same controller runs a public wall at its own address (templates/wall/public.html.twig),
+// where the panels, the projection and the file picker are not drawn, and where a visitor gives a
+// pseudonym before the first request that writes (askName()).
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static targets = [
         'title', 'board', 'viewButton', 'addButton', 'exitFullscreen', 'fullscreenLabel',
         'cardDialog', 'transferDialog', 'transferTitle', 'transferModes', 'transferBody', 'transferSubmit',
-        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch',
+        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch', 'right', 'panel', 'panelTab', 'opensAt', 'closesAt', 'afterClose',
         'projection', 'projectionList', 'projectionCount', 'projectionPrevious', 'projectionNext', 'slide',
-        'fileInput', 'toast', 'toastMessage', 'toastLink',
+        'nameDialog', 'nameError', 'fileInput', 'toast', 'toastMessage', 'toastLink',
     ];
 
     static values = {
@@ -31,7 +35,11 @@ export default class extends Controller {
         csrf: String,
         revision: Number,
         view: String,
-        manages: Boolean,
+        editsWall: Boolean,
+        rightsUrl: String,
+        datesUrl: String,
+        nameUrl: String,
+        needsName: Boolean,
         mercureUrl: String,
         topic: String,
         labels: Object,
@@ -77,7 +85,10 @@ export default class extends Controller {
         document.addEventListener('fullscreenchange', this.onFullscreenChange);
         this.element.addEventListener('focusout', this.onFocusOut);
 
-        this.syncSettings(this.settingsValue);
+        this.asking = null;
+        if (this.hasSettingsValue) {
+            this.syncSettings(this.settingsValue);
+        }
         this.listen();
     }
 
@@ -97,6 +108,10 @@ export default class extends Controller {
     // --- The one request, the one answer ---------------------------------------------------
 
     async request(url, { method = 'POST', body = null } = {}) {
+        if ('GET' !== method && this.needsNameValue && !await this.askName()) {
+            return null;
+        }
+
         const target = new URL(url, window.location.origin);
         target.searchParams.set('view', this.view);
         if (null !== this.openCardId) {
@@ -128,6 +143,10 @@ export default class extends Controller {
 
         const state = await response.json().catch(() => null);
         if (!response.ok || null === state) {
+            // The cookie that carried the pseudonym is gone: the next gesture asks again.
+            if ('wallGuestNameRequiredMessage' === state?.error) {
+                this.needsNameValue = true;
+            }
             this.flash(state?.message ?? this.labels.error, { error: true });
             // The page may be showing something the server just refused to change: draw it again.
             if (target.pathname !== new URL(this.stateUrlValue, window.location.origin).pathname) {
@@ -141,6 +160,69 @@ export default class extends Controller {
         this.catchUp();
 
         return state;
+    }
+
+    // --- A visitor's pseudonym -----------------------------------------------------------------
+
+    // Resolves to true once the visitor is named, to false when they would rather not. A gesture
+    // made while the question is already open is dropped: showing the dialog takes the focus from
+    // the field that asked, which fires that field's own « left » handler.
+    askName() {
+        if (this.asking) {
+            return Promise.resolve(false);
+        }
+        this.nameErrorTarget.hidden = true;
+
+        return new Promise((resolve) => {
+            this.asking = resolve;
+            this.nameDialogTarget.showModal();
+            this.nameDialogTarget.querySelector('input').focus();
+        });
+    }
+
+    async saveName(event) {
+        event.preventDefault();
+        const name = new FormData(event.currentTarget).get('name');
+        let answer = null;
+        try {
+            const response = await fetch(this.nameUrlValue, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfValue, Accept: 'application/json' },
+                body: JSON.stringify({ name }),
+            });
+            answer = await response.json().catch(() => null);
+            if (response.ok && answer) {
+                this.needsNameValue = false;
+                this.nameDialogTarget.close();
+
+                return;
+            }
+        } catch {
+            // Said below, like any other refusal.
+        }
+        this.nameErrorTarget.textContent = answer?.message ?? this.labels.error;
+        this.nameErrorTarget.hidden = false;
+    }
+
+    closeName() {
+        this.nameDialogTarget.close();
+    }
+
+    // Closed by a name, by « Annuler », by Escape or by a click outside: one way out for all four.
+    nameClosed() {
+        const answer = this.asking;
+        this.asking = null;
+        answer?.(!this.needsNameValue);
+        if (!this.needsNameValue) {
+            return;
+        }
+        // Nothing was sent: what the page shows as changed goes back to what the wall holds. A card
+        // being written keeps its text.
+        this.boardTarget.querySelectorAll('.cm-wall-list__rename:not([hidden]) input').forEach((input) => {
+            input.value = input.dataset.original;
+            this.hideRename(input);
+        });
+        this.cardDialogTarget.querySelector('.cm-wall-open__title--edit')?.form.reset();
     }
 
     refresh() {
@@ -350,7 +432,9 @@ export default class extends Controller {
             this.view = 'columns';
             await this.refresh();
         }
-        const first = this.boardTarget.querySelector('.cm-wall-list[data-list-id]');
+        // The first list one may add a card on: the first list of the wall may be locked.
+        const first = [...this.boardTarget.querySelectorAll('.cm-wall-list[data-list-id]')]
+            .find((list) => null !== list.querySelector('.cm-wall-list__addbtn'));
         if (first) {
             this.openAdd(first.dataset.listId);
         }
@@ -409,7 +493,7 @@ export default class extends Controller {
         this.addingListId = null;
         this.addingList = false;
         this.view = view;
-        if (this.managesValue) {
+        if (this.editsWallValue) {
             this.request(this.settingsUrlValue, { body: { format: view } });
         } else {
             this.refresh();
@@ -480,6 +564,11 @@ export default class extends Controller {
         holder.insertBefore(card, target.before && target.before.parentElement === holder ? target.before : null);
         this.request(card.dataset.moveUrl, {
             body: { list: Number(target.list.dataset.listId), before: target.before ? Number(target.before.dataset.cardId) : null },
+        }).then((state) => {
+            // A visitor who gave no pseudonym moved nothing: the card goes back.
+            if (null === state && this.needsNameValue) {
+                this.refresh();
+            }
         });
         this.dragEnd();
     }
@@ -716,6 +805,47 @@ export default class extends Controller {
         this.request(this.settingsUrlValue, { body: { [input.dataset.setting]: input.checked } });
     }
 
+    // « Droits »: every box writes the whole grid, read off the boxes as they now stand.
+    setRights() {
+        const rights = { teacher: [], student: [], visitor: [] };
+        this.rightTargets.forEach((input) => {
+            if (input.checked) {
+                rights[input.dataset.row].push(input.dataset.gesture);
+            }
+        });
+        this.request(this.rightsUrlValue, { body: { rights } });
+    }
+
+    // The three shortcuts only tick: the grid they send is the server's own.
+    presetRights(event) {
+        this.request(this.rightsUrlValue, { body: { rights: event.params.rights } });
+    }
+
+    // The creator's panel in three tabs: « Réglages », « Droits », « Dates ».
+    showPanel(event) {
+        const name = event.currentTarget.dataset.panel;
+        this.panelTabTargets.forEach((tab) => {
+            const active = tab.dataset.panel === name;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        this.panelTargets.forEach((panel) => {
+            panel.hidden = panel.dataset.panel !== name;
+        });
+    }
+
+    async saveDates(event) {
+        event.preventDefault();
+        const state = await this.request(this.datesUrlValue, { body: {
+            opensAt: this.opensAtTarget.value,
+            closesAt: this.closesAtTarget.value,
+            afterClose: this.afterCloseTargets.find((input) => input.checked)?.value ?? '',
+        } });
+        if (state) {
+            this.flash(this.labels.datesSaved);
+        }
+    }
+
     setGround(event) {
         this.request(this.settingsUrlValue, { body: { backgroundColor: event.currentTarget.dataset.ground } });
     }
@@ -734,6 +864,19 @@ export default class extends Controller {
         this.switchTargets.forEach((input) => {
             input.checked = true === settings[input.dataset.setting];
         });
+        this.rightTargets.forEach((input) => {
+            input.checked = (settings.rights?.[input.dataset.row] ?? []).includes(input.dataset.gesture);
+        });
+        // A refused date is left where it was typed, to be corrected: the fields only follow a change.
+        const dates = JSON.stringify(settings.dates);
+        if (this.hasOpensAtTarget && dates !== this.drawnDates) {
+            this.drawnDates = dates;
+            this.opensAtTarget.value = settings.dates.opensAt;
+            this.closesAtTarget.value = settings.dates.closesAt;
+            this.afterCloseTargets.forEach((input) => {
+                input.checked = input.value === settings.dates.afterClose;
+            });
+        }
         if (this.hasSettingTitleTarget && document.activeElement !== this.settingTitleTarget) {
             this.settingTitleTarget.value = settings.title;
         }
@@ -761,6 +904,9 @@ export default class extends Controller {
     }
 
     fullscreenChanged() {
+        if (!this.hasProjectionTarget) {
+            return;
+        }
         const full = document.fullscreenElement === this.element;
         this.exitFullscreenTarget.hidden = !full || !this.projectionTarget.hidden;
         this.fullscreenLabelTarget.textContent = full ? this.labels.exitFullscreen : this.labels.fullscreen;
@@ -883,7 +1029,7 @@ export default class extends Controller {
     }
 
     busy() {
-        if (this.drag || !this.projectionTarget.hidden) {
+        if (this.drag || this.asking || (this.hasProjectionTarget && !this.projectionTarget.hidden)) {
             return true;
         }
         const active = document.activeElement;

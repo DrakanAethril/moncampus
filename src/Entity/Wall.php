@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\WallAfterClose;
 use App\Enum\WallFormat;
 use App\Repository\WallRepository;
+use App\Service\Wall\WallRights;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
@@ -16,12 +18,15 @@ use Doctrine\ORM\Mapping as ORM;
  * holding cards, a Trello and a Padlet in one. Named « mur » because « tableau » was taken by the
  * virtual board (App\Entity\ClassBoard), which is a different tool.
  *
- * A wall is its owner's. It is opened to others in two ways, and both are the owner's gesture
- * alone: named people ($members) and whole classes ($programs). What each of them may then do is
+ * A wall is its owner's. It is opened to others by the owner's gesture alone: named people
+ * ($members), whole classes ($programs), an Option of a class ($options), a group of a saved lot
+ * ($groups), anybody by its link ($public). What each of them may then do is
  * App\Service\Wall\WallAccess's business and nothing else's - nothing here reads a role.
  *
- * The settings of the handoff's « Paramètres du mur » panel are columns of this row rather than a
- * JSON document: seven booleans and a colour, each read on its own by the rule or by the screen.
+ * The settings of the handoff's « Paramètres du mur » panel are columns of this row: four
+ * booleans and a colour, each read on its own by the rule or by the screen. Who may do what is the
+ * rights grid, $rights, read through App\Service\Wall\WallRights alone
+ * (design/validated/collaborative-walls-v2.md §4).
  *
  * $revision moves with every change to the wall, its lists, its cards or its comments
  * (touch()): it is what a browser watching the wall compares to know it is behind.
@@ -55,6 +60,14 @@ class Wall
     #[ORM\JoinTable(name: 'wall_program')]
     private Collection $programs;
 
+    /** @var Collection<int, WallOption> */
+    #[ORM\OneToMany(targetEntity: WallOption::class, mappedBy: 'wall', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $options;
+
+    /** @var Collection<int, WallGroup> */
+    #[ORM\OneToMany(targetEntity: WallGroup::class, mappedBy: 'wall', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $groups;
+
     /** @var Collection<int, WallList> */
     #[ORM\OneToMany(mappedBy: 'wall', targetEntity: WallList::class, cascade: ['persist', 'remove'])]
     #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
@@ -77,18 +90,35 @@ class Wall
     #[ORM\Column]
     private bool $countsShown = true;
 
-    // « Participation ». Comments are the one switch that starts off.
-    #[ORM\Column]
-    private bool $commentsEnabled = false;
-
-    #[ORM\Column]
-    private bool $participantsMayAdd = true;
-
-    #[ORM\Column]
-    private bool $participantsMayEditOthers = false;
-
     #[ORM\Column]
     private bool $moderated = false;
+
+    /**
+     * The rights grid as stored: row => gestures. Empty at creation - a new wall is read-only for
+     * everybody but its creator.
+     *
+     * @var array<array-key, mixed>
+     */
+    #[ORM\Column(type: Types::JSON)]
+    private array $rights = [];
+
+    // « Ouvert à tous par un lien »: the code is given the first time and kept for good, so that a
+    // printed QR code stays right after the wall is closed and opened again.
+    #[ORM\Column]
+    private bool $public = false;
+
+    #[ORM\Column(length: 8, unique: true, nullable: true)]
+    private ?string $publicCode = null;
+
+    // The access dates, both optional, and what the wall becomes once closed.
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $opensAt = null;
+
+    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    private ?\DateTimeImmutable $closesAt = null;
+
+    #[ORM\Column(length: 20, enumType: WallAfterClose::class)]
+    private WallAfterClose $afterClose = WallAfterClose::ReadOnly;
 
     #[ORM\Column]
     private int $revision = 1;
@@ -106,6 +136,8 @@ class Wall
         $this->format = $format;
         $this->members = new ArrayCollection();
         $this->programs = new ArrayCollection();
+        $this->options = new ArrayCollection();
+        $this->groups = new ArrayCollection();
         $this->lists = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
@@ -196,9 +228,53 @@ class Wall
         return $this;
     }
 
+    /** @return Collection<int, WallOption> */
+    public function getOptions(): Collection
+    {
+        return $this->options;
+    }
+
+    public function addOption(Program $program, Option $option): static
+    {
+        if (!$this->options->exists(static fn (int $index, WallOption $each): bool => $each->isOf($program, $option))) {
+            $this->options->add(new WallOption($this, $program, $option));
+        }
+
+        return $this;
+    }
+
+    public function removeOption(WallOption $option): static
+    {
+        $this->options->removeElement($option);
+
+        return $this;
+    }
+
+    /** @return Collection<int, WallGroup> */
+    public function getGroups(): Collection
+    {
+        return $this->groups;
+    }
+
+    public function addGroup(GroupBatch $batch, int $groupIndex): static
+    {
+        if (!$this->groups->exists(static fn (int $index, WallGroup $each): bool => $each->isOf($batch, $groupIndex))) {
+            $this->groups->add(new WallGroup($this, $batch, $groupIndex));
+        }
+
+        return $this;
+    }
+
+    public function removeGroup(WallGroup $group): static
+    {
+        $this->groups->removeElement($group);
+
+        return $this;
+    }
+
     public function isShared(): bool
     {
-        return !$this->members->isEmpty() || !$this->programs->isEmpty();
+        return !$this->members->isEmpty() || !$this->programs->isEmpty() || !$this->options->isEmpty() || !$this->groups->isEmpty();
     }
 
     /** @return Collection<int, WallList> */
@@ -287,42 +363,6 @@ class Wall
         return $this;
     }
 
-    public function areCommentsEnabled(): bool
-    {
-        return $this->commentsEnabled;
-    }
-
-    public function setCommentsEnabled(bool $enabled): static
-    {
-        $this->commentsEnabled = $enabled;
-
-        return $this;
-    }
-
-    public function mayParticipantsAdd(): bool
-    {
-        return $this->participantsMayAdd;
-    }
-
-    public function setParticipantsMayAdd(bool $allowed): static
-    {
-        $this->participantsMayAdd = $allowed;
-
-        return $this;
-    }
-
-    public function mayParticipantsEditOthers(): bool
-    {
-        return $this->participantsMayEditOthers;
-    }
-
-    public function setParticipantsMayEditOthers(bool $allowed): static
-    {
-        $this->participantsMayEditOthers = $allowed;
-
-        return $this;
-    }
-
     public function isModerated(): bool
     {
         return $this->moderated;
@@ -331,6 +371,68 @@ class Wall
     public function setModerated(bool $moderated): static
     {
         $this->moderated = $moderated;
+
+        return $this;
+    }
+
+    public function getRights(): WallRights
+    {
+        return WallRights::fromArray($this->rights);
+    }
+
+    public function setRights(WallRights $rights): static
+    {
+        $this->rights = $rights->toArray();
+
+        return $this;
+    }
+
+    public function isPublic(): bool
+    {
+        return $this->public;
+    }
+
+    public function getPublicCode(): ?string
+    {
+        return $this->publicCode;
+    }
+
+    /** Opens the wall to anybody by its link, under the code it already had if it had one. */
+    public function makePublic(string $newCode): static
+    {
+        $this->public = true;
+        $this->publicCode ??= $newCode;
+
+        return $this;
+    }
+
+    public function makePrivate(): static
+    {
+        $this->public = false;
+
+        return $this;
+    }
+
+    public function getOpensAt(): ?\DateTimeImmutable
+    {
+        return $this->opensAt;
+    }
+
+    public function getClosesAt(): ?\DateTimeImmutable
+    {
+        return $this->closesAt;
+    }
+
+    public function getAfterClose(): WallAfterClose
+    {
+        return $this->afterClose;
+    }
+
+    public function setWindow(?\DateTimeImmutable $opensAt, ?\DateTimeImmutable $closesAt, WallAfterClose $afterClose): static
+    {
+        $this->opensAt = $opensAt;
+        $this->closesAt = $closesAt;
+        $this->afterClose = $afterClose;
 
         return $this;
     }

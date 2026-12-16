@@ -1,0 +1,69 @@
+{# One line of a wall's history. Parameters: line (WallHistoryView), wall. #}
+{% set unfolds = line.changes is not empty or line.notes is not empty or line.cards is not empty %}
+{% set event = line.event %}
+<li class="cm-wall-history__line" data-event="{{ event.id }}">
+    <time class="cm-wall-history__time" datetime="{{ event.createdAt|date('c') }}">{{ event.createdAt|date('H:i') }}</time>
+    <div class="cm-wall-history__what">
+        {% if unfolds %}
+            <details>
+                <summary>{{ line.sentence }}</summary>
+                <div class="cm-wall-history__detail">
+                    {% for change in line.changes %}
+                        <div class="cm-wall-history__change">
+                            {% if change.label %}<span class="cm-wall-history__field">{{ change.label }}</span>{% endif %}
+                            <div class="cm-wall-history__before"><span class="cm-wall-history__side">{{ 'wallHistoryBeforeLabel'|trans }}</span>{{ _self.value(change.before) }}</div>
+                            <div class="cm-wall-history__after"><span class="cm-wall-history__side">{{ 'wallHistoryAfterLabel'|trans }}</span>{{ _self.value(change.after) }}</div>
+                        </div>
+                    {% endfor %}
+                    {% for note in line.notes %}
+                        <p class="cm-wall-history__note">{% if note.label %}<span class="cm-wall-history__field">{{ note.label }}</span> {% endif %}{{ note.text }}</p>
+                    {% endfor %}
+                    {% for card in line.cards %}
+                        <div class="cm-wall-history__card">
+                            <strong>{{ card.title }}</strong>
+                            {% if card.label %}<span class="cm-wall-history__side">{{ card.label }}</span>{% endif %}
+                            {% if card.text %}<p>{{ card.text|nl2br }}</p>{% endif %}
+                            {% if card.link %}<p class="cm-wall-history__side">{{ card.link }}</p>{% endif %}
+                            {% if card.checklist is not empty %}
+                                <ul>{% for item in card.checklist %}<li>{{ item.done ? '☑' : '☐' }} {{ item.text }}</li>{% endfor %}</ul>
+                            {% endif %}
+                            {% if card.imageKey %}<img src="{{ file_url(card.imageKey) }}" alt="" loading="lazy">{% endif %}
+                            {% if card.fileKey %}<p><a href="{{ download_url(card.fileKey, card.fileName) }}" download>{{ card.fileName }}</a></p>{% endif %}
+                            {% if card.comments is not empty %}<p class="cm-wall-history__side">{{ 'wallHistoryCommentsCountLabel'|trans({'%count%': card.comments|length}) }}</p>{% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </details>
+        {% else %}
+            <span>{{ line.sentence }}</span>
+        {% endif %}
+    </div>
+    {% if line.restored %}
+        <span class="cm-wall-history__done">{{ 'wallHistoryRestoredLabel'|trans }}</span>
+    {% elseif line.restore and (not line.needsList or wall.lists is not empty) %}
+        <form class="cm-wall-history__restore" method="post" action="{{ path('app_wall_history_restore', {id: wall.id, event: event.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
+            {% if line.needsList %}
+                <select class="cm-filterbar__select" name="list" required aria-label="{{ 'wallHistoryIntoListLabel'|trans }}">
+                    <option value="">{{ 'wallHistoryIntoListLabel'|trans }}</option>
+                    {% for list in wall.lists %}<option value="{{ list.id }}">{{ list.title }}</option>{% endfor %}
+                </select>
+            {% endif %}
+            <twig:Cm:Button variant="outline" type="submit">{{ {card: 'wallHistoryRestoreCardAction', list: 'wallHistoryRestoreListAction', field: 'wallHistoryRevertAction'}[line.restore]|trans }}</twig:Cm:Button>
+        </form>
+    {% endif %}
+</li>
+
+{% macro value(value) %}
+    {%- if value.kind == 'none' -%}
+        <span class="cm-wall-history__nothing">{{ 'wallHistoryNothingLabel'|trans }}</span>
+    {%- elseif value.kind == 'color' -%}
+        <span class="cm-wall-history__color" style="background-color: {{ value.value }}"></span> {{ value.value }}
+    {%- elseif value.kind == 'image' -%}
+        <img src="{{ file_url(value.value) }}" alt="" loading="lazy">
+    {%- elseif value.kind == 'file' -%}
+        <a href="{{ download_url(value.value, value.name) }}" download>{{ value.name }}</a>
+    {%- else -%}
+        <span class="cm-wall-history__text">{{ value.value|nl2br }}</span>
+    {%- endif -%}
+{% endmacro %}

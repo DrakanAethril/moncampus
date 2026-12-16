@@ -1,0 +1,12 @@
+{% extends 'layout/public.html.twig' %}
+
+{# A public wall its dates keep from whoever comes by its link: the title, the day, nothing else
+   (design/validated/collaborative-walls-v2.md §6). #}
+{% block public_title %}{{ wall.title }}{% endblock %}
+{% block public_home_url %}{{ path('app_public_wall_show', {code: wall.publicCode}) }}{% endblock %}
+{% block public_meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block public_main %}
+    <h1 class="cm-wall__title">{{ wall.title }}</h1>
+    {{ include('wall/_out_of_dates.html.twig') }}
+{% endblock %}

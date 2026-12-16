@@ -26,6 +26,24 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.16'
+      date: '2026-12-16'
+      summary: "Un nouvel outil entre en essai auprès de l'administration : recueillir un avis à chaud après une formation, une intervention ou un cours, en une minute et sans donner son nom. Les murs collaboratifs, toujours en essai, gagnent des droits réglables, des dates d'ouverture, un historique et un partage plus fin."
+      entries:
+          - type: nouveaute
+            title: "Feedbacks, en essai par l'administration avant leur ouverture : un avis à chaud, anonyme, par un lien ou un QR code"
+            detail: "Notes, étoiles, choix ou texte libre, sur téléphone comme sur ordinateur ; les résultats s'affichent à partir de trois réponses et s'exportent en CSV et en PDF."
+          - type: modification
+            title: "Murs collaboratifs, en essai : le créateur d'un mur règle ce que les enseignants et les étudiants peuvent y faire, et peut verrouiller une liste"
+            detail: "Un nouveau mur est en lecture seule pour les autres tant que son créateur n'en décide pas autrement."
+          - type: nouveaute
+            title: "Murs collaboratifs, en essai : partager un mur avec une option, un groupe ou des étudiants choisis un par un"
+          - type: nouveaute
+            title: "Murs collaboratifs, en essai : une date d'ouverture et une date de clôture, après laquelle le mur reste en lecture seule ou se ferme"
+          - type: nouveaute
+            title: "Murs collaboratifs, en essai : l'historique d'un mur, pour son créateur, et la restauration des cartes et des listes supprimées"
+          - type: nouveaute
+            title: "Murs collaboratifs, en essai : un mur du personnel peut s'ouvrir à des visiteurs, par un lien ou un QR code"
     - version: '2026.12.14'
       date: '2026-12-14'
       summary: "Dans le jeu Service de nuit, le curseur de l'éditeur de code se place de nouveau exactement là où l'on écrit."

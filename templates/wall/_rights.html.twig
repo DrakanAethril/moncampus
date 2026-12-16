@@ -1,0 +1,63 @@
+{# « Droits », in the wall's panel - the creator's alone (design/validated/collaborative-walls-v2.md §4.2).
+
+   Three shortcuts that only tick, then the grid: one row per kind of person the wall reaches, one
+   column per gesture. Each box writes the whole grid as it is touched (wall_controller.js,
+   setRights()), and the panel follows the wall: a box ticked in another tab shows here.
+
+   The visitors' row exists on a public wall only - a student's wall is never public - and has no
+   « Mur · modifier » cell: a visitor never runs a wall.
+
+   Parameters: wall, rightsRows (list of App\Enum\WallRole), rightsPresets (name => grid). #}
+{% set gestures = enum_cases('App\\Enum\\WallGesture') %}
+<section class="cm-wall-rights" aria-label="{{ 'wallRightsLabel'|trans }}">
+    <p class="cm-wall-rights__hint">{{ 'wallRightsHint'|trans }}</p>
+    <div class="cm-wall-rights__presets" role="group" aria-label="{{ 'wallRightsPresetsLabel'|trans }}">
+        {% for name, preset in rightsPresets %}
+            <button type="button" class="cm-wall-mini cm-wall-rights__preset" data-action="wall#presetRights"
+                    data-wall-rights-param="{{ preset|json_encode }}">{{ name|trans }}</button>
+        {% endfor %}
+    </div>
+    <table class="cm-wall-rights__grid">
+        <thead>
+            <tr>
+                <th scope="col" rowspan="2"><span class="visually-hidden">{{ 'wallRightsRoleLabel'|trans }}</span></th>
+                {% set previous = null %}
+                {% for gesture in gestures %}
+                    {% if gesture.groupKey != previous %}
+                        {% set span = gestures|filter(g => g.groupKey == gesture.groupKey)|length %}
+                        <th scope="colgroup" colspan="{{ span }}" class="cm-wall-rights__group">{{ gesture.groupKey|trans }}</th>
+                        {% set previous = gesture.groupKey %}
+                    {% endif %}
+                {% endfor %}
+            </tr>
+            <tr>
+                {% for gesture in gestures %}
+                    <th scope="col" class="cm-wall-rights__gesture{{ gesture.groupKey != (loop.first ? '' : gestures[loop.index0 - 1].groupKey) ? ' is-first' }}"><span>{{ gesture.labelKey|trans }}</span></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rightsRows %}
+                <tr>
+                    <th scope="row">{{ row.labelKey|trans }}</th>
+                    {% for gesture in gestures %}
+                        {% set is_first = gesture.groupKey != (loop.first ? '' : gestures[loop.index0 - 1].groupKey) %}
+                        <td class="{{ is_first ? 'is-first' }}">
+                            {% if row.value == 'visitor' and gesture.value == 'wall_edit' %}
+                                <span class="cm-wall-rights__none" aria-hidden="true">—</span>
+                            {% else %}
+                                <input type="checkbox" class="cm-wall-rights__box" data-wall-target="right"
+                                       data-row="{{ row.value }}" data-gesture="{{ gesture.value }}"
+                                       aria-label="{{ row.labelKey|trans }} · {{ gesture.groupKey|trans }} · {{ gesture.labelKey|trans }}"
+                                       {{ gesture.value in wall.rights.toArray[row.value] ? 'checked' }}
+                                       data-action="change->wall#setRights">
+                            {% endif %}
+                        </td>
+                    {% endfor %}
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    <p class="cm-wall-rights__hint">{{ 'wallRightsOwnCardsHint'|trans }}</p>
+    <p class="cm-wall-rights__hint">{{ 'wallRightsLockHint'|trans }}</p>
+</section>

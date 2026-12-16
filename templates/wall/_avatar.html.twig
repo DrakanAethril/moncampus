@@ -1,18 +1,25 @@
 {# Somebody's mark on a wall: the face they chose on « Mon profil » - their photo, their drawn
    avatar (App\Service\UserAvatars) - their initials otherwise, in
    one of five grounds picked by their id so that the same person is the same colour on every card.
-   A card whose author's account is gone draws nothing.
+   A visitor without an account (a public wall) is the initial of their pseudonym, on the neutral
+   ground. A card whose author's account is gone draws nothing. At a public wall's address the
+   photograph stays home: whoever passes by sees the drawing, the ready-made avatar or the initials.
 
-   Parameters: user, size (24 | 26 | 28 | 30 | 36, default 24). #}
+   Parameters: user, guestName (a visitor's pseudonym, when user is null), size (24 | 26 | 28 | 30 | 36, default 24). #}
 {% if user %}
     {% set size = size|default(24) %}
     {% set face = user_avatar(user) %}
-    {% set name = user.displayName ?? user.username %}
-    {% if face.photo %}
+    {% set public = wall_public_page() %}
+    {% set name = wall_person_name(user) %}
+    {% set letters = user.initials ?? (public ? '' : user.username|slice(0, 1)|upper) %}
+    {% if face.photo and (not public or user.avatarChoice == enum('App\\Enum\\AvatarChoice').Fixed) %}
         <img class="cm-wall-avatar cm-wall-avatar--{{ size }}" src="{{ face.photo }}" alt="" title="{{ name }}" width="{{ size }}" height="{{ size }}">
     {% elseif face.drawn %}
-        <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-avatar-drawn" title="{{ name }}" aria-hidden="true" data-controller="sg-avatar" data-sg-avatar-config-value="{{ face.drawn|json_encode }}" data-sg-avatar-size-value="{{ size }}" data-sg-avatar-round-value="false">{{ user.initials ?? (user.username|slice(0, 1)|upper) }}</span>
+        <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-avatar-drawn" title="{{ name }}" aria-hidden="true" data-controller="sg-avatar" data-sg-avatar-config-value="{{ face.drawn|json_encode }}" data-sg-avatar-size-value="{{ size }}" data-sg-avatar-round-value="false">{{ letters }}</span>
     {% else %}
-        <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-wall-avatar--c{{ user.id % 5 }}" title="{{ name }}" aria-hidden="true">{{ user.initials ?? (user.username|slice(0, 1)|upper) }}</span>
+        <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-wall-avatar--c{{ user.id % 5 }}" title="{{ name }}" aria-hidden="true">{{ letters }}</span>
     {% endif %}
+{% elseif guestName|default(null) %}
+    {% set size = size|default(24) %}
+    <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-wall-avatar--guest" title="{{ guestName }}" aria-hidden="true">{{ guestName|slice(0, 1)|upper }}</span>
 {% endif %}

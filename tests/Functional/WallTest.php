@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\GroupBatch;
+use App\Entity\Option;
 use App\Entity\Program;
+use App\Entity\ProgramStudentOption;
 use App\Entity\User;
 use App\Entity\Wall;
 use App\Entity\WallCard;
@@ -13,6 +16,7 @@ use App\Enum\VisibilityLevel;
 use App\Enum\WallCardStatus;
 use App\Enum\WallFormat;
 use App\Service\ObjectStore;
+use App\Service\Wall\WallRights;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -150,13 +154,15 @@ class WallTest extends FunctionalTestCase
             $this->post('/walls/cards/'.$card->getId(), ['title' => 'Piraté'], 404);
             $this->post('/walls/lists/'.$card->getList()->getId().'/cards', ['title' => 'Intrus'], 404);
             $this->post('/walls/'.$wall->getId().'/settings', ['moderated' => true], 404);
+            $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['card_create']]], 404);
+            $this->post('/walls/lists/'.$card->getList()->getId().'/lock', ['locked' => true], 404);
         }
 
         // A tutor has no walls at all: the list itself does not exist for them.
         $this->assertScreens($this->createUser(['ROLE_USER', 'ROLE_TUTOR'], 'wall.tutor'), ['/walls' => 404]);
     }
 
-    public function testAClassSharedWithParticipatesWithinWhatTheWallAllows(): void
+    public function testAClassSharedWithReadsUntilTheCreatorGrantsMore(): void
     {
         $wall = $this->wall($this->teacher);
         $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()));
@@ -164,15 +170,18 @@ class WallTest extends FunctionalTestCase
         [$todo] = $wall->getLists()->toArray();
         $teachersCard = $this->card($wall, $this->teacher);
 
+        // A wall is born read-only for everybody but its creator: nothing to write with on the page…
         $crawler = $this->open($this->student, $wall);
-        // A participant is offered neither the sharing, nor the settings, nor a list's menu.
-        self::assertCount(0, $crawler->filter('[data-action="wall#openShare"], [data-action="wall#openSettings"], .cm-wall-list__more, .cm-wall-newlist'));
+        self::assertCount(0, $crawler->filter('[data-action="wall#openShare"], [data-action="wall#openSettings"], .cm-wall-list__more, .cm-wall-newlist, .cm-wall-list__addbtn'));
         self::assertCount(1, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
 
-        // …and is refused each of them all the same.
-        $this->post('/walls/'.$wall->getId().'/settings', ['commentsEnabled' => true], 403);
+        // …and every request refused all the same.
+        $this->post('/walls/'.$wall->getId().'/settings', ['moderated' => true], 403);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['card_create']]], 403);
         $this->post('/walls/'.$wall->getId().'/lists', ['title' => 'Liste pirate'], 403);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Trop tôt'], 403);
         $this->post('/walls/lists/'.$todo->getId().'/delete', [], 403);
+        $this->post('/walls/lists/'.$todo->getId().'/lock', ['locked' => true], 403);
         $this->post('/walls/cards/'.$teachersCard->getId(), ['title' => 'Réécrite'], 403);
         $this->post('/walls/cards/'.$teachersCard->getId().'/delete', [], 403);
         $this->post('/walls/cards/'.$teachersCard->getId().'/duplicate', [], 403);
@@ -180,28 +189,41 @@ class WallTest extends FunctionalTestCase
         $this->client->request('POST', '/walls/'.$wall->getId().'/delete', ['_token' => $this->csrfToken('wall')]);
         self::assertResponseStatusCodeSame(403);
 
+        // « Créer » the cards for the students: one's own card is then one's own to change.
+        $this->open($this->teacher, $wall);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['teacher' => [], 'student' => ['card_create']]]);
+        $crawler = $this->open($this->student, $wall);
+        self::assertGreaterThan(0, $crawler->filter('.cm-wall-list__addbtn')->count());
         $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Idée de l’étudiant']);
         $own = $this->em()->getRepository(WallCard::class)->findOneBy(['title' => 'Idée de l’étudiant']);
         self::assertInstanceOf(WallCard::class, $own);
         $this->post('/walls/cards/'.$own->getId(), ['text' => 'Mon texte']);
-
-        // « Ajout de cartes par les participants » off: the same request is now refused.
+        $this->post('/walls/cards/'.$teachersCard->getId(), ['title' => 'Réécrite'], 403);
+        // An unknown gesture is refused whole, never half-written.
         $this->open($this->teacher, $wall);
-        $this->post('/walls/'.$wall->getId().'/settings', ['participantsMayAdd' => false]);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['card_create', 'everything']]], 422);
+        self::assertSame(['card_create'], $this->fresh($wall)->getRights()->toArray()['student']);
+
+        // A locked list takes nothing, not even from someone who may write.
+        $this->post('/walls/lists/'.$todo->getId().'/lock', ['locked' => true]);
+        self::assertTrue($this->fresh($todo)->isLocked());
         $this->open($this->student, $wall);
-        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Refusée'], 403);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Verrouillée'], 403);
+        $this->post('/walls/cards/'.$own->getId(), ['text' => 'Encore'], 403);
 
-        // « Modification des cartes des autres » on: the teacher's card becomes theirs to change.
+        // Unlocked, and « Modifier » given on the cards: the teacher's card becomes theirs to change.
         $this->open($this->teacher, $wall);
-        $this->post('/walls/'.$wall->getId().'/settings', ['participantsMayEditOthers' => true]);
+        $this->post('/walls/lists/'.$todo->getId().'/lock', ['locked' => false]);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['card_create', 'card_edit']]]);
         $this->open($this->student, $wall);
         $this->post('/walls/cards/'.$teachersCard->getId(), ['title' => 'Réécrite à plusieurs']);
+        $this->post('/walls/cards/'.$teachersCard->getId().'/delete', [], 403);
     }
 
     public function testACardAwaitingValidationIsShownToItsAuthorAndTheManagersOnly(): void
     {
         $wall = $this->wall($this->teacher);
-        $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()))->setModerated(true);
+        $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()))->setModerated(true)->setRights(WallRights::contribution());
         $this->em()->flush();
         [$todo] = $wall->getLists()->toArray();
 
@@ -231,7 +253,7 @@ class WallTest extends FunctionalTestCase
         self::assertStringContainsString('Proposition à valider', $this->get('/walls/'.$wall->getId().'/state')['board']);
     }
 
-    public function testCommentsAreRefusedWhileTheSwitchIsOff(): void
+    public function testCommentsAreRefusedUntilTheGridAllowsThem(): void
     {
         $wall = $this->wall($this->teacher);
         $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()));
@@ -243,7 +265,7 @@ class WallTest extends FunctionalTestCase
         $this->post($url, ['text' => 'Trop tôt'], 403);
 
         $this->open($this->teacher, $wall);
-        $this->post('/walls/'.$wall->getId().'/settings', ['commentsEnabled' => true]);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['comment']]]);
 
         $this->open($this->student, $wall);
         $state = $this->post($url.'?card='.$card->getId(), ['text' => 'Pensez au RGPD.']);
@@ -252,7 +274,7 @@ class WallTest extends FunctionalTestCase
         $comment = $card->getComments()->first();
         self::assertNotFalse($comment);
 
-        // A comment is its author's to withdraw and a manager's to remove - not a classmate's.
+        // A comment is its author's to withdraw and the wall's runners' to remove - not a classmate's.
         $this->open($this->classmate, $wall);
         $this->post('/walls/comments/'.$comment->getId().'/delete', [], 403);
         $this->open($this->teacher, $wall);
@@ -305,25 +327,34 @@ class WallTest extends FunctionalTestCase
         $wall = $this->wall($this->teacher);
         $this->open($this->teacher, $wall);
 
-        self::assertSame(['Wall.colleague Test'], $this->people('colleague'));
-        // Students are not offered one by one to a teacher: a class is.
-        self::assertSame([], $this->people('wall.student'));
+        self::assertSame(['Wall.colleague Test · personnel'], $this->people('colleague'));
+        // The students of one's own classes are offered by name too, told apart from colleagues.
+        self::assertSame(['Wall.student Test · étudiant'], $this->people('wall.student'));
+        self::assertSame([], $this->people('stranger'));
 
         $this->client->request('POST', '/walls/'.$wall->getId().'/sharing', [
             '_token' => $this->csrfToken('wall'),
             'programs' => [$this->program->getId()],
-            'members' => [$this->colleague->getId(), $this->student->getId()],
+            'members' => [$this->colleague->getId(), $this->stranger->getId()],
         ]);
         self::assertResponseRedirects('/walls/'.$wall->getId());
         $wall = $this->fresh($wall);
         self::assertSame([$this->colleague->getId()], $wall->getMembers()->map(static fn (User $user): ?int => $user->getId())->getValues());
         self::assertCount(1, $wall->getPrograms());
 
-        // The colleague now runs the wall - and still neither shares nor deletes it.
+        // The colleague reads the wall, and runs it only once the grid says so.
+        $crawler = $this->open($this->colleague, $wall);
+        self::assertCount(0, $crawler->filter('[data-action="wall#openSettings"]'));
+        $this->post('/walls/'.$wall->getId().'/settings', ['moderated' => true], 403);
+        $this->open($this->teacher, $wall);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['teacher' => ['wall_edit', 'list_create', 'card_create']]]);
+
+        // Even then they neither share, nor set the rights, nor delete it.
         $crawler = $this->open($this->colleague, $wall);
         self::assertCount(1, $crawler->filter('[data-action="wall#openSettings"]'));
         self::assertCount(0, $crawler->filter('[data-action="wall#openShare"]'));
         $this->post('/walls/'.$wall->getId().'/settings', ['moderated' => true]);
+        $this->post('/walls/'.$wall->getId().'/rights', ['rights' => ['student' => ['card_create']]], 403);
         $this->client->request('POST', '/walls/'.$wall->getId().'/sharing', ['_token' => $this->csrfToken('wall')]);
         self::assertResponseStatusCodeSame(403);
         $this->client->request('POST', '/walls/'.$wall->getId().'/delete', ['_token' => $this->csrfToken('wall')]);
@@ -337,11 +368,107 @@ class WallTest extends FunctionalTestCase
         self::assertCount(0, $other->getPrograms());
     }
 
+    public function testAWallIsSharedWithAnOptionAGroupAndNamedStudents(): void
+    {
+        $program = $this->em()->getReference(Program::class, $this->program->getId());
+        $slam = (new Option('Solutions logicielles', 'SLAM', '#336699'))->setCreatedBy($this->em()->getReference(User::class, $this->teacher->getId()));
+        $this->em()->persist($slam);
+        $program->addOption($slam);
+        $student = $this->em()->getReference(User::class, $this->student->getId());
+        $this->em()->persist(new ProgramStudentOption($program, $student, $slam));
+        $lot = new GroupBatch($program, $this->em()->getReference(User::class, $this->teacher->getId()), 'TP réseau', [[(int) $this->student->getId()], [(int) $this->classmate->getId()]]);
+        $foreignLot = new GroupBatch($program, $this->em()->getReference(User::class, $this->colleague->getId()), 'Lot du collègue', [[(int) $this->classmate->getId()]]);
+        $this->em()->persist($lot);
+        $this->em()->persist($foreignLot);
+        $this->em()->flush();
+        $wall = $this->wall($this->teacher);
+        $url = '/walls/'.$wall->getId();
+
+        // The form lists the Options and the groups of the lots one may read, class by class.
+        $crawler = $this->open($this->teacher, $wall);
+        self::assertStringContainsString('SLAM', $crawler->filter('.cm-wall-subset')->text());
+        self::assertStringContainsString('TP réseau · Groupe 2', $crawler->filter('.cm-wall-subset')->text());
+        self::assertStringNotContainsString('Lot du collègue', $crawler->filter('.cm-wall-subset')->text());
+
+        // An Option opens the wall to its students and to nobody else of the class.
+        $this->share($wall, ['options' => [$program->getId() => [$slam->getId()]]]);
+        $this->assertScreens($this->student, [$url => 200]);
+        self::assertCount(1, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+        $this->assertScreens($this->classmate, [$url => 404]);
+        self::assertCount(0, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+
+        // A group replaces it: the second one of the lot. A colleague's own lot is dropped.
+        $this->share($wall, ['groups' => [$lot->getId() => [2], $foreignLot->getId() => [1]]]);
+        self::assertCount(1, $this->fresh($wall)->getGroups());
+        $this->assertScreens($this->student, [$url => 404]);
+        $this->assertScreens($this->classmate, [$url => 200]);
+        self::assertCount(1, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+        // Posted again as the form would: nothing is doubled, the group stays.
+        $this->share($wall, ['groups' => [$lot->getId() => [2]]]);
+        self::assertCount(1, $this->fresh($wall)->getGroups());
+
+        // The lot deleted, the wall is open to nobody through it.
+        $this->em()->remove($this->em()->find(GroupBatch::class, $lot->getId()) ?? throw new \LogicException());
+        $this->em()->flush();
+        $this->assertScreens($this->classmate, [$url => 404]);
+
+        // A student named by a teacher, among their classes' students alone.
+        $this->share($wall, ['members' => [$this->classmate->getId(), $this->stranger->getId()]]);
+        $this->assertScreens($this->classmate, [$url => 200]);
+        $this->assertScreens($this->stranger, [$url => 404]);
+        $this->assertScreens($this->student, [$url => 404]);
+    }
+
+    public function testAWallKeepsItsDates(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()))->setRights(WallRights::collaboration());
+        $this->em()->flush();
+        [$todo] = $wall->getLists()->toArray();
+        $url = '/walls/'.$wall->getId();
+        $at = static fn (string $when): string => new \DateTimeImmutable($when)->format('Y-m-d\TH:i');
+
+        // The dates are the creator's, in order, and dates.
+        $this->open($this->student, $wall);
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => '', 'afterClose' => 'closed'], 403);
+        $this->open($this->teacher, $wall);
+        $this->post($url.'/dates', ['opensAt' => $at('+2 days'), 'closesAt' => $at('+1 day'), 'afterClose' => 'closed'], 422);
+        $this->post($url.'/dates', ['opensAt' => 'demain', 'closesAt' => '', 'afterClose' => 'closed'], 422);
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => '', 'afterClose' => 'jamais'], 422);
+
+        // Not open yet: the student is told when, and shown nothing of it.
+        $this->post($url.'/dates', ['opensAt' => $at('+1 day'), 'closesAt' => '', 'afterClose' => 'closed']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertStringContainsString('Ce mur ouvre le '.new \DateTimeImmutable('+1 day')->format('d/m/Y'), $crawler->filter('.cm-wall-empty')->text());
+        self::assertCount(0, $crawler->filter('.cm-wall-list__title'));
+        $this->client->request('GET', $url.'/state');
+        self::assertResponseStatusCodeSame(404);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'En avance'], 404);
+        self::assertStringContainsString('Ouvre le', $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile')->text());
+        self::assertCount(2, $this->open($this->teacher, $wall)->filter('.cm-wall-list__title'));
+
+        // Closed « en lecture seule »: read, written by its creator alone.
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => $at('-1 hour'), 'afterClose' => 'read_only']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertCount(2, $crawler->filter('.cm-wall-list__title'));
+        self::assertCount(0, $crawler->filter('.cm-wall-list__addbtn'));
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'En retard'], 403);
+        $this->open($this->teacher, $wall);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Corrigé']);
+
+        // Closed for good.
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => $at('-1 hour'), 'afterClose' => 'closed']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertStringContainsString('Ce mur est fermé depuis le', $crawler->filter('.cm-wall-empty')->text());
+        // Somebody it was never shared with learns nothing, not even its dates.
+        $this->assertScreens($this->stranger, [$url => 404]);
+    }
+
     public function testAStudentInvitesClassmatesAndTheirTeachersAndNobodyElse(): void
     {
         $this->client->loginUser($this->student);
         $this->client->request('GET', '/walls');
-        self::assertSame(['Wall.classmate Test', 'Wall.teacher Test'], $this->people(''));
+        self::assertSame(['Wall.classmate Test · étudiant', 'Wall.teacher Test · personnel'], $this->people(''));
 
         $this->client->request('POST', '/walls', [
             '_token' => $this->csrfToken('wall'),
@@ -359,7 +486,7 @@ class WallTest extends FunctionalTestCase
         sort($expected);
         self::assertSame($expected, $members);
 
-        // The teacher is a guest on the student's wall: no settings for them.
+        // The teacher is invited on the student's wall, under the grid's teacher row: no settings for them.
         $crawler = $this->open($this->teacher, $wall);
         self::assertCount(0, $crawler->filter('[data-action="wall#openSettings"]'));
         $this->post('/walls/'.$wall->getId().'/settings', ['moderated' => true], 403);
@@ -540,6 +667,14 @@ class WallTest extends FunctionalTestCase
         $state = (array) json_decode((string) $this->client->getResponse()->getContent(), true);
 
         return $state;
+    }
+
+    /** @param array<string, mixed> $audience the sharing form, as its owner posts it */
+    private function share(Wall $wall, array $audience): void
+    {
+        $this->open($this->teacher, $wall);
+        $this->client->request('POST', '/walls/'.$wall->getId().'/sharing', ['_token' => $this->csrfToken('wall'), ...$audience]);
+        self::assertResponseRedirects('/walls/'.$wall->getId());
     }
 
     /** @return list<string> */

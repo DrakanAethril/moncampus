@@ -29,9 +29,11 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * changing what it holds, dragging it, ticking its checklist, validating it, and the three
  * « Actions » of the open card - copy, move, duplicate - plus its deletion.
  *
- * Who may do what is the handoff's table, held by App\Service\Wall\WallAccess: changing, moving,
- * ticking and deleting are one right (WallVoter::CARD_EDIT); copying, duplicating and validating
- * belong to whoever runs the wall.
+ * Who may do what is the wall's rights grid, read by App\Service\Wall\WallAccess
+ * (design/validated/collaborative-walls-v2.md §4): changing, ticking and moving within the wall
+ * are « Cartes · modifier » (WallVoter::CARD_EDIT); deleting and moving to another wall
+ * « Cartes · supprimer » (CARD_DELETE); duplicating and copying here « Cartes · créer » on the
+ * list it lands in (LIST_ADD_CARD); validating « Mur · modifier » (EDIT).
  */
 #[RequiresFeature(Feature::Walls)]
 #[IsGranted(new Expression(WallAccess::ELIGIBLE_EXPRESSION), statusCode: 404)]
@@ -43,10 +45,10 @@ class CardController extends AbstractController
     public function add(int $id, Request $request, EntityManagerInterface $entityManager, WallWriter $writer, WallResponder $responder): JsonResponse
     {
         $this->assertCsrf($request);
-        $list = $this->wallList($id, $entityManager, WallVoter::ADD_CARD);
+        $list = $this->wallList($id, $entityManager, WallVoter::LIST_ADD_CARD);
 
         try {
-            $writer->addCard($list, $this->currentUser(), JsonRequestPayload::fromRequest($request)->string('title'));
+            $writer->addCard($list, $this->actor(), JsonRequestPayload::fromRequest($request)->string('title'));
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -64,7 +66,7 @@ class CardController extends AbstractController
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
         try {
-            $writer->updateCard($card, JsonRequestPayload::fromRequest($request), $this->currentUser());
+            $writer->updateCard($card, JsonRequestPayload::fromRequest($request), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -87,7 +89,10 @@ class CardController extends AbstractController
             if (null === $list || (null !== $payload->int('before') && null === $before)) {
                 throw new WallRefusal('wallInvalidRequestMessage');
             }
-            $writer->moveCard($card, $list, $before);
+            if ($list->getWall() === $card->getWall() && !$this->isGranted(WallVoter::LIST_RECEIVE_CARD, $list)) {
+                throw new WallRefusal('wallListLockedMessage');
+            }
+            $writer->moveCard($card, $list, $before, $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -100,10 +105,10 @@ class CardController extends AbstractController
     public function delete(int $id, Request $request, EntityManagerInterface $entityManager, WallWriter $writer, WallResponder $responder): JsonResponse
     {
         $this->assertCsrf($request);
-        $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
+        $card = $this->card($id, $entityManager, WallVoter::CARD_DELETE);
         $wall = $card->getWall();
 
-        $writer->deleteCard($card);
+        $writer->deleteCard($card, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);
@@ -114,9 +119,9 @@ class CardController extends AbstractController
     {
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager);
-        $this->denyAccessUnlessGranted(WallVoter::MANAGE, $card->getWall());
+        $this->denyAccessUnlessGranted(WallVoter::LIST_ADD_CARD, $card->getList());
 
-        $copier->duplicateCard($card, $this->currentUser());
+        $copier->duplicateCard($card, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request, ['toast' => ['message' => $translator->trans('wallCardDuplicatedToast')]]);
@@ -124,9 +129,10 @@ class CardController extends AbstractController
 
     /**
      * « Copier vers… » / « Déplacer vers… »: to the foot of a list, on this wall or on another.
-     * Copying is a manager's gesture; moving is open to whoever may change the card. Either way
-     * the destination must be a wall this person may add a card on - and it is that wall which
-     * decides whether the card arrives awaiting validation.
+     * A copy is reading the card and adding one where it lands; a move within the wall is changing
+     * the card (into a list that is not locked), a move to another wall is deleting it here and
+     * adding it there - and it is the wall it lands on which decides whether it arrives awaiting
+     * validation.
      */
     #[Route(path: '/walls/cards/{id}/transfer', name: 'app_wall_card_transfer', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function transfer(int $id, Request $request, EntityManagerInterface $entityManager, WallCopier $copier, WallResponder $responder, TranslatorInterface $translator): JsonResponse
@@ -135,17 +141,25 @@ class CardController extends AbstractController
         $payload = JsonRequestPayload::fromRequest($request);
         $moving = 'move' === $payload->string('mode');
 
-        $card = $this->card($id, $entityManager, $moving ? WallVoter::CARD_EDIT : WallVoter::CARD_VIEW);
+        $card = $this->card($id, $entityManager);
         $source = $card->getWall();
-        if (!$moving) {
-            $this->denyAccessUnlessGranted(WallVoter::MANAGE, $source);
+        $target = $this->wallList((int) $payload->int('list', 0), $entityManager, WallVoter::VIEW);
+        $within = $target->getWall() === $source;
+
+        if ($moving && $within) {
+            $this->denyAccessUnlessGranted(WallVoter::CARD_EDIT, $card);
+            $this->denyAccessUnlessGranted(WallVoter::LIST_RECEIVE_CARD, $target);
+        } else {
+            $this->denyAccessUnlessGranted(WallVoter::LIST_ADD_CARD, $target);
+            if ($moving) {
+                $this->denyAccessUnlessGranted(WallVoter::CARD_DELETE, $card);
+            }
         }
-        $target = $this->wallList((int) $payload->int('list', 0), $entityManager, WallVoter::ADD_CARD);
 
         if ($moving) {
-            $copier->moveCard($card, $target, $this->currentUser());
+            $copier->moveCard($card, $target, $this->actor());
         } else {
-            $copier->copyCard($card, $target, $this->currentUser());
+            $copier->copyCard($card, $target, $this->actor());
         }
         $responder->commit(...($source === $target->getWall() ? [$source] : [$source, $target->getWall()]));
 
@@ -160,9 +174,9 @@ class CardController extends AbstractController
     {
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager);
-        $this->denyAccessUnlessGranted(WallVoter::MANAGE, $card->getWall());
+        $this->denyAccessUnlessGranted(WallVoter::EDIT, $card->getWall());
 
-        $writer->approve($card);
+        $writer->approve($card, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);
@@ -175,12 +189,12 @@ class CardController extends AbstractController
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager);
         $wall = $card->getWall();
-        $this->denyAccessUnlessGranted(WallVoter::MANAGE, $wall);
+        $this->denyAccessUnlessGranted(WallVoter::EDIT, $wall);
         if (!$card->isPending()) {
             throw $this->createNotFoundException();
         }
 
-        $writer->deleteCard($card);
+        $writer->reject($card, $this->actor());
         $responder->commit($wall);
 
         return $responder->state($wall, $this->currentUser(), $request);
@@ -193,7 +207,7 @@ class CardController extends AbstractController
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
         try {
-            $writer->addChecklistItem($card, JsonRequestPayload::fromRequest($request)->string('text'));
+            $writer->addChecklistItem($card, JsonRequestPayload::fromRequest($request)->string('text'), $this->actor());
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -208,7 +222,7 @@ class CardController extends AbstractController
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
-        $writer->toggleChecklistItem($card, $item);
+        $writer->toggleChecklistItem($card, $item, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);
@@ -220,7 +234,7 @@ class CardController extends AbstractController
         $this->assertCsrf($request);
         $card = $this->card($id, $entityManager, WallVoter::CARD_EDIT);
 
-        $writer->removeChecklistItem($card, $item);
+        $writer->removeChecklistItem($card, $item, $this->actor());
         $responder->commit($card->getWall());
 
         return $responder->state($card->getWall(), $this->currentUser(), $request);

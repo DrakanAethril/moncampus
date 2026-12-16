@@ -1,0 +1,42 @@
+{# The A4 poster: white, so that it prints anywhere, with the theme at its foot. No logo (the user's
+   decision, design/validated/feedback.md §7.1). Drawn by Gotenberg: the stylesheet is asked of the
+   internal host (`assetBaseUrl`), the fonts come inside (FeedbackPdfFonts), and the charset is said,
+   or Chromium guesses it. #}
+<!DOCTYPE html>
+<html lang="{{ app.request.locale }}">
+<head>
+    <meta charset="utf-8">
+    <title>{{ feedback.displayTitle }}</title>
+    <link rel="stylesheet" href="{{ assetBaseUrl }}{{ asset('styles/feedback/respond.css') }}">
+    <style>
+        {{ fontFaces|raw }}
+        @page { size: A4; margin: 0; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        html, body { margin: 0; }
+        /* On a box of its own: the body's overflow is the page's, and Chromium shrinks a page that overflows. */
+        .sheet { position: relative; height: 296.9mm; overflow: hidden; background: #fff; color: #1c2b36; font-family: 'Source Sans 3', sans-serif; text-align: center; }
+        .words { display: flex; flex-direction: column; align-items: center; gap: 8mm; padding: 22mm 20mm 0; }
+        h1 { margin: 0; max-height: 62mm; overflow: hidden; font: 600 {{ feedback.displayTitle|length > 60 ? '30pt' : '42pt' }}/1.1 'Spectral', serif; text-wrap: balance; overflow-wrap: anywhere; }
+        p { margin: 0; font-size: 17pt; }
+        .qr { width: 108mm; height: 108mm; }
+        .qr svg { display: block; width: 100%; height: 100%; }
+        .foot { position: absolute; inset: auto 0 0; height: 66mm; padding-top: 15mm; background: var(--cm-fb-back); color: var(--cm-fb-ink); }
+        .foot svg { position: absolute; left: -3mm; bottom: calc(100% - .5mm); width: calc(100% + 6mm); height: 11mm; color: var(--cm-fb-back); }
+        .code { margin-top: 2mm; font-weight: 700; font-size: 46pt; line-height: 1.1; letter-spacing: .16em; color: var(--cm-fb-accent); }
+    </style>
+</head>
+<body>
+<div class="sheet">
+    <div class="words">
+        <h1>{{ feedback.displayTitle }}</h1>
+        <p>{{ (feedback.reservedToProgram ? 'feedbackWallReservedText' : 'feedbackWallText')|trans }}</p>
+        <div class="qr">{{ qrSvg|raw }}</div>
+    </div>
+    <div class="foot" data-feedback-theme="{{ feedback.theme.value }}">
+        <svg viewBox="0 0 100 10" preserveAspectRatio="none"><path fill="currentColor" d="M0 10V6C17-1 33-1 50 5S83 11 100 4V10z"/></svg>
+        <p>{{ 'feedbackWallAddress'|trans({'%address%': joinLabel}) }}</p>
+        <div class="code">{{ feedback.publicCode }}</div>
+    </div>
+</div>
+</body>
+</html>

@@ -5,19 +5,50 @@
    of their class (App\Service\Wall\WallSupervisors). Said once, in words, rather than left to be
    discovered.
 
-   Parameters: classes (the ones offered), wall (null on creation), id (a prefix for the field ids). #}
+   Parameters: classes (WallAudience::sharingFor()), wall (null on creation), id (a prefix for the
+   field ids).
+
+   Under the classes, each one's Options and groups in a row of its own, folded unless one is
+   ticked: an administrator addresses every class of the establishment. #}
 {% if classes is not empty %}
     <div class="cm-wall-field">
         <span class="cm-wall-label">{{ 'wallShareClassesLabel'|trans }}</span>
         <div class="cm-wall-chips">
-            {% for program in classes %}
+            {% for class in classes|filter(c => c.offered or c.ticked) %}
                 <label class="cm-wall-chip">
-                    <input type="checkbox" name="programs[]" value="{{ program.id }}" {{ wall and wall.programs.contains(program) ? 'checked' }}>
-                    <span>{{ program.displayShortName }}</span>
+                    <input type="checkbox" name="programs[]" value="{{ class.program.id }}" {{ class.ticked ? 'checked' }}>
+                    <span>{{ class.program.displayShortName }}</span>
                 </label>
             {% endfor %}
         </div>
     </div>
+    {% set divided = classes|filter(c => c.options is not empty or c.groups is not empty) %}
+    {% if divided is not empty %}
+        <div class="cm-wall-field">
+            <span class="cm-wall-label">{{ 'wallShareSubsetsLabel'|trans }}</span>
+            <div class="cm-wall-subsets">
+                {% for class in divided %}
+                    <details class="cm-wall-subset" {{ class.open ? 'open' }}>
+                        <summary>{{ class.program.displayShortName }}</summary>
+                        <div class="cm-wall-chips">
+                            {% for entry in class.options %}
+                                <label class="cm-wall-chip">
+                                    <input type="checkbox" name="options[{{ class.program.id }}][]" value="{{ entry.option.id }}" {{ entry.ticked ? 'checked' }}>
+                                    <span>{{ entry.option.shortName }}</span>
+                                </label>
+                            {% endfor %}
+                            {% for entry in class.groups %}
+                                <label class="cm-wall-chip">
+                                    <input type="checkbox" name="groups[{{ entry.batch.id }}][]" value="{{ entry.rank }}" {{ entry.ticked ? 'checked' }}>
+                                    <span>{{ entry.batch.name }} · {{ 'programToolsGroupTitleTemplateLabel'|trans({'%n%': entry.rank}) }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </details>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
 {% endif %}
 <div class="cm-wall-field">
     <label class="cm-wall-label" for="{{ id }}-members">{{ 'wallSharePeopleLabel'|trans }}</label>
@@ -27,11 +58,31 @@
             data-tom-select-placeholder-value="{{ 'wallSharePeoplePlaceholder'|trans }}">
         {% if wall %}
             {% for member in wall.members %}
-                <option value="{{ member.id }}" selected>{{ member.displayName ?? member.username }}</option>
+                <option value="{{ member.id }}" selected>{{ member.displayName ?? member.username }} · {{ (member.roles|filter(role => role in constant('App\\Service\\Wall\\WallAccess::STAFF_ROLES')) is not empty ? 'wallPersonStaffLabel' : 'wallPersonStudentLabel')|trans }}</option>
             {% endfor %}
         {% endif %}
     </select>
 </div>
+{% if is_granted('ROLE_TEACHER') or is_staff() %}
+    <div class="cm-wall-field">
+        <label class="cm-wall-switch">
+            <span class="cm-wall-switch__label">{{ 'wallPublicLabel'|trans }}</span>
+            <input type="checkbox" role="switch" name="public" value="1" {{ wall and wall.public ? 'checked' }}>
+            <span class="cm-wall-switch__track" aria-hidden="true"></span>
+        </label>
+        {% if wall and wall.public and wall.publicCode %}
+            {% set public_url = url('app_public_wall_show', {code: wall.publicCode}) %}
+            <div class="cm-wall-link" data-controller="copy-value">
+                <a class="cm-wall-link__url" href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url|replace({'https://': '', 'http://': ''}) }}</a>
+                <button type="button" class="cm-copybtn" title="{{ 'wallCopyLinkAction'|trans }}" aria-label="{{ 'wallCopyLinkAction'|trans }}"
+                        data-action="click->copy-value#copy" data-copy-value-text-param="{{ public_url }}"><twig:ux:icon name="copy" width="14" height="14" class="cm-copybtn__icon"/><twig:ux:icon name="check" width="14" height="14" class="cm-copybtn__icon cm-copybtn__icon--done"/></button>
+                <a class="cm-wall-link__qr" href="{{ path('app_wall_qr', {id: wall.id}) }}" data-turbo="false">{{ 'wallQrAction'|trans }}</a>
+            </div>
+        {% else %}
+            <p class="cm-wall-notice">{{ 'wallPublicHintText'|trans }}</p>
+        {% endif %}
+    </div>
+{% endif %}
 {% if is_granted('ROLE_STUDENT') and not is_granted('ROLE_TEACHER') and not is_staff() %}
     <p class="cm-wall-notice">{{ 'wallSupervisedNoticeText'|trans }}</p>
 {% endif %}
