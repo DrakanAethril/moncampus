@@ -239,19 +239,26 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   2026-11-12), pending and refused words counted, not listed.
 - **Murs collaboratifs** (Outils › Animer la classe; « Ressources » for a student) — `Wall` →
   `WallList` → `WallCard` → `WallComment`, `App\Controller\Wall\*`, `src/Service/Wall/`, handoff
-  `design/design_handoff_murs_collaboratifs/` (no spec in `design/validated/`: the handoff is the
-  design, and the rules it leaves open are the ones below). A Trello and a Padlet in one: lists
+  `design/design_handoff_murs_collaboratifs/`, rights, sharing, dates, history and public address
+  in `design/validated/collaborative-walls-v2.md` (the handoff draws the rest, and the rules it leaves
+  open are the ones below). A Trello and a Padlet in one: lists
   holding cards (label, text, picture, link, file, checklist, comments), read as « Colonnes » or
   « Grille », copied or moved from one wall to another, shown full screen or one card at a time.
   **`Feature::Walls` is off for every role: administrators only, until Gestion › Fonctionnalités
   opens it** - one line for both sides of the room, like the word cloud. There are **no template
   walls**: the handoff's third tab was dropped. Rules the code holds:
-  - **`App\Service\Wall\WallAccess` is the whole « qui fait quoi »**, read by `WallVoter` and by
-    nothing else. Its owner; a **Manager** - a colleague a teacher shared with, who runs the wall
-    (settings, lists, validation, copies) but neither shares nor deletes it; a **Participant** - a
-    student of a class the wall is shared with, or anybody a *student* invited, teachers included.
-    Tutors and outside accounts have no walls at all.
-  - **A student's wall is read by the teachers of the class** - `WallSupervisors`, a fourth role
+  - **A new wall is read-only for everybody but its creator**; what the others may do is a grid the
+    creator alone sets in « Paramètres » (`WallRights`, JSON on the wall, refused whole at the first
+    unknown row or gesture): three rows - **Teacher** (staff and staff-lead included), **Student**,
+    **Visitor** (nobody's account, on a public wall only) - by eight `WallGesture`s, create / edit /
+    delete each its own box. A role is read from the account, never from how the wall reached it:
+    there is no « co-animateur » any more. `WallPermissions::allows()` is the whole rule, a pure
+    function; `WallAccess` gathers its facts (role, author, lock, dates) and is read by `WallVoter`
+    and by nothing else. Beyond the grid: one's own card stays one's own to change while one's row may
+    create; a list « Verrouillée » takes nothing from anybody but the creator; sharing, rights, locks
+    and deletion are the creator's alone. `wall_edit` is what runs a wall (settings, validation,
+    somebody else's comment). Tutors and outside accounts have no walls at all.
+  - **A student's wall is read by the teachers of the class** - `WallSupervisors`, a role outside the grid
     (**Supervisor**) that reads everything, the cards awaiting validation included, and writes
     nothing: no card, no tick, no comment. It follows the *student* (a wall a student owns, read by
     whoever teaches an active class of its owner or of a classmate named on it) and the *class*:
@@ -276,9 +283,9 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     over Mercure; each browser then asks for its own reading, because a card awaiting validation is
     not everybody's to read. A redraw waits for a field to be left and for one's own request to
     come back (the hub is told before the answer leaves).
-  - **A card awaiting validation** (`WallCardStatus::Pending`, only on a moderated wall, only for a
-    participant's card) is left out of `WallBoardView` for everybody but its author and the
-    managers - never hidden by a stylesheet - and is **never projected**. A card that arrives from
+  - **A card awaiting validation** (`WallCardStatus::Pending`, only on a moderated wall, only for the
+    card of somebody without `wall_edit`) is left out of `WallBoardView` for everybody but its
+    author, the supervisors and those who run the wall - never hidden by a stylesheet - and is **never projected**. A card that arrives from
     another wall is moderated by the wall it lands on, and is never published by being copied.
   - **`WallWriter` and `WallCopier` hold every write** and never flush; `WallResponder::commit()`
     does, moving `Wall::$revision`. An update names its fields and writes no other. A card is moved

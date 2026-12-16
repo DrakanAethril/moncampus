@@ -14,11 +14,17 @@ use Doctrine\ORM\Mapping as ORM;
  *
  * $color is null for the default grey, so that the default follows the reader's theme; a chosen
  * colour is the list's own and is drawn as chosen whatever the theme.
+ *
+ * $locked puts the list in « lecture seule »: nobody but the wall's creator adds, changes, moves or
+ * deletes a card on it, nor renames or deletes it (design/validated/collaborative-walls-v2.md §4.4).
+ * Its author is null for the lists made before lists had one - those are the creator's.
  */
 #[ORM\Entity(repositoryClass: WallListRepository::class)]
 #[ORM\Table(name: 'wall_list')]
 class WallList
 {
+    use WallAuthorshipTrait;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -37,6 +43,13 @@ class WallList
     #[ORM\Column]
     private int $position = 0;
 
+    #[ORM\Column]
+    private bool $locked = false;
+
+    #[ORM\ManyToOne(targetEntity: User::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?User $author = null;
+
     /** @var Collection<int, WallCard> */
     #[ORM\OneToMany(mappedBy: 'list', targetEntity: WallCard::class, cascade: ['persist', 'remove'])]
     #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
@@ -49,6 +62,23 @@ class WallList
         $this->position = $position;
         $this->cards = new ArrayCollection();
         $wall->addList($this);
+    }
+
+    public function isLocked(): bool
+    {
+        return $this->locked;
+    }
+
+    public function setLocked(bool $locked): static
+    {
+        $this->locked = $locked;
+
+        return $this;
+    }
+
+    public function getAuthor(): ?User
+    {
+        return $this->author;
     }
 
     public function getId(): ?int

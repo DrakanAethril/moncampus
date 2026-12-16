@@ -8,6 +8,7 @@ use App\Entity\User;
 use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Enum\WallFormat;
+use App\Enum\WallRole;
 use App\Service\FileUploadService;
 use App\Service\QueryValue;
 use Doctrine\ORM\EntityManagerInterface;
@@ -55,9 +56,10 @@ final class WallResponder
     }
 
     /** @param array<string, mixed> $extra */
-    public function state(Wall $wall, User $user, Request $request, array $extra = []): JsonResponse
+    public function state(Wall $wall, WallActor|User $actor, Request $request, array $extra = []): JsonResponse
     {
-        $board = $this->view->build($wall, $user);
+        $actor = $actor instanceof User ? WallActor::account($actor) : $actor;
+        $board = $this->view->build($wall, $actor);
         $format = WallFormat::tryFrom(QueryValue::string($request, 'view')) ?? $wall->getFormat();
 
         $state = [
@@ -66,6 +68,7 @@ final class WallResponder
             'view' => $format->value,
             'title' => $wall->getTitle(),
             'mayAdd' => $board['mayAdd'],
+            'firstAddableList' => $this->firstAddableList($board),
             'settings' => $this->settings($wall),
             'board' => $this->twig->render('wall/_board.html.twig', ['board' => $board, 'view' => $format]),
         ];
@@ -73,8 +76,8 @@ final class WallResponder
         $cardId = QueryValue::nullableInt($request, 'card');
         if (null !== $cardId) {
             $card = $this->entityManager->find(WallCard::class, $cardId);
-            $state['card'] = null !== $card && $card->getWall() === $wall && $this->access->maySeeCard($card, $user)
-                ? $this->card($card, $user)
+            $state['card'] = null !== $card && $card->getWall() === $wall && $this->access->maySeeCard($card, $actor)
+                ? $this->card($card, $actor)
                 : null;
         }
 
@@ -85,7 +88,7 @@ final class WallResponder
      * « Paramètres du mur » as they stand, so that the panel open in one manager's browser follows
      * a switch flipped in another's. Nothing here is a secret: every one of them shows on the wall.
      *
-     * @return array<string, bool|string|null>
+     * @return array<string, bool|string|array<string, list<string>>|null>
      */
     public function settings(Wall $wall): array
     {
@@ -96,25 +99,51 @@ final class WallResponder
             'authorsShown' => $wall->areAuthorsShown(),
             'labelsShown' => $wall->areLabelsShown(),
             'countsShown' => $wall->areCountsShown(),
-            'commentsEnabled' => $wall->areCommentsEnabled(),
-            'participantsMayAdd' => $wall->mayParticipantsAdd(),
-            'participantsMayEditOthers' => $wall->mayParticipantsEditOthers(),
             'moderated' => $wall->isModerated(),
+            'rights' => $wall->getRights()->toArray(),
         ];
     }
 
-    public function card(WallCard $card, User $user): string
+    public function card(WallCard $card, WallActor|User $actor): string
     {
+        $actor = $actor instanceof User ? WallActor::account($actor) : $actor;
         $wall = $card->getWall();
+        $deletableComments = [];
+        foreach ($card->getComments() as $comment) {
+            if ($this->access->mayDeleteComment($comment, $actor)) {
+                $deletableComments[] = $comment->getId();
+            }
+        }
 
         return $this->twig->render('wall/_card_modal.html.twig', [
             'card' => $card,
             'wall' => $wall,
-            'editable' => $this->access->mayEditCard($card, $user),
-            'manages' => $this->access->mayManage($wall, $user),
-            'mayComment' => $this->access->mayComment($card, $user),
-            'viewer' => $user,
+            'editable' => $this->access->mayEditCard($card, $actor),
+            'deletable' => $this->access->mayDeleteCard($card, $actor),
+            'mayDuplicate' => $this->access->mayAddCard($card->getList(), $actor),
+            'moderates' => $this->access->mayEditWall($wall, $actor),
+            'mayComment' => $this->access->mayComment($card, $actor),
+            'deletableComments' => $deletableComments,
+            'guest' => $actor->isGuest(),
+            'supervises' => WallRole::Supervisor === $this->access->roleOf($wall, $actor),
         ]);
+    }
+
+    /**
+     * The list « + Carte » at the top of the wall adds to: the first one this person may add a
+     * card on - the first list may be locked.
+     *
+     * @param array{lists: list<array{list: \App\Entity\WallList, mayAddCard: bool}>} $board
+     */
+    private function firstAddableList(array $board): ?int
+    {
+        foreach ($board['lists'] as $entry) {
+            if ($entry['mayAddCard']) {
+                return $entry['list']->getId();
+            }
+        }
+
+        return null;
     }
 
     public function refusal(WallRefusal $refusal): JsonResponse

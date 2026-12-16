@@ -1,9 +1,10 @@
 {# Somebody's mark on a wall: the face they chose on « Mon profil » - their photo, their drawn
    avatar (App\Service\UserAvatars) - their initials otherwise, in
    one of five grounds picked by their id so that the same person is the same colour on every card.
-   A card whose author's account is gone draws nothing.
+   A visitor without an account (a public wall) is the initial of their pseudonym, on the neutral
+   ground. A card whose author's account is gone draws nothing.
 
-   Parameters: user, size (24 | 26 | 28 | 30 | 36, default 24). #}
+   Parameters: user, guestName (a visitor's pseudonym, when user is null), size (24 | 26 | 28 | 30 | 36, default 24). #}
 {% if user %}
     {% set size = size|default(24) %}
     {% set face = user_avatar(user) %}
@@ -15,4 +16,7 @@
     {% else %}
         <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-wall-avatar--c{{ user.id % 5 }}" title="{{ name }}" aria-hidden="true">{{ user.initials ?? (user.username|slice(0, 1)|upper) }}</span>
     {% endif %}
+{% elseif guestName|default(null) %}
+    {% set size = size|default(24) %}
+    <span class="cm-wall-avatar cm-wall-avatar--{{ size }} cm-wall-avatar--guest" title="{{ guestName }}" aria-hidden="true">{{ guestName|slice(0, 1)|upper }}</span>
 {% endif %}

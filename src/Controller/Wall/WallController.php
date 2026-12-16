@@ -20,8 +20,10 @@ use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallAudience;
 use App\Service\Wall\WallBoardView;
 use App\Service\Wall\WallLiveNotifier;
+use App\Service\Wall\WallReach;
 use App\Service\Wall\WallRefusal;
 use App\Service\Wall\WallResponder;
+use App\Service\Wall\WallRights;
 use App\Service\Wall\WallWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -47,10 +49,10 @@ class WallController extends AbstractController
     use WallControllerTrait;
 
     #[Route(path: '/walls/{id}', name: 'app_wall_show', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function show(int $id, Request $request, EntityManagerInterface $entityManager, WallBoardView $view, WallAudience $audience, WallLiveNotifier $notifier, WallResponder $responder, ProgramRepository $programs, HubInterface $hub, Authorization $mercureAuthorization): Response
+    public function show(int $id, Request $request, EntityManagerInterface $entityManager, WallReach $reach, WallBoardView $view, WallAudience $audience, WallLiveNotifier $notifier, WallResponder $responder, ProgramRepository $programs, HubInterface $hub, Authorization $mercureAuthorization): Response
     {
         $wall = $this->wall($id, $entityManager);
-        $board = $view->build($wall, $this->currentUser());
+        $board = $view->build($wall, $this->actor());
         // The same route serves one's own wall (Outils) and a student's wall read by their teacher
         // (Ressources › Murs étudiants): the navigation bar is told which, having only the route.
         $request->attributes->set('wall_supervised', WallRole::Supervisor === $board['role']);
@@ -73,6 +75,12 @@ class WallController extends AbstractController
             'classes' => $board['owns'] ? $this->offeredClasses($wall, $audience) : [],
             'settings' => $responder->settings($wall),
             'backgroundColors' => WallWriter::BACKGROUND_COLORS,
+            'rightsRows' => $this->rightsRows($wall, $reach),
+            'rightsPresets' => [
+                'wallRightsPresetReadOnlyLabel' => WallRights::none()->toArray(),
+                'wallRightsPresetContributionLabel' => WallRights::contribution()->toArray(),
+                'wallRightsPresetCollaborationLabel' => WallRights::collaboration()->toArray(),
+            ],
             'mercurePublicUrl' => $live ? $hub->getPublicUrl() : '',
             'topic' => $notifier->topic($wall),
         ]);
@@ -91,10 +99,27 @@ class WallController extends AbstractController
     public function settings(int $id, Request $request, EntityManagerInterface $entityManager, WallWriter $writer, WallResponder $responder): JsonResponse
     {
         $this->assertCsrf($request);
-        $wall = $this->wall($id, $entityManager, WallVoter::MANAGE);
+        $wall = $this->wall($id, $entityManager, WallVoter::EDIT);
 
         try {
-            $writer->applySettings($wall, JsonRequestPayload::fromRequest($request), $this->currentUser());
+            $writer->applySettings($wall, JsonRequestPayload::fromRequest($request), $this->actor());
+        } catch (WallRefusal $refusal) {
+            return $responder->refusal($refusal);
+        }
+        $responder->commit($wall);
+
+        return $responder->state($wall, $this->currentUser(), $request);
+    }
+
+    // « Droits »: the whole grid, replaced by what the panel holds. The creator's alone.
+    #[Route(path: '/walls/{id}/rights', name: 'app_wall_rights', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function rights(int $id, Request $request, EntityManagerInterface $entityManager, WallWriter $writer, WallResponder $responder): JsonResponse
+    {
+        $this->assertCsrf($request);
+        $wall = $this->wall($id, $entityManager, WallVoter::OWN);
+
+        try {
+            $writer->setRights($wall, WallRights::fromArray(JsonRequestPayload::fromRequest($request)->object('rights')->toArray()));
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }
@@ -165,7 +190,7 @@ class WallController extends AbstractController
 
         $destinations = array_values(array_filter(
             [...$walls->findOwnedBy($user), ...$walls->findSharedWith($user)],
-            fn (Wall $candidate): bool => $this->isGranted($forList ? WallVoter::MANAGE : WallVoter::ADD_CARD, $candidate)
+            fn (Wall $candidate): bool => $this->isGranted($forList ? WallVoter::ADD_LIST : WallVoter::ADD_CARD, $candidate)
                 && ($forList || !$candidate->getLists()->isEmpty()),
         ));
 
@@ -185,6 +210,16 @@ class WallController extends AbstractController
             'wall' => $wall,
             'slides' => $view->slides($wall),
         ]);
+    }
+
+    /**
+     * The rows of « Droits »: teachers and students always, visitors on a public wall only.
+     *
+     * @return list<WallRole>
+     */
+    private function rightsRows(Wall $wall, WallReach $reach): array
+    {
+        return $reach->isPublic($wall) ? WallRole::gridRows() : [WallRole::Teacher, WallRole::Student];
     }
 
     /**
