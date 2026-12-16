@@ -26,6 +26,21 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.16.2'
+      date: '2026-12-16'
+      summary: "Les feedbacks, en essai auprès de l'administration, n'affichent plus que les mots de leur auteur et gagnent six thèmes de saison. La création d'un mur collaboratif, en essai elle aussi, se fait désormais sur une page entière."
+      entries:
+          - type: nouveaute
+            title: "Feedbacks, en essai : six thèmes de saison, Automne, Halloween, Noël, Neige, Cerisier et Été"
+            detail: "Ceux du moment sont proposés en premier ; aucun ne s'applique tout seul."
+          - type: modification
+            title: "Feedbacks, en essai : plus aucun texte automatique à l'accueil, à la fin, sur l'écran projeté ni sur l'affiche, qui reprennent le titre et le texte de l'auteur"
+            detail: "Le message de fin devient obligatoire ; il est prérempli et se modifie librement."
+          - type: modification
+            title: "Feedbacks, en essai : le titre et son texte se modifient à tout moment, même après les premières réponses"
+          - type: fix
+            title: "Murs collaboratifs, en essai : la création d'un mur se fait sur une page entière et peut de nouveau être validée"
+            detail: "On choisit d'abord une classe, si on le souhaite, puis ses options ; un mur n'est pas public tant qu'on ne le demande pas. Le partage d'un mur existant suit le même ordre."
     - version: '2026.12.16'
       date: '2026-12-16'
       summary: "Un nouvel outil entre en essai auprès de l'administration : recueillir un avis à chaud après une formation, une intervention ou un cours, en une minute et sans donner son nom. Les murs collaboratifs, toujours en essai, gagnent des droits réglables, des dates d'ouverture, un historique et un partage plus fin."

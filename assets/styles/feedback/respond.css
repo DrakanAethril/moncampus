@@ -6,13 +6,23 @@
    a phone, a computer's window and the small phone drawn beside the editor. A browser without
    container queries gets the phone's layout, which holds at every width. */
 
-/* A theme is these six: background, level, ink, accent, ink on the accent, card. App\Enum\
+/* A theme is at least these six: background, level, ink, accent, ink on the accent, card. App\Enum\
    FeedbackTheme names them; FeedbackThemeStylesheetTest checks the pairing and the contrasts. */
 [data-feedback-theme="horizon"] { --cm-fb-back: #1b6ba8; --cm-fb-fill: #0f3f63; --cm-fb-ink: #ffffff; --cm-fb-accent: #f0cf8a; --cm-fb-on-accent: #12344d; --cm-fb-card: #ffffff1c; }
 [data-feedback-theme="corail"] { --cm-fb-back: #fbdfd2; --cm-fb-fill: #f29a7e; --cm-fb-ink: #3b1a14; --cm-fb-accent: #9c2f19; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
 [data-feedback-theme="prairie"] { --cm-fb-back: #e0f0d8; --cm-fb-fill: #93cb8b; --cm-fb-ink: #17351d; --cm-fb-accent: #1f5f35; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
 [data-feedback-theme="lagon"] { --cm-fb-back: #d3f0f0; --cm-fb-fill: #6cc8cb; --cm-fb-ink: #0d3438; --cm-fb-accent: #0b5c64; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
 [data-feedback-theme="prune"] { --cm-fb-back: #57286b; --cm-fb-fill: #321440; --cm-fb-ink: #ffffff; --cm-fb-accent: #ffc46b; --cm-fb-on-accent: #32113f; --cm-fb-card: #ffffff24; }
+
+/* The seasonal ones add three: the colour of the motif behind the words, the scenery standing on the
+   level and the motif itself - two masks, so each drawing is one shape in the theme's own colour.
+   Left out, both are masked whole: the other themes draw neither. */
+[data-feedback-theme="automne"] { --cm-fb-back: #fbe3b5; --cm-fb-fill: #eda043; --cm-fb-ink: #3a1d0b; --cm-fb-accent: #8f3111; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; --cm-fb-motif: #f3bd68; --cm-fb-scenery: url("../../images/feedback/automne-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/automne-pattern.svg"); }
+[data-feedback-theme="halloween"] { --cm-fb-back: #1c1330; --cm-fb-fill: #4b2378; --cm-fb-ink: #ffffff; --cm-fb-accent: #ff9f45; --cm-fb-on-accent: #2a1038; --cm-fb-card: #ffffff1c; --cm-fb-motif: #46336e; --cm-fb-scenery: url("../../images/feedback/halloween-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/halloween-pattern.svg"); }
+[data-feedback-theme="noel"] { --cm-fb-back: #a51e2b; --cm-fb-fill: #0f4a35; --cm-fb-ink: #ffffff; --cm-fb-accent: #f6d27c; --cm-fb-on-accent: #3d1512; --cm-fb-card: #ffffff1c; --cm-fb-motif: #b93a45; --cm-fb-scenery: url("../../images/feedback/noel-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/noel-pattern.svg"); }
+[data-feedback-theme="neige"] { --cm-fb-back: #dde6f6; --cm-fb-fill: #a6bbe2; --cm-fb-ink: #18264a; --cm-fb-accent: #2c4594; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; --cm-fb-motif: #ffffff; --cm-fb-scenery: url("../../images/feedback/neige-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/neige-pattern.svg"); }
+[data-feedback-theme="cerisier"] { --cm-fb-back: #fde3ec; --cm-fb-fill: #f3a5c1; --cm-fb-ink: #43122a; --cm-fb-accent: #95204f; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; --cm-fb-motif: #f7bdd1; --cm-fb-scenery: url("../../images/feedback/cerisier-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/cerisier-pattern.svg"); }
+[data-feedback-theme="ete"] { --cm-fb-back: #ffe59a; --cm-fb-fill: #56c5d6; --cm-fb-ink: #0b3340; --cm-fb-accent: #9c2a18; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; --cm-fb-motif: #ffcf4d; --cm-fb-scenery: url("../../images/feedback/ete-scenery.svg"); --cm-fb-pattern: url("../../images/feedback/ete-pattern.svg"); --cm-fb-pattern-at: calc(100% + 4em) 5em / 15em 15em no-repeat; }
 
 .cm-fb, .cm-fb *, .cm-fb *::before, .cm-fb *::after { box-sizing: border-box; min-width: 0; }
 .cm-fb {
@@ -21,6 +31,11 @@
     background: var(--cm-fb-back); color: var(--cm-fb-ink); transition: background .4s;
     font: 400 1em/1.4 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; text-align: left;
     -webkit-tap-highlight-color: transparent;
+}
+.cm-fb::before, .cm-fb-wall::before, .cm-fb-mini::before {
+    content: ""; position: absolute; inset: 0; background: var(--cm-fb-motif, transparent); pointer-events: none;
+    -webkit-mask: var(--cm-fb-pattern, linear-gradient(#0000 0 0)) var(--cm-fb-pattern-at, 0 0 / 12em 12em);
+    mask: var(--cm-fb-pattern, linear-gradient(#0000 0 0)) var(--cm-fb-pattern-at, 0 0 / 12em 12em);
 }
 .cm-fb:focus { outline: none; }
 .cm-fb :focus-visible, .cm-fb input:focus-visible + span { outline: .2em solid var(--cm-fb-ink); outline-offset: .15em; }
@@ -33,6 +48,12 @@
 .cm-fb__level { position: absolute; inset: 0; transform: translateY(calc(100% - var(--cm-fb-level, 8) * 1%)); transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); color: var(--cm-fb-fill); }
 .cm-fb__level svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 1.6em; display: block; }
 .cm-fb__level::after { content: ""; position: absolute; inset: 0 0 -60% 0; background: currentColor; }
+/* Its ground follows the wave (assets/images/feedback/*-scenery.svg, 210 x 60): it sinks into it a little. */
+.cm-fb__level::before, .cm-fb-mini::after {
+    content: ""; position: absolute; inset: auto 0 calc(100% - .3em); height: 6em; background: var(--cm-fb-fill); pointer-events: none;
+    -webkit-mask: var(--cm-fb-scenery, linear-gradient(#0000 0 0)) 0 100% / auto 100% repeat-x;
+    mask: var(--cm-fb-scenery, linear-gradient(#0000 0 0)) 0 100% / auto 100% repeat-x;
+}
 .cm-fb__screen { position: relative; height: 100%; display: flex; flex-direction: column; }
 
 .cm-fb__head { display: flex; align-items: center; gap: .8em; width: 100%; padding: calc(1.2em + env(safe-area-inset-top)) 1.3em .4em; min-height: 4.2em; }
@@ -55,7 +76,6 @@
 .cm-fb__go { width: 100%; min-height: 3.2em; padding: .4em 1.4em; border: 0; border-radius: 1em; background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); font-weight: 700; font-size: 1.05em; }
 .cm-fb button.cm-fb__go { color: var(--cm-fb-on-accent); font-weight: 700; font-size: 1.05em; }
 .cm-fb button.cm-fb__go:disabled { background: var(--cm-fb-card); color: inherit; cursor: default; }
-.cm-fb__anonymous { display: block; text-align: center; font-size: .88em; padding-bottom: .6em; }
 .cm-fb__key { display: none; font-size: .93em; }
 
 /* The choice itself is under its drawing, for the keyboard and the screen reader. */
@@ -96,7 +116,6 @@
 .cm-fb__mid { margin-block: auto; padding-block: 1.6em .6em; display: grid; gap: 1em; animation: cm-fb-in .28s ease-out; }
 .cm-fb__mid .cm-fb__title { font-size: 2em; line-height: 1.08; }
 .cm-fb__text { white-space: pre-line; overflow-wrap: anywhere; }
-.cm-fb__facts { font-weight: 600; font-size: .95em; }
 .cm-fb__medal { width: 4.2em; height: 4.2em; border-radius: 50%; background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); display: grid; place-items: center; }
 .cm-fb__medal svg { width: 2.6em; }
 
@@ -109,7 +128,6 @@
     .cm-fb__mid .cm-fb__title { font-size: 2.7em; }
     .cm-fb__foot { display: flex; align-items: center; justify-content: flex-end; gap: 1.2em; padding-bottom: 2.6em; }
     .cm-fb button.cm-fb__go { width: auto; min-width: 12em; }
-    .cm-fb__anonymous { margin-right: auto; padding: 0; text-align: left; }
     .cm-fb__number { margin: 0 auto; font-size: 11em; }
     .cm-fb__ten { grid-template-columns: repeat(10, 1fr); gap: .55em; }
     .cm-fb__ten span { height: 3.5em; }
@@ -120,6 +138,7 @@
     .cm-fb__options--two { grid-template-columns: 1fr 1fr; gap: .7em; }
     .cm-fb__option { min-height: 3.4em; height: 100%; }
     .cm-fb__level svg { height: 2.8em; }
+    .cm-fb__level::before { height: 7.5em; }
     .cm-fb__plate { padding: 1.6em 1em .2em; }
     .cm-fb__plate img { width: 15em; }
     .cm-fb__plate svg { height: 2.4em; }
@@ -152,11 +171,19 @@
     padding: 5vh 6vw; overflow: hidden; background: var(--cm-fb-back); color: var(--cm-fb-ink);
     font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; font-size: clamp(1rem, 2vw, 2.2rem);
 }
-.cm-fb-wall::after { content: ""; position: absolute; inset: 80% 0 0; background: var(--cm-fb-fill); }
+/* The level and, over it, the scenery: one box, the first mask for the drawing, the second for the rest. */
+.cm-fb-wall::after {
+    content: ""; position: absolute; inset: calc(80% - 5.9em) 0 0; background: var(--cm-fb-fill); font-size: .85em;
+    -webkit-mask: var(--cm-fb-scenery, linear-gradient(#0000 0 0)) 0 0 / auto 6em repeat-x, linear-gradient(#000 0 0) 0 5.9em no-repeat;
+    mask: var(--cm-fb-scenery, linear-gradient(#0000 0 0)) 0 0 / auto 6em repeat-x, linear-gradient(#000 0 0) 0 5.9em no-repeat;
+}
 .cm-fb-wall > * { position: relative; z-index: 1; }
 .cm-fb-wall__words { display: grid; gap: .9em; }
 .cm-fb-wall h1 { margin: 0; color: inherit; font: 600 clamp(1.8rem, 4.6vw, 5.4rem)/1.08 'Spectral', Georgia, serif; text-wrap: balance; overflow-wrap: anywhere; }
 .cm-fb-wall p { margin: 0; }
+.cm-fb-wall__text { max-height: 9.1em; overflow: hidden; line-height: 1.3; white-space: pre-line; overflow-wrap: anywhere; }
+.cm-fb-wall h1.is-long { font-size: clamp(1.5rem, 3vw, 3.6rem); }
+.cm-fb-wall__text.is-long { max-height: 13em; font-size: .64em; }
 .cm-fb-wall__code { font-weight: 700; font-size: clamp(2rem, 5.4vw, 6.4rem); letter-spacing: .14em; line-height: 1.1; color: var(--cm-fb-accent); }
 .cm-fb-wall__count strong { font-size: 1.4em; font-variant-numeric: tabular-nums; }
 .cm-fb-wall__qr { padding: 5%; border-radius: 1.2vw; background: #fff; }
@@ -171,7 +198,9 @@
 .cm-fb-phone { width: 21em; height: 42em; font-size: 13.4px; border: .55em solid #0c151c; border-radius: 2.6em; overflow: hidden; box-shadow: 0 .6em 1.6em #12344d40; }
 /* Redrawn at every keystroke: what comes in once for a respondent would flicker here. */
 .cm-fb-phone .cm-fb__question, .cm-fb-phone .cm-fb__mid { animation: none; }
-.cm-fb-mini { position: relative; display: grid; place-items: center; height: 92px; border-radius: 6px; overflow: hidden; background: var(--cm-fb-back); }
-.cm-fb-mini svg { position: absolute; inset: 38% 0 0; width: 100%; height: 62%; color: var(--cm-fb-fill); }
-.cm-fb-mini em { position: relative; font: 600 40px/1 'Spectral', Georgia, serif; color: var(--cm-fb-ink); font-variant-numeric: lining-nums; }
-.cm-fb-mini u { position: absolute; left: 14%; right: 14%; bottom: 9px; height: 11px; border-radius: 4px; background: var(--cm-fb-accent); }
+.cm-fb-mini { position: relative; isolation: isolate; display: grid; place-items: center; height: 92px; border-radius: 6px; overflow: hidden; background: var(--cm-fb-back); }
+.cm-fb-mini::before { font-size: 6px; }
+.cm-fb-mini::after { bottom: 48%; font-size: 6.5px; }
+.cm-fb-mini svg { position: absolute; inset: 38% 0 0; width: 101%; height: 64%; color: var(--cm-fb-fill); }
+.cm-fb-mini em { position: relative; z-index: 1; font: 600 40px/1 'Spectral', Georgia, serif; color: var(--cm-fb-ink); font-variant-numeric: lining-nums; }
+.cm-fb-mini u { position: absolute; z-index: 1; left: 14%; right: 14%; bottom: 9px; height: 11px; border-radius: 4px; background: var(--cm-fb-accent); }

@@ -36,12 +36,6 @@
         types: types,
         defaults: {low: 'feedbackDefaultLow'|trans, high: 'feedbackDefaultHigh'|trans, words: 'feedbackDefaultStarWords'|trans|split('|'), options: 'feedbackDefaultOption'|trans},
         untitled: 'feedbackUntitled'|trans,
-        noWelcome: 'feedbackNoWelcomeLabel'|trans,
-        welcomeHint: 'feedbackWelcomeRowHint'|trans,
-        welcomeEnabled: 'feedbackWelcomeEnabledField'|trans,
-        publicTitle: 'feedbackPublicTitleField'|trans,
-        publicTitleHint: 'feedbackPublicTitleHint'|trans,
-        welcomeText: 'feedbackWelcomeTextField'|trans,
         question: 'feedbackQuestionField'|trans,
         low: 'feedbackLowField'|trans,
         high: 'feedbackHighField'|trans,
@@ -140,20 +134,44 @@
                 <p class="cm-fbk-hint" data-feedback-editor-target="audienceNote" role="status"></p>
             </section>
 
+            <section class="cm-fbk-card" aria-labelledby="fbk-welcome-title" data-action="focusin->feedback-editor#showWelcome">
+                <div>
+                    <h2 class="cm-fbk-title" id="fbk-welcome-title">{{ 'feedbackWelcomeHeading'|trans }}</h2>
+                    <p class="cm-fbk-hint">{{ 'feedbackWelcomeHint'|trans }}</p>
+                </div>
+                <div>
+                    <label class="cm-fbk-field"><span>{{ 'feedbackPublicTitleField'|trans }}</span>
+                        <input class="cm-input" name="publicTitle" value="{{ document.publicTitle }}" maxlength="180" placeholder="{{ document.name }}" aria-describedby="fbk-public-title-hint" data-action="input->feedback-editor#field"></label>
+                    <p class="cm-fbk-problem" data-feedback-editor-target="problem" data-field="publicTitle" hidden></p>
+                    <p class="cm-fbk-hint" id="fbk-public-title-hint">{{ 'feedbackPublicTitleHint'|trans }}</p>
+                </div>
+                <div>
+                    <label class="cm-fbk-field"><span>{{ 'feedbackWelcomeTextField'|trans }}</span>
+                        <textarea class="cm-input" name="welcomeText" rows="3" maxlength="500" data-action="input->feedback-editor#field">{{ document.welcomeText }}</textarea></label>
+                    <p class="cm-fbk-problem" data-feedback-editor-target="problem" data-field="welcomeText" hidden></p>
+                </div>
+                <label class="cm-fbk-check"><input type="checkbox" name="welcomeEnabled" {{ document.welcomeEnabled ? 'checked' }} data-action="input->feedback-editor#field">{{ 'feedbackWelcomeEnabledField'|trans }}</label>
+            </section>
+
             <section class="cm-fbk-card" aria-labelledby="fbk-theme-title">
                 <div>
                     <h2 class="cm-fbk-title" id="fbk-theme-title">{{ 'feedbackThemeHeading'|trans }}</h2>
                     <p class="cm-fbk-hint">{{ 'feedbackThemeHint'|trans }}</p>
                 </div>
-                <div class="cm-fbk-themes" role="group" aria-labelledby="fbk-theme-title">
-                    {% for theme in themes %}
-                        <button type="button" class="cm-fbk-theme" aria-pressed="{{ theme.value == document.theme ? 'true' : 'false' }}"
-                                data-feedback-editor-target="theme" data-action="feedback-editor#theme" data-feedback-editor-theme-param="{{ theme.value }}">
-                            <span class="cm-fb-mini" data-feedback-theme="{{ theme.value }}" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path fill="currentColor" d="M0 60V8C17-2 33-2 50 5S83 12 100 3V60z"/></svg><em>8</em><u></u></span>
-                            {{ theme.labelKey|trans }}
-                        </button>
-                    {% endfor %}
-                </div>
+                {% for label, group in themeGroups %}
+                    <div class="cm-fbk-field" role="group" aria-labelledby="fbk-theme-title fbk-themes-{{ loop.index }}">
+                        <span id="fbk-themes-{{ loop.index }}">{{ label|trans }}</span>
+                        <div class="cm-fbk-themes">
+                            {% for theme in group %}
+                                <button type="button" class="cm-fbk-theme" aria-pressed="{{ theme.value == document.theme ? 'true' : 'false' }}"
+                                        data-feedback-editor-target="theme" data-action="feedback-editor#theme" data-feedback-editor-theme-param="{{ theme.value }}">
+                                    <span class="cm-fb-mini" data-feedback-theme="{{ theme.value }}" aria-hidden="true"><svg viewBox="0 0 100 60" preserveAspectRatio="none"><path fill="currentColor" d="M0 60V8C17-2 33-2 50 5S83 12 100 3V60z"/></svg><em>8</em><u></u></span>
+                                    {{ theme.labelKey|trans }}
+                                </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                {% endfor %}
             </section>
 
             <section class="cm-fbk-card" aria-labelledby="fbk-elements-title">
@@ -167,7 +185,8 @@
 
             <section class="cm-fbk-card">
                 <label class="cm-fbk-field"><span>{{ 'feedbackThanksField'|trans }}</span>
-                    <textarea class="cm-input" name="thanks" rows="2" maxlength="500" placeholder="{{ 'feedbackScreenThanksText'|trans }}" data-action="input->feedback-editor#field">{{ document.thanks }}</textarea></label>
+                    <textarea class="cm-input" name="thanks" rows="3" maxlength="500" data-action="input->feedback-editor#field">{{ document.thanks }}</textarea></label>
+                <p class="cm-fbk-hint">{{ 'feedbackThanksHint'|trans }}</p>
                 <p class="cm-fbk-problem" data-feedback-editor-target="problem" data-field="thanks" hidden></p>
             </section>
 

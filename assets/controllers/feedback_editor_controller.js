@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import Questionnaire, { escapeHtml, fill } from '../feedback/questionnaire.js';
+import Questionnaire, { closingMessage, escapeHtml, fill } from '../feedback/questionnaire.js';
 
 const svg = (paths) => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
 const ICONS = {
@@ -9,12 +9,13 @@ const ICONS = {
     multi: svg('<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12.5l3 3 5.5-6.5"/>'),
     top: svg('<path d="M4 20v-6h5v6M9 20V6h6v14M15 20v-9h5v9M3 20h18"/>'),
     text: svg('<path d="M4 6h16M4 12h16M4 18h9"/>'),
-    welcome: svg('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9.5 8h5M9.5 12h5"/>'),
     up: svg('<path d="M6 15l6-6 6 6"/>'),
     down: svg('<path d="M6 9l6 6 6-6"/>'),
     remove: svg('<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>'),
 };
+/** The title and its text have their own block above the list: no row is open while they are edited. */
 const WELCOME = -1;
+const WELCOME_FIELDS = ['publicTitle', 'welcomeText', 'welcomeEnabled'];
 
 /**
  * The editor of a feedback (design/validated/feedback.md §7): one page, the respondent's own screens
@@ -46,7 +47,7 @@ export default class extends Controller {
         this.problems = {};
         this.nextKey = 1;
         this.doc.elements.forEach((element) => this.#prepare(element));
-        this.selected = this.frozenValue && this.doc.elements.length ? 0 : WELCOME;
+        this.selected = WELCOME;
 
         this.preview = new Questionnaire(this.previewTarget, {
             texts: this.textsValue,
@@ -88,14 +89,15 @@ export default class extends Controller {
         this.doc[name] = type === 'checkbox' ? checked : value;
         this.#touched(name);
 
-        if (name === 'welcomeEnabled') {
-            this.#drawList();
-            this.listTarget.querySelector('[name="welcomeEnabled"]')?.focus();
-        } else if (name === 'name' || name === 'publicTitle') {
-            this.#drawWelcomeHead();
-        }
+        if (name === 'name') this.element.querySelector('[name="publicTitle"]').placeholder = value;
+        if (WELCOME_FIELDS.includes(name)) this.showWelcome();
         if (name === 'program' || name === 'audience') this.#drawAudience();
         this.#drawPreview();
+    }
+
+    /** The preview follows the block being written. */
+    showWelcome() {
+        if (this.selected !== WELCOME) this.#select(WELCOME);
     }
 
     theme({ params: { theme } }) {
@@ -287,30 +289,13 @@ export default class extends Controller {
     }
 
     #drawList() {
-        this.listTarget.innerHTML = this.#welcomeRow() + this.doc.elements.map((element, index) => this.#elementRow(element, index)).join('');
+        this.listTarget.innerHTML = this.doc.elements.map((element, index) => this.#elementRow(element, index)).join('');
     }
 
     #problem(field) {
         const message = this.problems[field];
 
         return message ? `<p class="cm-fbk-problem" data-own-problem>${escapeHtml(message)}</p>` : '';
-    }
-
-    #welcomeRow() {
-        const isOpen = this.selected === WELCOME;
-        const { welcomeEnabled, publicTitle, welcomeText, name } = this.doc;
-        const l = this.labels;
-
-        return `<div class="cm-fbk-el${isOpen ? ' is-open' : ''}" data-index="${WELCOME}">
-            <div class="cm-fbk-el__head"><button type="button" class="cm-fbk-el__pick" aria-expanded="${isOpen}" data-action="feedback-editor#select" data-feedback-editor-index-param="${WELCOME}">
-                ${ICONS.welcome}<span><span data-title>${escapeHtml(welcomeEnabled ? this.#title() : l.noWelcome)}</span><small>${escapeHtml(l.welcomeHint)}</small></span></button></div>
-            ${isOpen ? `<div class="cm-fbk-el__form" data-action="input->feedback-editor#field">
-                <label class="cm-fbk-check"><input type="checkbox" name="welcomeEnabled"${welcomeEnabled ? ' checked' : ''}>${escapeHtml(l.welcomeEnabled)}</label>
-                <label class="cm-fbk-field"><span>${escapeHtml(l.publicTitle)}</span><input class="cm-input" name="publicTitle" maxlength="180" value="${escapeHtml(publicTitle)}" placeholder="${escapeHtml(name)}"></label>
-                ${this.#problem('publicTitle')}<p class="cm-fbk-hint">${escapeHtml(l.publicTitleHint)}</p>
-                ${welcomeEnabled ? `<label class="cm-fbk-field"><span>${escapeHtml(l.welcomeText)}</span><textarea class="cm-input" name="welcomeText" rows="3" maxlength="500">${escapeHtml(welcomeText)}</textarea></label>${this.#problem('welcomeText')}` : ''}
-            </div>` : ''}
-        </div>`;
     }
 
     #elementRow(element, index) {
@@ -368,12 +353,6 @@ export default class extends Controller {
         row.querySelector('[data-kind]').textContent = this.#kindOf(this.doc.elements[index]);
     }
 
-    #drawWelcomeHead() {
-        const row = this.listTarget.querySelector(`[data-index="${WELCOME}"]`);
-        if (this.doc.welcomeEnabled) row.querySelector('[data-title]').textContent = this.#title();
-        row.querySelector('[name="publicTitle"]')?.setAttribute('placeholder', this.doc.name);
-    }
-
     #drawAudience() {
         const select = this.element.querySelector('[name="program"]');
         const name = select.value ? select.selectedOptions[0].textContent.trim() : '';
@@ -390,7 +369,6 @@ export default class extends Controller {
             title: this.#title(),
             welcomeEnabled: doc.welcomeEnabled,
             welcomeText: doc.welcomeText,
-            reserved: doc.audience === 'program',
             elements: doc.elements.map((element) => ({
                 ...element,
                 id: element.key,
@@ -417,8 +395,7 @@ export default class extends Controller {
 
     #previewThanks() {
         this.preview.message({
-            level: 88, icon: 'check', title: this.textsValue.thanksTitle,
-            html: escapeHtml(this.doc.thanks.trim() || this.textsValue.thanksText),
+            level: 88, icon: 'check', ...closingMessage(this.doc.thanks),
             button: this.labels.previewAgain,
             action: () => {
                 this.preview.answers = {};

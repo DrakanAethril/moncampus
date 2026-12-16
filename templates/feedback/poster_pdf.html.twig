@@ -15,10 +15,13 @@
         html, body { margin: 0; }
         /* On a box of its own: the body's overflow is the page's, and Chromium shrinks a page that overflows. */
         .sheet { position: relative; height: 296.9mm; overflow: hidden; background: #fff; color: #1c2b36; font-family: 'Source Sans 3', sans-serif; text-align: center; }
-        .words { display: flex; flex-direction: column; align-items: center; gap: 8mm; padding: 22mm 20mm 0; }
+        .words { display: flex; flex-direction: column; align-items: center; gap: 8mm; height: 219mm; padding: 22mm 20mm 0; }
+        .words > * { flex: none; }
         h1 { margin: 0; max-height: 62mm; overflow: hidden; font: 600 {{ feedback.displayTitle|length > 60 ? '30pt' : '42pt' }}/1.1 'Spectral', serif; text-wrap: balance; overflow-wrap: anywhere; }
         p { margin: 0; font-size: 17pt; }
-        .qr { width: 108mm; height: 108mm; }
+        /* The author's own words, up to 500 characters: the QR code gives way, the page never overflows. */
+        .text { max-height: 44mm; overflow: hidden; font-size: {{ feedback.welcomeText|default('')|length > 320 ? '12pt' : (feedback.welcomeText|default('')|length > 160 ? '14pt' : '17pt') }}; line-height: 1.35; white-space: pre-line; overflow-wrap: anywhere; }
+        .words > .qr { flex: 0 1 108mm; min-height: 68mm; aspect-ratio: 1; }
         .qr svg { display: block; width: 100%; height: 100%; }
         .foot { position: absolute; inset: auto 0 0; height: 66mm; padding-top: 15mm; background: var(--cm-fb-back); color: var(--cm-fb-ink); }
         .foot svg { position: absolute; left: -3mm; bottom: calc(100% - .5mm); width: calc(100% + 6mm); height: 11mm; color: var(--cm-fb-back); }
@@ -29,7 +32,7 @@
 <div class="sheet">
     <div class="words">
         <h1>{{ feedback.displayTitle }}</h1>
-        <p>{{ (feedback.reservedToProgram ? 'feedbackWallReservedText' : 'feedbackWallText')|trans }}</p>
+        {% if feedback.welcomeText %}<p class="text">{{ feedback.welcomeText }}</p>{% endif %}
         <div class="qr">{{ qrSvg|raw }}</div>
     </div>
     <div class="foot" data-feedback-theme="{{ feedback.theme.value }}">

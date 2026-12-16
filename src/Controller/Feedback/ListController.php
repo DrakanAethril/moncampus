@@ -184,7 +184,7 @@ class ListController extends AbstractController
             'document' => $document,
             'frozen' => null !== $feedback && $this->writer->isFrozen($feedback),
             'programs' => $programs,
-            'themes' => FeedbackTheme::cases(),
+            'themeGroups' => FeedbackTheme::groupsOn(new \DateTimeImmutable()),
             'types' => FeedbackElementType::cases(),
             'starters' => null === $feedback ? $this->starters->choices() : [],
             'starter' => $starter,

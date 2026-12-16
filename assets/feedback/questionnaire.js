@@ -31,9 +31,12 @@ export const MESSAGE_ICONS = {
 export const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 export const fill = (text, parameters) => Object.entries(parameters).reduce((result, [key, value]) => result.replaceAll(`%${key}%`, value), text);
 
-/** How long each kind takes to answer, in seconds - « environ une minute » is computed, never typed. */
-const SECONDS = { rating: 8, stars: 6, choice: 8, multi: 12, top: 18, text: 30 };
-export const minutesOf = (elements) => Math.max(1, Math.round(elements.reduce((sum, element) => sum + SECONDS[element.type], 0) / 60));
+/** The author's closing message as a screen: its first line is the title, whatever follows the text. */
+export const closingMessage = (text) => {
+    const [title, ...rest] = text.trim().split('\n');
+
+    return { title, html: escapeHtml(rest.join('\n').trim()) };
+};
 
 const shuffled = (list) => {
     const copy = [...list];
@@ -127,10 +130,10 @@ export default class Questionnaire {
         this.messageAction = action;
         this.#setLevel(level);
         this.screen.innerHTML = `${this.#logo()}
-            <div class="cm-fb__body"><div class="cm-fb__mid">
+            <div class="cm-fb__body"><div class="cm-fb__mid" role="status">
                 <span class="cm-fb__medal">${MESSAGE_ICONS[icon]}</span>
                 <h1 class="cm-fb__title">${escapeHtml(title)}</h1>
-                <div class="cm-fb__text" role="status">${html}</div>
+                ${html ? `<div class="cm-fb__text">${html}</div>` : ''}
             </div></div>
             ${button ? `<div class="cm-fb__foot"><button type="button" class="cm-fb__go" data-go="message">${escapeHtml(button)}</button></div>` : ''}`;
         if (focus) this.root.focus({ preventScroll: true });
@@ -149,22 +152,18 @@ export default class Questionnaire {
     }
 
     #drawWelcome() {
-        const { title, welcomeText, elements, reserved } = this.doc;
-        const minutes = minutesOf(elements);
-        const size = fill(elements.length > 1 ? this.texts.questions : this.texts.oneQuestion, { count: elements.length });
-        const time = minutes > 1 ? fill(this.texts.minutes, { count: minutes }) : this.texts.oneMinute;
+        const { title, welcomeText } = this.doc;
         this.#setLevel(22);
         this.screen.innerHTML = `${this.#logo()}
             <div class="cm-fb__body"><div class="cm-fb__mid">
                 <h1 class="cm-fb__title">${escapeHtml(title)}</h1>
                 ${welcomeText ? `<div class="cm-fb__text">${escapeHtml(welcomeText)}</div>` : ''}
-                <div class="cm-fb__facts">${escapeHtml(size)}, ${escapeHtml(time)}<br>${escapeHtml(reserved ? this.texts.anonymousReserved : this.texts.anonymous)}</div>
             </div></div>
             <div class="cm-fb__foot"><span class="cm-fb__key">${escapeHtml(this.texts.keyHint)}</span><button type="button" class="cm-fb__go" data-go="next">${escapeHtml(this.texts.start)}</button></div>`;
     }
 
     #drawQuestion(element) {
-        const { elements, reserved } = this.doc;
+        const { elements } = this.doc;
         const index = this.step;
         const isFirst = index === this.firstStep();
         const position = fill(this.texts.questionOf, { index: index + 1, count: elements.length });
@@ -179,7 +178,6 @@ export default class Questionnaire {
                 ${this.#control(element, value)}
             </fieldset></div>
             <div class="cm-fb__foot">
-                ${isFirst ? `<span class="cm-fb__anonymous">${escapeHtml(reserved ? this.texts.anonymousReserved : this.texts.anonymous)}</span>` : ''}
                 ${element.type === 'text' ? '' : `<span class="cm-fb__key">${escapeHtml(this.texts.keyHint)}</span>`}
                 <button type="button" class="cm-fb__go" data-go="next"></button>
             </div>`;

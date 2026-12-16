@@ -27,8 +27,9 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
  * « Murs collaboratifs », the list (design/design_handoff_murs_collaboratifs, screens 1 and 2):
- * « Mes murs », « Partagés avec moi », and the « Nouveau mur » dialog. There are no template walls -
- * the handoff's third tab was dropped at the establishment's request.
+ * « Mes murs », « Partagés avec moi », and the « Nouveau mur » page. There are no template walls -
+ * the handoff's third tab was dropped at the establishment's request - and no creation dialog: with a
+ * few classes to choose from, its buttons left the window.
  *
  * Whoever is neither personnel nor a student is answered 404 even where the feature has been lit
  * for them: a tutor has no walls, the screen does not exist for them.
@@ -40,7 +41,7 @@ class ListController extends AbstractController
     use WallControllerTrait;
 
     #[Route(path: '/walls', name: 'app_walls', methods: ['GET'])]
-    public function index(Request $request, WallRepository $walls, WallAudience $audience, WallTimeLabel $timeLabel, WallWindow $window): Response
+    public function index(Request $request, WallRepository $walls, WallTimeLabel $timeLabel, WallWindow $window): Response
     {
         $user = $this->currentUser();
         $shared = 'shared' === QueryValue::string($request, 'tab');
@@ -53,8 +54,15 @@ class ListController extends AbstractController
                 'window' => $window->stateAt($wall, $now),
                 'meta' => $shared ? ($wall->getOwner()->getDisplayName() ?? $wall->getOwner()->getUsername()) : $timeLabel->ago($wall->getUpdatedAt(), $now),
             ], $shared ? $walls->findSharedWith($user) : $walls->findOwnedBy($user)),
+        ]);
+    }
+
+    #[Route(path: '/walls/new', name: 'app_wall_new', methods: ['GET'])]
+    public function new(WallAudience $audience): Response
+    {
+        return $this->render('wall/new.html.twig', [
             'formats' => WallFormat::cases(),
-            'classes' => $audience->sharingFor($user),
+            'classes' => $audience->sharingFor($this->currentUser()),
         ]);
     }
 

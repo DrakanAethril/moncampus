@@ -53,9 +53,9 @@ class Feedback
     #[ORM\Column(name: 'welcome_text', length: 500, nullable: true)]
     private ?string $welcomeText = null;
 
-    // null: the delivered sentence.
-    #[ORM\Column(length: 500, nullable: true)]
-    private ?string $thanks = null;
+    // The whole last screen, the author's own words: nothing is added to them.
+    #[ORM\Column(length: 500)]
+    private string $thanks = '';
 
     #[ORM\ManyToOne(targetEntity: Program::class)]
     #[ORM\JoinColumn(name: 'program_id', nullable: true)]
@@ -180,12 +180,12 @@ class Feedback
         return $this;
     }
 
-    public function getThanks(): ?string
+    public function getThanks(): string
     {
         return $this->thanks;
     }
 
-    public function setThanks(?string $thanks): static
+    public function setThanks(string $thanks): static
     {
         $this->thanks = $thanks;
 

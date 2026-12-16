@@ -10152,15 +10152,17 @@ wallInitialListTodo: "To do"
 wallInitialListDoing: "In progress"
 wallInitialListDone: "Done"
 wallInitialListCards: "Cards"
-wallShareClassesLabel: "Share with"
-wallShareSubsetsLabel: "Options and groups"
+wallShareClassesLabel: "Classes (optional)"
+wallShareSubsetLabel: "%class%: the whole class, or only…"
+wallShareWholeClassLabel: "Whole class"
 wallPersonStaffLabel: "staff"
 wallPersonStudentLabel: "student"
-wallSharePeopleLabel: "People"
+wallSharePeopleLabel: "People (optional)"
 wallSharePeoplePlaceholder: "Search for a person"
 wallShareAction: "Share"
 wallShareHeading: "Share the wall"
 wallPublicBadge: "Public"
+wallPublicHeading: "Public wall"
 wallPublicLabel: "Open to anyone with the link"
 wallPublicHintText: "Anyone with the link or the QR code opens the wall, without an account. What a visitor may do is then set in Settings, under Rights: nothing but reading by default."
 wallCopyLinkAction: "Copy the link"
@@ -11348,6 +11350,12 @@ feedbackThemeCorailLabel: 'Coral'
 feedbackThemePrairieLabel: 'Meadow'
 feedbackThemeLagonLabel: 'Lagoon'
 feedbackThemePruneLabel: 'Plum'
+feedbackThemeAutomneLabel: 'Autumn'
+feedbackThemeHalloweenLabel: 'Halloween'
+feedbackThemeNoelLabel: 'Christmas'
+feedbackThemeNeigeLabel: 'Snow'
+feedbackThemeCerisierLabel: 'Cherry blossom'
+feedbackThemeEteLabel: 'Summer'
 feedbackStatusScheduledLabel: 'Scheduled'
 feedbackStatusOpenLabel: 'Open'
 feedbackStatusClosedLabel: 'Closed'
@@ -11395,9 +11403,14 @@ feedbackAudienceEveryoneNote: 'No account needed. One answer per device: a priva
 feedbackAudienceProgramNote: 'The students of %class% sign in. One answer each, never tied to their name.'
 feedbackThemeHeading: 'Theme'
 feedbackThemeHint: 'It dresses the questionnaire, the projected screen and the poster. Change it at any time.'
-feedbackElementsHeading: 'Welcome and questions'
+feedbackThemesInSeasonLabel: 'In season'
+feedbackThemesAllYearLabel: 'All year round'
+feedbackThemesOtherSeasonsLabel: 'Other seasons'
+feedbackElementsHeading: 'Questions'
 feedbackAddLabel: 'Add:'
-feedbackThanksField: 'Closing message (optional)'
+feedbackThanksField: 'Closing message'
+feedbackThanksHint: 'The first line is shown large, the rest below it. Nothing is added.'
+feedbackThanksDefault: 'Thank you!'
 feedbackCancelAction: 'Cancel'
 feedbackSaveAction: 'Save'
 feedbackSaveAndShareAction: 'Save and share'
@@ -11412,11 +11425,11 @@ feedbackDefaultHigh: 'Completely'
 feedbackDefaultStarWords: 'Poor|Fair|Good|Very good|Excellent'
 feedbackDefaultOption: 'Option %letter%'
 feedbackUntitled: 'Feedback title'
-feedbackNoWelcomeLabel: 'No welcome screen'
-feedbackWelcomeRowHint: 'Welcome, before the questions. Optional'
+feedbackWelcomeHeading: 'Title and text'
+feedbackWelcomeHint: 'On the feedback’s welcome, the projected screen and the poster.'
 feedbackWelcomeEnabledField: 'Show a welcome before the first question'
 feedbackPublicTitleField: 'Title the public sees'
-feedbackPublicTitleHint: 'It may differ from the name in Formatool, which is used when this is empty. The projected screen and the poster show it too.'
+feedbackPublicTitleHint: 'Left empty, the name in Formatool is used.'
 feedbackWelcomeTextField: 'Text under the title (optional)'
 feedbackQuestionField: 'Question'
 feedbackLowField: 'Label of 1'
@@ -11437,6 +11450,7 @@ feedbackRemoveAction: 'Remove'
 feedbackProblemsLabel: '%count% things to correct.'
 feedbackSaveFailedError: 'Saving did not go through. What you typed is still here: try again.'
 feedbackNameRequiredError: 'Give this feedback a name.'
+feedbackThanksRequiredError: 'Write the closing message.'
 feedbackTooLongError: 'At most %limit% characters.'
 feedbackProgramRequiredError: 'Choose a class to keep this feedback for its students.'
 feedbackOpensAtRequiredError: 'Say when this feedback opens.'
@@ -11506,8 +11520,6 @@ feedbackHideAction: 'Hide'
 feedbackUnhideAction: 'Show again'
 feedbackPdfNote: 'Anonymous answers. Summary of %date%.'
 feedbackLeaveAction: 'Leave'
-feedbackWallText: 'One minute, no account, no name.'
-feedbackWallReservedText: 'One minute, with your account. Your name is never tied to your answers.'
 feedbackWallAddress: 'Scan, or type %address% then this code'
 feedbackWallCountOne: '%count% answer'
 feedbackWallCountMany: '%count% answers'
@@ -11525,12 +11537,6 @@ feedbackScreenBackAction: 'Back'
 feedbackScreenQuestionOfLabel: 'Question %index% of %count%'
 feedbackScreenEmptyQuestion: 'Your question'
 feedbackScreenOptionalHint: 'Optional.'
-feedbackScreenQuestionsFact: '%count% questions'
-feedbackScreenOneQuestionFact: '1 question'
-feedbackScreenMinutesFact: 'about %count% minutes'
-feedbackScreenOneMinuteFact: 'about a minute'
-feedbackScreenAnonymousFact: 'No account, no name'
-feedbackScreenAnonymousReservedFact: 'Your name is never tied to your answers'
 feedbackScreenKeyHint: 'or press Enter'
 feedbackScreenStarOfLabel: '%count% out of 5, %word%'
 feedbackScreenRankLabel: 'Pick %rank%: %label%'
@@ -11539,8 +11545,6 @@ feedbackScreenTextPlaceholder: 'Your answer'
 feedbackScreenMultiHint: 'Several answers possible.'
 feedbackScreenMultiMaxHint: 'At most %count% answers.'
 feedbackScreenTopHint: 'Tap your %count% favourites, from first to last.'
-feedbackScreenThanksTitle: 'Thank you!'
-feedbackScreenThanksText: 'Your answer is recorded. You may close this page.'
 feedbackScreenOfflineTitle: 'Not sent yet'
 feedbackScreenOfflineText: 'The network is not answering. Your answers are kept on this device.'
 feedbackScreenTooManyText: 'Many answers are coming in at once. Yours are kept: try again in a few minutes.'

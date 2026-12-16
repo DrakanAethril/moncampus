@@ -50,10 +50,14 @@ class FeedbackTest extends FunctionalTestCase
     {
         $this->assertScreens($this->teacher, ['/feedbacks' => 200, '/feedbacks/new' => 200, '/feedbacks/new?starter=formation' => 200, '/feedbacks?class=nonsense' => 200]);
         $document = [
-            'name' => 'Formation Git, équipe pédagogique', 'publicTitle' => 'Votre avis', 'welcomeEnabled' => true, 'welcomeText' => 'Merci.', 'thanks' => '',
+            'name' => 'Formation Git, équipe pédagogique', 'publicTitle' => 'Votre avis', 'welcomeEnabled' => true, 'welcomeText' => "Merci.\nC’est utile.", 'thanks' => "À bientôt\nBonne route.",
             'theme' => 'prairie', 'program' => null, 'audience' => 'everyone', 'opensAt' => '2026-12-16T16:30', 'closesAt' => '2026-12-18T20:00',
             'elements' => [['id' => null, 'type' => 'choice', 'question' => 'Le rythme ?', 'required' => true, 'options' => [['id' => '', 'label' => 'Lent'], ['id' => '', 'label' => 'Adapté']]]],
         ];
+
+        // The closing message is the author's alone: offered as « Merci ! », and never left empty.
+        self::assertSame('Merci !', $this->client->request('GET', '/feedbacks/new')->filter('textarea[name="thanks"]')->text());
+        self::assertSame([['field' => 'thanks', 'message' => 'Écrivez le message de fin.']], $this->sendJson('/feedbacks/new', ['thanks' => ''] + $document, $this->csrfToken('feedback'))[1]['problems']);
 
         self::assertSame(403, $this->sendJson('/feedbacks/new', $document, token: 'wrong')[0]);
         [$status, $answer] = $this->sendJson('/feedbacks/new', ['name' => ''] + $document, $this->csrfToken('feedback'));
@@ -75,6 +79,11 @@ class FeedbackTest extends FunctionalTestCase
             "/feedbacks/$id/share" => 200,
         ]);
         self::assertStringContainsString($feedback->getPublicCode(), $this->body());
+
+        // The projected screen says the author's title and text, and no sentence of its own.
+        $words = $this->client->request('GET', "/feedbacks/$id/qr")->filter('.cm-fb-wall__words');
+        self::assertSame(['Votre avis', "Merci.\nC’est utile."], [$words->filter('h1')->text(), $words->filter('.cm-fb-wall__text')->text(normalizeWhitespace: false)]);
+        self::assertCount(3, $words->filter('p'));
 
         $crawler = $this->client->request('GET', '/feedbacks/new?from='.$id);
         /** @var array{name: string, theme: string, opensAt: string, elements: list<array{id: ?int, options: list<array{id: string}>}>}|null $copy */
@@ -204,6 +213,16 @@ class FeedbackTest extends FunctionalTestCase
         self::assertStringContainsString('8,7', $this->body());
         self::assertStringContainsString('Monsieur X est nul.', $this->body());
 
+        // The title and its text are still the author's to change once people have answered.
+        $editor = $this->client->request('GET', "/feedbacks/$id/content");
+        self::assertCount(1, $editor->filter('input[name="publicTitle"]'));
+        self::assertCount(1, $editor->filter('textarea[name="welcomeText"]'));
+        /** @var array<string, mixed> $document */
+        $document = json_decode((string) $editor->filter('.cm-fbk-editor')->attr('data-feedback-editor-document-value'), true);
+        self::assertSame(200, $this->sendJson("/feedbacks/$id/content", ['publicTitle' => 'Nouveau titre', 'welcomeText' => 'Nouveau texte.'] + $document, $this->csrfToken('feedback'))[0]);
+        $words = $this->client->request('GET', "/feedbacks/$id/qr")->filter('.cm-fb-wall__words');
+        self::assertSame(['Nouveau titre', 'Nouveau texte.'], [$words->filter('h1')->text(), $words->filter('.cm-fb-wall__text')->text()]);
+
         $message = $this->entityManager()->getRepository(FeedbackAnswer::class)->findOneBy(['text' => 'Monsieur X est nul.']);
         self::assertNotNull($message);
         $toggle = "/feedbacks/$id/messages/".$message->getId();
@@ -260,7 +279,7 @@ class FeedbackTest extends FunctionalTestCase
 
     private function openFeedback(): Feedback
     {
-        $feedback = (new Feedback($this->teacher, 'ABC234'))->setName('Nom interne')->setPublicTitle('Votre avis');
+        $feedback = (new Feedback($this->teacher, 'ABC234'))->setName('Nom interne')->setPublicTitle('Votre avis')->setThanks('À la prochaine');
         $feedback->setPeriod(new \DateTimeImmutable('-1 hour'), new \DateTimeImmutable('+1 day'));
         $feedback->addElement((new FeedbackElement($feedback, FeedbackElementType::Rating))->setQuestion('Utile ?')->setSettings(FeedbackElementSettings::fromArray(['low' => 'Non', 'high' => 'Oui'])));
         $feedback->addElement((new FeedbackElement($feedback, FeedbackElementType::Text))->setQuestion('À changer ?')->setPosition(1)->setRequired(false));

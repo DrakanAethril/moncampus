@@ -19,8 +19,8 @@
           data-feedback-live-many-value="{{ 'feedbackWallCountMany'|trans }}">
         <a class="cm-fb-wall__leave" href="{{ path('app_feedback_share', {id: feedback.id}) }}">{{ 'feedbackLeaveAction'|trans }}</a>
         <div class="cm-fb-wall__words">
-            <h1>{{ feedback.displayTitle }}</h1>
-            <p>{{ (feedback.reservedToProgram ? 'feedbackWallReservedText' : 'feedbackWallText')|trans }}</p>
+            <h1{% if feedback.displayTitle|length > 60 %} class="is-long"{% endif %}>{{ feedback.displayTitle }}</h1>
+            {% if feedback.welcomeText %}<p class="cm-fb-wall__text{{ feedback.welcomeText|length > 180 ? ' is-long' }}">{{ feedback.welcomeText }}</p>{% endif %}
             <p>{{ 'feedbackWallAddress'|trans({'%address%': joinLabel}) }}</p>
             <span class="cm-fb-wall__code">{{ feedback.publicCode }}</span>
             <p class="cm-fb-wall__count">

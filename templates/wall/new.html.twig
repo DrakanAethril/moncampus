@@ -1,0 +1,46 @@
+{% extends 'layout/app.html.twig' %}
+
+{# « Nouveau mur »: what makes a wall (title, format), then whom it is for - both optional, and said
+   so - then whether it is public, off unless somebody turns it on. A plain form, answered by a
+   redirect onto the wall. #}
+
+{% block title %}{{ 'wallNewHeading'|trans }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'wallNavLabel'|trans, url: path('app_walls')},
+        {label: 'wallNewHeading'|trans, url: path('app_wall_new')},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'wallNewHeading'|trans }}{% endblock %}
+
+{% block main %}
+    <form class="cm-wall-new" method="post" action="{{ path('app_wall_create') }}">
+        <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
+        <div class="cm-wall-field">
+            <label class="cm-wall-label" for="wall-new-name">{{ 'wallTitleLabel'|trans }}</label>
+            <input class="cm-wall-input" id="wall-new-name" type="text" name="title" maxlength="255" required autofocus
+                   placeholder="{{ 'wallTitlePlaceholder'|trans }}">
+        </div>
+        <div class="cm-wall-field">
+            <span class="cm-wall-label">{{ 'wallFormatLabel'|trans }}</span>
+            <div class="cm-wall-formats" role="radiogroup" aria-label="{{ 'wallFormatLabel'|trans }}">
+                {% for format in formats %}
+                    <label class="cm-wall-format">
+                        <input type="radio" name="format" value="{{ format.value }}" {{ loop.first ? 'checked' }}>
+                        <span class="cm-wall-format__sketch cm-wall-format__sketch--{{ format.value }}" aria-hidden="true">
+                            {% for i in 1..(format.value == 'columns' ? 3 : 6) %}<i></i>{% endfor %}
+                        </span>
+                        <span class="cm-wall-format__name">{{ format.labelKey|trans }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+        </div>
+        {{ include('wall/_share_fields.html.twig', {classes: classes, wall: null, id: 'wall-new'}) }}
+        <twig:Cm:ActionBar>
+            <twig:Cm:Button variant="outline" :href="path('app_walls')">{{ 'wallCancelAction'|trans }}</twig:Cm:Button>
+            <twig:Cm:Button variant="primary" type="submit">{{ 'wallCreateAction'|trans }}</twig:Cm:Button>
+        </twig:Cm:ActionBar>
+    </form>
+{% endblock %}

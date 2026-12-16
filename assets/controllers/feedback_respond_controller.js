@@ -1,5 +1,5 @@
 import { Controller } from '@hotwired/stimulus';
-import Questionnaire, { escapeHtml } from '../feedback/questionnaire.js';
+import Questionnaire, { closingMessage, escapeHtml } from '../feedback/questionnaire.js';
 
 /**
  * A feedback's public page (App\Controller\Feedback\PublicController): the questionnaire, kept in this
@@ -15,6 +15,7 @@ export default class extends Controller {
         questionnaire: Object,
         texts: Object,
         // By refusal (App\Service\Feedback\FeedbackRefusal), and `recorded`: {icon, level, title, text, button, url}.
+        // Without a title, the text is the author's closing message.
         messages: Object,
         // The refusal this page opens on, or nothing: the questionnaire then.
         state: String,
@@ -134,7 +135,7 @@ export default class extends Controller {
     #show(name) {
         const { icon, level, title, text, button, url } = this.messagesValue[name];
         this.screens.message({
-            icon, level, title, html: escapeHtml(text), button,
+            icon, level, ...(title ? { title, html: escapeHtml(text) } : closingMessage(text)), button,
             action: () => window.location.assign(url),
         });
     }
