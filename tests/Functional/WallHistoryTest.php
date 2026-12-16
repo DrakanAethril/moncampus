@@ -51,8 +51,7 @@ class WallHistoryTest extends FunctionalTestCase
 
     /**
      * Every gesture of the screens, one after the other, then the kinds of line found: a write
-     * added without its line fails here, whatever the method it was added to. Only opening a wall to the public is
-     * missing.
+     * added without its line fails here, whatever the method it was added to.
      */
     public function testEveryGestureLeavesItsLine(): void
     {
@@ -67,6 +66,7 @@ class WallHistoryTest extends FunctionalTestCase
         $this->post($base.'/settings', ['title' => 'Mur renommé']);
         $this->post($base.'/rights', ['rights' => WallRights::contribution()->toArray()]);
         $this->post($base.'/dates', ['opensAt' => '2026-01-05T08:00', 'closesAt' => '', 'afterClose' => 'closed']);
+        $this->client->request('POST', $base.'/sharing', ['_token' => $this->csrfToken('wall'), 'members' => [$this->colleague->getId()], 'public' => '1']);
         $this->post($base.'/lists', ['title' => 'Idées']);
         $this->post('/walls/lists/'.$todo->getId().'/rename', ['title' => 'À faire vite']);
         $this->post('/walls/lists/'.$todo->getId().'/duplicate');
@@ -103,7 +103,7 @@ class WallHistoryTest extends FunctionalTestCase
             static fn (WallEvent $event): string => $event->getType()->name,
             [...$this->events($wall), ...$this->events($other)],
         ));
-        $expected = array_map(static fn (WallEventType $type): string => $type->name, array_filter(WallEventType::cases(), static fn (WallEventType $type): bool => WallEventType::PublicChanged !== $type));
+        $expected = array_map(static fn (WallEventType $type): string => $type->name, WallEventType::cases());
         sort($written);
         sort($expected);
         self::assertSame($expected, $written);

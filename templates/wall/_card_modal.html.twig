@@ -11,8 +11,14 @@
    no picture and no file, and copies nothing elsewhere - they have one wall.
 
    Parameters: card, wall, editable, deletable, mayDuplicate, moderates, mayComment,
-   deletableComments (ids), guest, supervises. #}
-{% set update_url = path('app_wall_card_update', {id: card.id}) %}
+   deletableComments (ids), supervises.
+
+   The same card is drawn at a public wall's address (wall_public_page(), App\Twig\WallExtension):
+   the gestures go to their twins there, names are « Prénom N. ». #}
+{% set guest = wall_public_page() %}
+{% set moderates = moderates and not guest %}
+{% set author_name = wall_author_name(card) %}
+{% set update_url = wall_path('app_wall_card_update', {id: card.id}) %}
 {% set checklist_total = card.checklist|length %}
 <div class="cm-wall-open" data-card-id="{{ card.id }}">
     <div class="cm-wall-open__main">
@@ -130,16 +136,16 @@
                     <div class="cm-wall-check{{ item.done ? ' is-done' }}">
                         <button type="button" class="cm-wall-check__box" role="checkbox" aria-checked="{{ item.done ? 'true' : 'false' }}"
                                 aria-label="{{ item.text }}" {{ editable ? '' : 'disabled' }} data-action="wall#post"
-                                data-wall-url-param="{{ path('app_wall_card_checklist_toggle', {id: card.id, item: item.id}) }}">{{ item.done ? '✓' }}</button>
+                                data-wall-url-param="{{ wall_path('app_wall_card_checklist_toggle', {id: card.id, item: item.id}) }}">{{ item.done ? '✓' }}</button>
                         <span class="cm-wall-check__text">{{ item.text }}</span>
                         {% if editable %}
                             <button type="button" class="cm-wall-check__remove" aria-label="{{ 'wallRemoveAction'|trans }}" data-action="wall#post"
-                                    data-wall-url-param="{{ path('app_wall_card_checklist_delete', {id: card.id, item: item.id}) }}">×</button>
+                                    data-wall-url-param="{{ wall_path('app_wall_card_checklist_delete', {id: card.id, item: item.id}) }}">×</button>
                         {% endif %}
                     </div>
                 {% endfor %}
                 {% if editable %}
-                    <form class="cm-wall-inline" action="{{ path('app_wall_card_checklist_add', {id: card.id}) }}" data-wall-refocus="checklist"
+                    <form class="cm-wall-inline" action="{{ wall_path('app_wall_card_checklist_add', {id: card.id}) }}" data-wall-refocus="checklist"
                           data-action="submit->wall#submit">
                         <input class="cm-wall-input" type="text" name="text" maxlength="200" required
                                placeholder="{{ 'wallChecklistItemPlaceholder'|trans }}" aria-label="{{ 'wallChecklistItemPlaceholder'|trans }}">
@@ -149,10 +155,10 @@
             </div>
         {% endif %}
 
-        {% if card.authorName %}
+        {% if author_name %}
             <div class="cm-wall-open__author">
                 {{ include('wall/_avatar.html.twig', {user: card.author, guestName: card.guestName, size: 28}) }}
-                <span>{{ card.authorName }}</span>
+                <span>{{ author_name }}</span>
             </div>
         {% endif %}
 
@@ -164,11 +170,11 @@
                         {{ include('wall/_avatar.html.twig', {user: comment.author, guestName: comment.guestName, size: 26}) }}
                         <div class="cm-wall-comment__bubble">
                             <div class="cm-wall-comment__head">
-                                <span class="cm-wall-comment__name">{{ comment.authorName ?? 'wallFormerAccountLabel'|trans }}</span>
+                                <span class="cm-wall-comment__name">{{ wall_author_name(comment) ?? 'wallFormerAccountLabel'|trans }}</span>
                                 <span class="cm-wall-comment__date">{{ comment.createdAt|localized_date('d MMM, HH:mm') }}</span>
                                 {% if comment.id in deletableComments %}
                                     <button type="button" class="cm-wall-comment__remove" aria-label="{{ 'wallRemoveAction'|trans }}" data-action="wall#post"
-                                            data-wall-url-param="{{ path('app_wall_comment_delete', {id: comment.id}) }}">×</button>
+                                            data-wall-url-param="{{ wall_path('app_wall_comment_delete', {id: comment.id}) }}">×</button>
                                 {% endif %}
                             </div>
                             <span class="cm-wall-comment__text">{{ comment.text|nl2br }}</span>
@@ -176,7 +182,7 @@
                     </div>
                 {% endfor %}
                 {% if mayComment %}
-                    <form class="cm-wall-inline" action="{{ path('app_wall_comment_add', {id: card.id}) }}" data-wall-refocus="comment"
+                    <form class="cm-wall-inline" action="{{ wall_path('app_wall_comment_add', {id: card.id}) }}" data-wall-refocus="comment"
                           data-action="submit->wall#submit">
                         <input class="cm-wall-input" type="text" name="text" maxlength="2000" required
                                placeholder="{{ 'wallCommentPlaceholder'|trans }}" aria-label="{{ 'wallCommentPlaceholder'|trans }}">
@@ -225,11 +231,11 @@
         {% endif %}
         {% if mayDuplicate %}
             <button type="button" class="cm-wall-side" data-action="wall#post" data-wall-close-param="true"
-                    data-wall-url-param="{{ path('app_wall_card_duplicate', {id: card.id}) }}">{{ 'wallDuplicateAction'|trans }}</button>
+                    data-wall-url-param="{{ wall_path('app_wall_card_duplicate', {id: card.id}) }}">{{ 'wallDuplicateAction'|trans }}</button>
         {% endif %}
         {% if deletable %}
             <button type="button" class="cm-wall-side cm-wall-side--danger" data-action="wall#post"
-                    data-wall-url-param="{{ path('app_wall_card_delete', {id: card.id}) }}"
+                    data-wall-url-param="{{ wall_path('app_wall_card_delete', {id: card.id}) }}"
                     data-wall-confirm-param="{{ 'wallConfirmDeleteAction'|trans }}">{{ 'wallDeleteAction'|trans }}</button>
         {% endif %}
     </aside>

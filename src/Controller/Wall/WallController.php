@@ -19,6 +19,7 @@ use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallAudience;
 use App\Service\Wall\WallBoardView;
 use App\Service\Wall\WallLiveNotifier;
+use App\Service\Wall\WallPublicAddress;
 use App\Service\Wall\WallReach;
 use App\Service\Wall\WallRefusal;
 use App\Service\Wall\WallResponder;
@@ -221,6 +222,25 @@ class WallController extends AbstractController
             'wall' => $wall,
             'destinations' => $destinations,
             'forList' => $forList,
+        ]);
+    }
+
+    /**
+     * A public wall's QR code, projected: the code a phone scans, and what to type for whoever
+     * cannot. Its creator's, like the switch that made the wall public.
+     */
+    #[Route(path: '/walls/{id}/qr', name: 'app_wall_qr', methods: ['GET'], requirements: ['id' => '\d+'])]
+    public function qr(int $id, EntityManagerInterface $entityManager, WallReach $reach, WallPublicAddress $address): Response
+    {
+        $wall = $this->wall($id, $entityManager);
+        if (!$this->isGranted(WallVoter::OWN, $wall) || !$reach->isPublic($wall)) {
+            throw $this->createNotFoundException();
+        }
+
+        return $this->render('wall/qr.html.twig', [
+            'wall' => $wall,
+            'qrSvg' => $address->qrSvg($wall),
+            'joinLabel' => $address->joinLabel(),
         ]);
     }
 

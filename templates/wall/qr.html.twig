@@ -1,0 +1,19 @@
+{% extends 'base.html.twig' %}
+
+{# A public wall's QR code, projected (App\Controller\Wall\WallController::qr()): the title, the
+   code a phone scans, the short address and the code for whoever cannot scan. The dark board is the
+   public word cloud's (templates/word_cloud/qr.html.twig), with its one control: back to the wall. #}
+{% block title %}{{ wall.title }}{% endblock %}
+
+{% block body %}
+<div class="cm-wc-board cm-wc-qrwall" data-controller="word-cloud-projection">
+    <div class="cm-wc-board__controls">
+        <a class="cm-wc-board__exit" href="{{ path('app_wall_show', {id: wall.id}) }}"
+           data-action="word-cloud-projection#leave">⛶ {{ 'wallExitFullscreenAction'|trans }}</a>
+    </div>
+    <div class="cm-wc-board__question">{{ wall.title }}</div>
+    <div class="cm-wc-qrwall__qr" role="img" aria-label="{{ 'wallQrCodeLabel'|trans }}">{{ qrSvg|raw }}</div>
+    <span class="cm-wc-qrwall__join">{{ joinLabel }}</span>
+    <span class="cm-wc-qrwall__code">{{ wall.publicCode }}</span>
+</div>
+{% endblock %}

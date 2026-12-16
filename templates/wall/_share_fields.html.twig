@@ -63,6 +63,26 @@
         {% endif %}
     </select>
 </div>
+{% if is_granted('ROLE_TEACHER') or is_staff() %}
+    <div class="cm-wall-field">
+        <label class="cm-wall-switch">
+            <span class="cm-wall-switch__label">{{ 'wallPublicLabel'|trans }}</span>
+            <input type="checkbox" role="switch" name="public" value="1" {{ wall and wall.public ? 'checked' }}>
+            <span class="cm-wall-switch__track" aria-hidden="true"></span>
+        </label>
+        {% if wall and wall.public and wall.publicCode %}
+            {% set public_url = url('app_public_wall_show', {code: wall.publicCode}) %}
+            <div class="cm-wall-link" data-controller="copy-value">
+                <a class="cm-wall-link__url" href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url|replace({'https://': '', 'http://': ''}) }}</a>
+                <button type="button" class="cm-copybtn" title="{{ 'wallCopyLinkAction'|trans }}" aria-label="{{ 'wallCopyLinkAction'|trans }}"
+                        data-action="click->copy-value#copy" data-copy-value-text-param="{{ public_url }}"><twig:ux:icon name="copy" width="14" height="14" class="cm-copybtn__icon"/><twig:ux:icon name="check" width="14" height="14" class="cm-copybtn__icon cm-copybtn__icon--done"/></button>
+                <a class="cm-wall-link__qr" href="{{ path('app_wall_qr', {id: wall.id}) }}" data-turbo="false">{{ 'wallQrAction'|trans }}</a>
+            </div>
+        {% else %}
+            <p class="cm-wall-notice">{{ 'wallPublicHintText'|trans }}</p>
+        {% endif %}
+    </div>
+{% endif %}
 {% if is_granted('ROLE_STUDENT') and not is_granted('ROLE_TEACHER') and not is_staff() %}
     <p class="cm-wall-notice">{{ 'wallSupervisedNoticeText'|trans }}</p>
 {% endif %}

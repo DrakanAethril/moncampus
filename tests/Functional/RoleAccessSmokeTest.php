@@ -1532,6 +1532,18 @@ class RoleAccessSmokeTest extends FunctionalTestCase
         $this->assertScreens($this->admin, [$path => 404, $path.'/history' => 404]);
         $this->assertScreens($this->tutor, [$path => 404, $path.'/history' => 404]);
 
+        // Public, it has an address of its own: whoever has walls is sent on to the wall itself,
+        // anybody else - an outside account here - reads it there. Its QR code is its creator's.
+        $this->assertScreens($this->teacher, [$path.'/qr' => 404]);
+        $shared = static::getContainer()->get(EntityManagerInterface::class)->find(Wall::class, $wall->getId());
+        self::assertNotNull($shared);
+        $shared->makePublic('SMQKE2');
+        static::getContainer()->get(EntityManagerInterface::class)->flush();
+        $this->assertScreens($this->teacher, [$path.'/qr' => 200, '/wall' => 200, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->student, [$path.'/qr' => 404, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->admin, [$path => 200, $path.'/qr' => 404, '/wall/SMQKE2' => 302]);
+        $this->assertScreens($this->tutor, [$path => 404, $path.'/qr' => 404, '/wall/SMQKE2' => 200, '/wall/NXNE22' => 404]);
+
         // « Murs étudiants » is a teacher's screen: it lists the classes one teaches, and an
         // administrator who does not teach has none to read - for them it does not exist.
         $this->assertScreens($this->teacher, ['/walls/students' => 200, '/walls/students?class=' => 200]);
@@ -1542,6 +1554,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
         $this->switchOffEveryRole(Feature::Walls);
         $this->assertScreens($this->teacher, ['/walls' => 404, '/walls/students' => 404, $path => 404]);
         $this->assertScreens($this->student, ['/walls' => 404, $path => 404]);
+        $this->assertScreens($this->tutor, ['/wall/SMQKE2' => 404]);
         $this->assertScreens($this->admin, ['/walls' => 200]);
     }
 

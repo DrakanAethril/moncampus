@@ -87,6 +87,7 @@
                             <span class="cm-wall-tile__format">{{ wall.format.labelKey|trans }}</span>
                             <span>{{ tile.meta }}</span>
                             {{ include('wall/_window_badge.html.twig', {wall: wall, window: tile.window}) }}
+                            {% if wall.public %}<twig:Cm:Badge tone="blue">{{ 'wallPublicBadge'|trans }}</twig:Cm:Badge>{% endif %}
                         </span>
                     </span>
                 </a>

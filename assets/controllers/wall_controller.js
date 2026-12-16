@@ -10,6 +10,10 @@ import { Controller } from '@hotwired/stimulus';
 //
 // What does live here is what a redraw would lose and the server cannot know: which inline form is
 // open, what is being dragged, the view this person switched to, the slide being projected.
+//
+// The same controller runs a public wall at its own address (templates/wall/public.html.twig),
+// where the panels, the projection and the file picker are not drawn, and where a visitor gives a
+// pseudonym before the first request that writes (askName()).
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
     static targets = [
@@ -17,7 +21,7 @@ export default class extends Controller {
         'cardDialog', 'transferDialog', 'transferTitle', 'transferModes', 'transferBody', 'transferSubmit',
         'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch', 'right', 'panel', 'panelTab', 'opensAt', 'closesAt', 'afterClose',
         'projection', 'projectionList', 'projectionCount', 'projectionPrevious', 'projectionNext', 'slide',
-        'fileInput', 'toast', 'toastMessage', 'toastLink',
+        'nameDialog', 'nameError', 'fileInput', 'toast', 'toastMessage', 'toastLink',
     ];
 
     static values = {
@@ -34,6 +38,8 @@ export default class extends Controller {
         editsWall: Boolean,
         rightsUrl: String,
         datesUrl: String,
+        nameUrl: String,
+        needsName: Boolean,
         mercureUrl: String,
         topic: String,
         labels: Object,
@@ -79,7 +85,10 @@ export default class extends Controller {
         document.addEventListener('fullscreenchange', this.onFullscreenChange);
         this.element.addEventListener('focusout', this.onFocusOut);
 
-        this.syncSettings(this.settingsValue);
+        this.asking = null;
+        if (this.hasSettingsValue) {
+            this.syncSettings(this.settingsValue);
+        }
         this.listen();
     }
 
@@ -99,6 +108,10 @@ export default class extends Controller {
     // --- The one request, the one answer ---------------------------------------------------
 
     async request(url, { method = 'POST', body = null } = {}) {
+        if ('GET' !== method && this.needsNameValue && !await this.askName()) {
+            return null;
+        }
+
         const target = new URL(url, window.location.origin);
         target.searchParams.set('view', this.view);
         if (null !== this.openCardId) {
@@ -130,6 +143,10 @@ export default class extends Controller {
 
         const state = await response.json().catch(() => null);
         if (!response.ok || null === state) {
+            // The cookie that carried the pseudonym is gone: the next gesture asks again.
+            if ('wallGuestNameRequiredMessage' === state?.error) {
+                this.needsNameValue = true;
+            }
             this.flash(state?.message ?? this.labels.error, { error: true });
             // The page may be showing something the server just refused to change: draw it again.
             if (target.pathname !== new URL(this.stateUrlValue, window.location.origin).pathname) {
@@ -143,6 +160,69 @@ export default class extends Controller {
         this.catchUp();
 
         return state;
+    }
+
+    // --- A visitor's pseudonym -----------------------------------------------------------------
+
+    // Resolves to true once the visitor is named, to false when they would rather not. A gesture
+    // made while the question is already open is dropped: showing the dialog takes the focus from
+    // the field that asked, which fires that field's own « left » handler.
+    askName() {
+        if (this.asking) {
+            return Promise.resolve(false);
+        }
+        this.nameErrorTarget.hidden = true;
+
+        return new Promise((resolve) => {
+            this.asking = resolve;
+            this.nameDialogTarget.showModal();
+            this.nameDialogTarget.querySelector('input').focus();
+        });
+    }
+
+    async saveName(event) {
+        event.preventDefault();
+        const name = new FormData(event.currentTarget).get('name');
+        let answer = null;
+        try {
+            const response = await fetch(this.nameUrlValue, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': this.csrfValue, Accept: 'application/json' },
+                body: JSON.stringify({ name }),
+            });
+            answer = await response.json().catch(() => null);
+            if (response.ok && answer) {
+                this.needsNameValue = false;
+                this.nameDialogTarget.close();
+
+                return;
+            }
+        } catch {
+            // Said below, like any other refusal.
+        }
+        this.nameErrorTarget.textContent = answer?.message ?? this.labels.error;
+        this.nameErrorTarget.hidden = false;
+    }
+
+    closeName() {
+        this.nameDialogTarget.close();
+    }
+
+    // Closed by a name, by « Annuler », by Escape or by a click outside: one way out for all four.
+    nameClosed() {
+        const answer = this.asking;
+        this.asking = null;
+        answer?.(!this.needsNameValue);
+        if (!this.needsNameValue) {
+            return;
+        }
+        // Nothing was sent: what the page shows as changed goes back to what the wall holds. A card
+        // being written keeps its text.
+        this.boardTarget.querySelectorAll('.cm-wall-list__rename:not([hidden]) input').forEach((input) => {
+            input.value = input.dataset.original;
+            this.hideRename(input);
+        });
+        this.cardDialogTarget.querySelector('.cm-wall-open__title--edit')?.form.reset();
     }
 
     refresh() {
@@ -484,6 +564,11 @@ export default class extends Controller {
         holder.insertBefore(card, target.before && target.before.parentElement === holder ? target.before : null);
         this.request(card.dataset.moveUrl, {
             body: { list: Number(target.list.dataset.listId), before: target.before ? Number(target.before.dataset.cardId) : null },
+        }).then((state) => {
+            // A visitor who gave no pseudonym moved nothing: the card goes back.
+            if (null === state && this.needsNameValue) {
+                this.refresh();
+            }
         });
         this.dragEnd();
     }
@@ -819,6 +904,9 @@ export default class extends Controller {
     }
 
     fullscreenChanged() {
+        if (!this.hasProjectionTarget) {
+            return;
+        }
         const full = document.fullscreenElement === this.element;
         this.exitFullscreenTarget.hidden = !full || !this.projectionTarget.hidden;
         this.fullscreenLabelTarget.textContent = full ? this.labels.exitFullscreen : this.labels.fullscreen;
@@ -941,7 +1029,7 @@ export default class extends Controller {
     }
 
     busy() {
-        if (this.drag || !this.projectionTarget.hidden) {
+        if (this.drag || this.asking || (this.hasProjectionTarget && !this.projectionTarget.hidden)) {
             return true;
         }
         const active = document.activeElement;

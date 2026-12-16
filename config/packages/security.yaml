@@ -207,6 +207,10 @@ security:
         # visitor without one as a guest. /cloud alone asks for the code; the anchor keeps the
         # opening to /cloud and /cloud/{code}…: no other route starts with it.
         - { path: ^/cloud(/|$), roles: PUBLIC_ACCESS }
+        # A public wall's address - what its QR code opens (App\Controller\Wall\PublicController,
+        # design/validated/collaborative-walls-v2.md §5). The anchor keeps the opening to /wall and
+        # /wall/{code}…: /walls, the application's own screens, does not match it.
+        - { path: ^/wall(/|$), roles: PUBLIC_ACCESS }
         # The iCalendar feeds. ROLE_USER rather than PUBLIC_ACCESS, and that is the whole difference
         # this design buys: the `calendar` firewall above has already turned the URL's token into
         # the account that owns it, so this line asks for a real user and the controller then asks

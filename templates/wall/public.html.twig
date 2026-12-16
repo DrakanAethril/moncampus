@@ -1,0 +1,83 @@
+{% extends 'layout/public.html.twig' %}
+
+{# A public wall at its own address, /wall/{code} (App\Controller\Wall\PublicController,
+   design/validated/collaborative-walls-v2.md §5): what its QR code opens. The canvas, the open
+   card and the page controller are the wall's own (wall/show.html.twig); what is not here - the
+   people, the sharing, the settings, the projection, the copies elsewhere, the files - does not
+   exist for a visitor.
+
+   Reading asks nothing. The pseudonym is asked once, at the first gesture that writes, by
+   wall_controller.js (`needsName`); somebody signed in is already somebody.
+
+   `indexUrl` is this very address: the day the wall closes or is made private, the page reloads
+   onto what is left to say - its dates, or a 404. #}
+
+{% block public_title %}{{ wall.title }}{% endblock %}
+{% block public_home_url %}{{ path('app_public_wall_show', {code: wall.publicCode}) }}{% endblock %}
+{% block public_modifier %}cm-pub--wall{% endblock %}
+{% block public_meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block public_main %}
+<div class="cm-wall" data-controller="wall"
+     data-wall-state-url-value="{{ path('app_public_wall_state', {code: wall.publicCode}) }}"
+     data-wall-index-url-value="{{ path('app_public_wall_show', {code: wall.publicCode}) }}"
+     data-wall-name-url-value="{{ path('app_public_wall_name', {code: wall.publicCode}) }}"
+     data-wall-needs-name-value="{{ needsName ? 'true' : 'false' }}"
+     data-wall-csrf-value="{{ csrf_token('wall') }}"
+     data-wall-revision-value="{{ wall.revision }}"
+     data-wall-view-value="{{ view.value }}"
+     data-wall-mercure-url-value="{{ mercurePublicUrl }}"
+     data-wall-topic-value="{{ topic }}"
+     data-wall-labels-value="{{ {error: 'wallErrorToast'|trans}|json_encode }}">
+
+    <div class="cm-wall__head">
+        <h1 class="cm-wall__title" data-wall-target="title">{{ wall.title }}</h1>
+        <div class="cm-wall-seg" role="group" aria-label="{{ 'wallFormatLabel'|trans }}">
+            {% for format in enum_cases('App\\Enum\\WallFormat') %}
+                <button type="button" class="cm-wall-seg__btn{{ format == view ? ' is-active' }}" aria-pressed="{{ format == view ? 'true' : 'false' }}"
+                        data-wall-target="viewButton" data-view="{{ format.value }}" data-action="wall#setView">{{ format.labelKey|trans }}</button>
+            {% endfor %}
+        </div>
+        {{ include('wall/_window_badge.html.twig', {wall: wall, window: board.window}) }}
+        <div class="cm-wall__tools">
+            <twig:Cm:Button variant="primary" data-wall-target="addButton" data-action="wall#addToFirst" :hidden="not board.mayAdd">+ {{ 'wallCardAction'|trans }}</twig:Cm:Button>
+        </div>
+    </div>
+
+    <div class="cm-wall__board" data-wall-target="board">
+        {{ include('wall/_board.html.twig', {board: board, view: view}) }}
+    </div>
+
+    <dialog class="cm-wall-dialog cm-wall-dialog--card" data-wall-target="cardDialog" data-action="close->wall#cardClosed click->wall#backdropClose"></dialog>
+
+    {% if not app.user %}
+        <dialog class="cm-wall-dialog cm-wall-dialog--name" data-wall-target="nameDialog" aria-labelledby="wall-name-title"
+                data-action="close->wall#nameClosed click->wall#backdropClose">
+            <form data-action="submit->wall#saveName">
+                <header class="cm-wall-dialog__head">
+                    <h2 class="cm-wall-dialog__title" id="wall-name-title">{{ 'wallGuestNameHeading'|trans }}</h2>
+                    <button type="button" class="cm-wall-close" data-action="wall#closeName" aria-label="{{ 'wallCloseAction'|trans }}">×</button>
+                </header>
+                <div class="cm-wall-dialog__body">
+                    <div class="cm-wall-field">
+                        <label class="cm-wall-label" for="wall-guest-name">{{ 'wallGuestNameLabel'|trans }}</label>
+                        <input class="cm-wall-input" id="wall-guest-name" type="text" name="name" required autocomplete="off" aria-describedby="wall-guest-name-note"
+                               minlength="{{ constant('App\\Service\\QuizLive\\LiveNickname::MIN') }}" maxlength="{{ constant('App\\Service\\QuizLive\\LiveNickname::MAX') }}">
+                        <p class="cm-wall-notice" id="wall-guest-name-note">{{ 'wallGuestNameHintText'|trans }}</p>
+                        <p class="cm-wall-dialog__error" role="alert" hidden data-wall-target="nameError"></p>
+                    </div>
+                </div>
+                <footer class="cm-wall-dialog__foot">
+                    <twig:Cm:Button variant="outline" data-action="wall#closeName">{{ 'wallCancelAction'|trans }}</twig:Cm:Button>
+                    <twig:Cm:Button variant="primary" type="submit">{{ 'wallGuestNameAction'|trans }}</twig:Cm:Button>
+                </footer>
+            </form>
+        </dialog>
+    {% endif %}
+
+    <div class="cm-wall-toast" popover="manual" role="status" data-wall-target="toast">
+        <span data-wall-target="toastMessage"></span>
+        <a href="#" hidden data-wall-target="toastLink">{{ 'wallOpenAction'|trans }}</a>
+    </div>
+</div>
+{% endblock %}

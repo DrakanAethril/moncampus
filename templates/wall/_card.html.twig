@@ -6,7 +6,7 @@
 {% set card = entry.card %}
 <article class="cm-wall-card{{ card.pending ? ' is-pending' }}{{ grid ? ' cm-wall-card--grid' }}{{ entry.editable and not grid ? ' is-movable' }}"
          data-card-id="{{ card.id }}" {% if entry.editable and not grid %}draggable="true"{% endif %}
-         data-move-url="{{ path('app_wall_card_move', {id: card.id}) }}"
+         data-move-url="{{ wall_path('app_wall_card_move', {id: card.id}) }}"
          data-action="click->wall#openCard keydown.enter->wall#openCard" tabindex="0">
     {% if card.pending %}
         <div class="cm-wall-card__pending">
@@ -53,7 +53,8 @@
     {% endif %}
     {% set checklist_total = card.checklist|length %}
     {% set comments_shown = entry.comments > 0 %}
-    {% set author_shown = wall.areAuthorsShown and card.authorName %}
+    {% set author_name = wall_author_name(card) %}
+    {% set author_shown = wall.areAuthorsShown and author_name %}
     {% if checklist_total > 0 or comments_shown or author_shown %}
         <div class="cm-wall-card__foot">
             {% if checklist_total > 0 %}
@@ -65,7 +66,7 @@
             {% if author_shown %}
                 {% if grid %}
                     {{ include('wall/_avatar.html.twig', {user: card.author, guestName: card.guestName, size: 24}) }}
-                    <span class="cm-wall-card__author">{{ card.authorName }}</span>
+                    <span class="cm-wall-card__author">{{ author_name }}</span>
                 {% else %}
                     <span class="cm-wall-card__spacer"></span>
                     {{ include('wall/_avatar.html.twig', {user: card.author, guestName: card.guestName, size: 24}) }}

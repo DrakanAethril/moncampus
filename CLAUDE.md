@@ -288,6 +288,18 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     may read on them, colleagues, and the students of those classes by name; a student adds
     classmates and the teachers of their active classes, nothing else. Whoever is already on a wall
     stays until the owner takes them off.
+  - **A public wall** (`Wall::isPublic()`, a personnel's wall only - a student's never, whatever is
+    posted) is read at `/wall/{code}` (`PublicController`, PUBLIC_ACCESS, 404 unless the feature is
+    lit for its creator), opened in « Partager », its QR code projected on `/walls/{id}/qr`. The code
+    is kept for good; the Visitor row is emptied when the wall is closed to the public. Whoever has
+    walls of their own is redirected to `/walls/{id}`; any other account stays there under its name; a
+    visitor reads freely and gives a pseudonym at the first gesture that writes (`WallGuestToken`:
+    cookie per wall, only the token's SHA-256 stored, the live contests' `LiveNickname` rule, limiter
+    `wall_guest` per IP). **Each gesture there is a twin route** (`app_wall_x` →
+    `app_public_wall_x`) through the same `WallAccess` and `WallWriter`; the shared templates write
+    `wall_path()`, never `path()`, for a gesture, and `wall_author_name()` for a name (`App\Twig\
+    WallExtension`: « Prénom N. » and no photograph at the public address). What has no twin does not
+    exist there: picture, file, copy elsewhere, validation, projection, settings.
   - **The page draws nothing of its own.** Every action answers the same document - the wall as
     *this* person reads it (`WallResponder::state()`: revision, canvas in their view, the card they
     have open) - and `wall_controller.js` swaps it in. `WallLiveNotifier` only announces a revision
