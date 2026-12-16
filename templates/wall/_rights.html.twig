@@ -9,8 +9,7 @@
 
    Parameters: wall, rightsRows (list of App\Enum\WallRole), rightsPresets (name => grid). #}
 {% set gestures = enum_cases('App\\Enum\\WallGesture') %}
-<section class="cm-wall-rights" aria-labelledby="wall-rights-title">
-    <span class="cm-wall-label" id="wall-rights-title">{{ 'wallRightsLabel'|trans }}</span>
+<section class="cm-wall-rights" aria-label="{{ 'wallRightsLabel'|trans }}">
     <p class="cm-wall-rights__hint">{{ 'wallRightsHint'|trans }}</p>
     <div class="cm-wall-rights__presets" role="group" aria-label="{{ 'wallRightsPresetsLabel'|trans }}">
         {% for name, preset in rightsPresets %}

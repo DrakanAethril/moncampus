@@ -1,0 +1,9 @@
+{# Where a wall stands against its dates, told only when there is something to tell: nothing on an
+   open wall. A wall not yet open gives its day, the one thing that is asked of it.
+
+   Parameters: wall, window (App\Enum\WallWindowState). #}
+{% if window.value == 'not_yet_open' %}
+    <twig:Cm:Badge :of="window">{{ 'wallWindowOpensOnLabel'|trans({'%date%': wall.opensAt|date('d/m')}) }}</twig:Cm:Badge>
+{% elseif window.value != 'open' %}
+    <twig:Cm:Badge :of="window"/>
+{% endif %}

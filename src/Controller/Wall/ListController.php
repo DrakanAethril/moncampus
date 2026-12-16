@@ -15,6 +15,7 @@ use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallAudience;
 use App\Service\Wall\WallSharing;
 use App\Service\Wall\WallTimeLabel;
+use App\Service\Wall\WallWindow;
 use App\Service\Wall\WallWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -39,7 +40,7 @@ class ListController extends AbstractController
     use WallControllerTrait;
 
     #[Route(path: '/walls', name: 'app_walls', methods: ['GET'])]
-    public function index(Request $request, WallRepository $walls, WallAudience $audience, WallTimeLabel $timeLabel): Response
+    public function index(Request $request, WallRepository $walls, WallAudience $audience, WallTimeLabel $timeLabel, WallWindow $window): Response
     {
         $user = $this->currentUser();
         $shared = 'shared' === QueryValue::string($request, 'tab');
@@ -49,6 +50,7 @@ class ListController extends AbstractController
             'shared' => $shared,
             'tiles' => array_map(static fn (Wall $wall): array => [
                 'wall' => $wall,
+                'window' => $window->stateAt($wall, $now),
                 'meta' => $shared ? ($wall->getOwner()->getDisplayName() ?? $wall->getOwner()->getUsername()) : $timeLabel->ago($wall->getUpdatedAt(), $now),
             ], $shared ? $walls->findSharedWith($user) : $walls->findOwnedBy($user)),
             'formats' => WallFormat::cases(),

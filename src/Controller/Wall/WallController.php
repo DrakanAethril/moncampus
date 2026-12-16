@@ -50,8 +50,12 @@ class WallController extends AbstractController
     use WallControllerTrait;
 
     #[Route(path: '/walls/{id}', name: 'app_wall_show', methods: ['GET'], requirements: ['id' => '\d+'])]
-    public function show(int $id, Request $request, EntityManagerInterface $entityManager, WallReach $reach, WallBoardView $view, WallAudience $audience, WallLiveNotifier $notifier, WallResponder $responder, ProgramRepository $programs, HubInterface $hub, Authorization $mercureAuthorization): Response
+    public function show(int $id, Request $request, EntityManagerInterface $entityManager, WallAccess $access, WallReach $reach, WallBoardView $view, WallAudience $audience, WallLiveNotifier $notifier, WallResponder $responder, ProgramRepository $programs, HubInterface $hub, Authorization $mercureAuthorization): Response
     {
+        $wall = $entityManager->find(Wall::class, $id);
+        if (null !== $wall && $access->isOutOfDates($wall, $this->actor())) {
+            return $this->render('wall/out_of_dates.html.twig', ['wall' => $wall, 'window' => $access->windowOf($wall)]);
+        }
         $wall = $this->wall($id, $entityManager);
         $board = $view->build($wall, $this->actor());
         // The same route serves one's own wall (Outils) and a student's wall read by their teacher
@@ -121,6 +125,24 @@ class WallController extends AbstractController
 
         try {
             $writer->setRights($wall, WallRights::fromArray(JsonRequestPayload::fromRequest($request)->object('rights')->toArray()));
+        } catch (WallRefusal $refusal) {
+            return $responder->refusal($refusal);
+        }
+        $responder->commit($wall);
+
+        return $responder->state($wall, $this->currentUser(), $request);
+    }
+
+    // « Dates »: the opening, the closing and what follows it, saved together. The creator's alone.
+    #[Route(path: '/walls/{id}/dates', name: 'app_wall_dates', methods: ['POST'], requirements: ['id' => '\d+'])]
+    public function dates(int $id, Request $request, EntityManagerInterface $entityManager, WallWriter $writer, WallResponder $responder): JsonResponse
+    {
+        $this->assertCsrf($request);
+        $wall = $this->wall($id, $entityManager, WallVoter::OWN);
+        $dates = JsonRequestPayload::fromRequest($request);
+
+        try {
+            $writer->setWindow($wall, $dates->string('opensAt'), $dates->string('closesAt'), $dates->string('afterClose'));
         } catch (WallRefusal $refusal) {
             return $responder->refusal($refusal);
         }

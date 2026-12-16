@@ -15,7 +15,7 @@ export default class extends Controller {
     static targets = [
         'title', 'board', 'viewButton', 'addButton', 'exitFullscreen', 'fullscreenLabel',
         'cardDialog', 'transferDialog', 'transferTitle', 'transferModes', 'transferBody', 'transferSubmit',
-        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch', 'right',
+        'shareDialog', 'settingsDialog', 'settingTitle', 'ground', 'groundImage', 'switch', 'right', 'panel', 'panelTab', 'opensAt', 'closesAt', 'afterClose',
         'projection', 'projectionList', 'projectionCount', 'projectionPrevious', 'projectionNext', 'slide',
         'fileInput', 'toast', 'toastMessage', 'toastLink',
     ];
@@ -33,6 +33,7 @@ export default class extends Controller {
         view: String,
         editsWall: Boolean,
         rightsUrl: String,
+        datesUrl: String,
         mercureUrl: String,
         topic: String,
         labels: Object,
@@ -735,6 +736,31 @@ export default class extends Controller {
         this.request(this.rightsUrlValue, { body: { rights: event.params.rights } });
     }
 
+    // The creator's panel in three tabs: « Réglages », « Droits », « Dates ».
+    showPanel(event) {
+        const name = event.currentTarget.dataset.panel;
+        this.panelTabTargets.forEach((tab) => {
+            const active = tab.dataset.panel === name;
+            tab.classList.toggle('is-active', active);
+            tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        this.panelTargets.forEach((panel) => {
+            panel.hidden = panel.dataset.panel !== name;
+        });
+    }
+
+    async saveDates(event) {
+        event.preventDefault();
+        const state = await this.request(this.datesUrlValue, { body: {
+            opensAt: this.opensAtTarget.value,
+            closesAt: this.closesAtTarget.value,
+            afterClose: this.afterCloseTargets.find((input) => input.checked)?.value ?? '',
+        } });
+        if (state) {
+            this.flash(this.labels.datesSaved);
+        }
+    }
+
     setGround(event) {
         this.request(this.settingsUrlValue, { body: { backgroundColor: event.currentTarget.dataset.ground } });
     }
@@ -756,6 +782,16 @@ export default class extends Controller {
         this.rightTargets.forEach((input) => {
             input.checked = (settings.rights?.[input.dataset.row] ?? []).includes(input.dataset.gesture);
         });
+        // A refused date is left where it was typed, to be corrected: the fields only follow a change.
+        const dates = JSON.stringify(settings.dates);
+        if (this.hasOpensAtTarget && dates !== this.drawnDates) {
+            this.drawnDates = dates;
+            this.opensAtTarget.value = settings.dates.opensAt;
+            this.closesAtTarget.value = settings.dates.closesAt;
+            this.afterCloseTargets.forEach((input) => {
+                input.checked = input.value === settings.dates.afterClose;
+            });
+        }
         if (this.hasSettingTitleTarget && document.activeElement !== this.settingTitleTarget) {
             this.settingTitleTarget.value = settings.title;
         }

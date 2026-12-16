@@ -1,0 +1,19 @@
+{% extends 'layout/app.html.twig' %}
+
+{# A wall its dates keep from somebody it is shared with (design/validated/collaborative-walls-v2.md
+   §6): its title and the day, and nothing of what it holds. #}
+
+{% block title %}{{ wall.title }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'wallNavLabel'|trans, url: path('app_walls')},
+        {label: wall.title, url: path('app_wall_show', {id: wall.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ wall.title }}{% endblock %}
+
+{% block main %}
+    {{ include('wall/_out_of_dates.html.twig') }}
+{% endblock %}

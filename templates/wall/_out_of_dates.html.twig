@@ -1,0 +1,6 @@
+{# Parameters: wall, window (App\Enum\WallWindowState). #}
+{% set moment = window.value == 'not_yet_open' ? wall.opensAt : wall.closesAt %}
+<p class="cm-wall-empty">{{ (window.value == 'not_yet_open' ? 'wallOpensAtText' : 'wallClosedSinceText')|trans({
+    '%date%': moment|date('d/m/Y'),
+    '%time%': moment|date('H:i'),
+}) }}</p>

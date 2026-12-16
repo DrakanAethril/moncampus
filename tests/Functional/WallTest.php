@@ -419,6 +419,51 @@ class WallTest extends FunctionalTestCase
         $this->assertScreens($this->student, [$url => 404]);
     }
 
+    public function testAWallKeepsItsDates(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $wall->addProgram($this->em()->getReference(Program::class, $this->program->getId()))->setRights(WallRights::collaboration());
+        $this->em()->flush();
+        [$todo] = $wall->getLists()->toArray();
+        $url = '/walls/'.$wall->getId();
+        $at = static fn (string $when): string => new \DateTimeImmutable($when)->format('Y-m-d\TH:i');
+
+        // The dates are the creator's, in order, and dates.
+        $this->open($this->student, $wall);
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => '', 'afterClose' => 'closed'], 403);
+        $this->open($this->teacher, $wall);
+        $this->post($url.'/dates', ['opensAt' => $at('+2 days'), 'closesAt' => $at('+1 day'), 'afterClose' => 'closed'], 422);
+        $this->post($url.'/dates', ['opensAt' => 'demain', 'closesAt' => '', 'afterClose' => 'closed'], 422);
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => '', 'afterClose' => 'jamais'], 422);
+
+        // Not open yet: the student is told when, and shown nothing of it.
+        $this->post($url.'/dates', ['opensAt' => $at('+1 day'), 'closesAt' => '', 'afterClose' => 'closed']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertStringContainsString('Ce mur ouvre le '.new \DateTimeImmutable('+1 day')->format('d/m/Y'), $crawler->filter('.cm-wall-empty')->text());
+        self::assertCount(0, $crawler->filter('.cm-wall-list__title'));
+        $this->client->request('GET', $url.'/state');
+        self::assertResponseStatusCodeSame(404);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'En avance'], 404);
+        self::assertStringContainsString('Ouvre le', $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile')->text());
+        self::assertCount(2, $this->open($this->teacher, $wall)->filter('.cm-wall-list__title'));
+
+        // Closed « en lecture seule »: read, written by its creator alone.
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => $at('-1 hour'), 'afterClose' => 'read_only']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertCount(2, $crawler->filter('.cm-wall-list__title'));
+        self::assertCount(0, $crawler->filter('.cm-wall-list__addbtn'));
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'En retard'], 403);
+        $this->open($this->teacher, $wall);
+        $this->post('/walls/lists/'.$todo->getId().'/cards', ['title' => 'Corrigé']);
+
+        // Closed for good.
+        $this->post($url.'/dates', ['opensAt' => '', 'closesAt' => $at('-1 hour'), 'afterClose' => 'closed']);
+        $crawler = $this->open($this->student, $wall);
+        self::assertStringContainsString('Ce mur est fermé depuis le', $crawler->filter('.cm-wall-empty')->text());
+        // Somebody it was never shared with learns nothing, not even its dates.
+        $this->assertScreens($this->stranger, [$url => 404]);
+    }
+
     public function testAStudentInvitesClassmatesAndTheirTeachersAndNobodyElse(): void
     {
         $this->client->loginUser($this->student);

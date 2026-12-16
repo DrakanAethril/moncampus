@@ -317,6 +317,18 @@ class WallAccessTest extends TestCase
         self::assertSame(WallRole::Student, $this->access->roleOf($wall, $this->classmate));
     }
 
+    public function testATeacherAStudentInvitedStillSupervisesTheWallOnceItHasClosed(): void
+    {
+        $wall = new Wall($this->student, 'Mur', WallFormat::Columns);
+        $wall->addMember($this->teacher);
+        self::assertSame(WallRole::Teacher, $this->access->roleOf($wall, $this->teacher));
+
+        $wall->setWindow(null, new \DateTimeImmutable('-1 hour'), WallAfterClose::Closed);
+        self::assertSame(WallRole::Supervisor, $this->access->roleOf($wall, $this->teacher));
+        self::assertTrue($this->access->mayView($wall, $this->teacher));
+        self::assertFalse($this->access->isOutOfDates($wall, $this->teacher));
+    }
+
     public function testAfterItClosesAWallIsReadOnlyOrClosedAsItsCreatorChose(): void
     {
         $wall = $this->wall($this->teacher)->addProgram($this->program);
