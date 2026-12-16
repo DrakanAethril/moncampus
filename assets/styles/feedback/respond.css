@@ -96,7 +96,6 @@
 .cm-fb__mid { margin-block: auto; padding-block: 1.6em .6em; display: grid; gap: 1em; animation: cm-fb-in .28s ease-out; }
 .cm-fb__mid .cm-fb__title { font-size: 2em; line-height: 1.08; }
 .cm-fb__text { white-space: pre-line; overflow-wrap: anywhere; }
-.cm-fb__facts { font-weight: 600; font-size: .95em; }
 .cm-fb__medal { width: 4.2em; height: 4.2em; border-radius: 50%; background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); display: grid; place-items: center; }
 .cm-fb__medal svg { width: 2.6em; }
 
@@ -157,6 +156,9 @@
 .cm-fb-wall__words { display: grid; gap: .9em; }
 .cm-fb-wall h1 { margin: 0; color: inherit; font: 600 clamp(1.8rem, 4.6vw, 5.4rem)/1.08 'Spectral', Georgia, serif; text-wrap: balance; overflow-wrap: anywhere; }
 .cm-fb-wall p { margin: 0; }
+.cm-fb-wall__text { max-height: 9.1em; overflow: hidden; line-height: 1.3; white-space: pre-line; overflow-wrap: anywhere; }
+.cm-fb-wall h1.is-long { font-size: clamp(1.5rem, 3vw, 3.6rem); }
+.cm-fb-wall__text.is-long { max-height: 13em; font-size: .64em; }
 .cm-fb-wall__code { font-weight: 700; font-size: clamp(2rem, 5.4vw, 6.4rem); letter-spacing: .14em; line-height: 1.1; color: var(--cm-fb-accent); }
 .cm-fb-wall__count strong { font-size: 1.4em; font-variant-numeric: tabular-nums; }
 .cm-fb-wall__qr { padding: 5%; border-radius: 1.2vw; background: #fff; }

@@ -8,6 +8,7 @@ use App\Entity\Feedback;
 use App\Entity\FeedbackElement;
 use App\Enum\FeedbackElementType;
 use App\Enum\FeedbackTheme;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A feedback as the browser reads it, in two shapes: the editor's document, which FeedbackWriter reads
@@ -21,6 +22,10 @@ use App\Enum\FeedbackTheme;
  */
 final class FeedbackDocument
 {
+    public function __construct(private readonly TranslatorInterface $translator)
+    {
+    }
+
     /** @return EditorDocument */
     public function forEditor(Feedback $feedback): array
     {
@@ -29,7 +34,7 @@ final class FeedbackDocument
             'publicTitle' => (string) $feedback->getPublicTitle(),
             'welcomeEnabled' => $feedback->isWelcomeEnabled(),
             'welcomeText' => (string) $feedback->getWelcomeText(),
-            'thanks' => (string) $feedback->getThanks(),
+            'thanks' => $feedback->getThanks(),
             'theme' => $feedback->getTheme()->value,
             'program' => $feedback->getProgram()?->getId(),
             'audience' => $feedback->getAudience()->value,
@@ -66,7 +71,7 @@ final class FeedbackDocument
             'publicTitle' => '',
             'welcomeEnabled' => true,
             'welcomeText' => '',
-            'thanks' => '',
+            'thanks' => $this->translator->trans('feedbackThanksDefault'),
             'theme' => FeedbackTheme::Horizon->value,
             'program' => null,
             'audience' => 'everyone',

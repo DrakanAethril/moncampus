@@ -16,6 +16,7 @@ use App\Service\Feedback\InvalidFeedbackException;
 use App\Service\JsonRequestPayload;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Component\Translation\IdentityTranslator;
 
 /** What the editor sends: written whole or refused whole, and frozen by the first answer. */
 class FeedbackWriterTest extends TestCase
@@ -39,6 +40,7 @@ class FeedbackWriterTest extends TestCase
             'name' => 'Formation Git',
             'publicTitle' => '',
             'welcomeEnabled' => true,
+            'thanks' => 'Merci !',
             'theme' => 'lagon',
             'audience' => 'everyone',
             'opensAt' => '2026-12-16T16:30',
@@ -109,6 +111,7 @@ class FeedbackWriterTest extends TestCase
     public static function refusals(): iterable
     {
         yield 'no name' => [['name' => '  '], 'name', 'feedbackNameRequiredError'];
+        yield 'no closing message' => [['thanks' => " \n"], 'thanks', 'feedbackThanksRequiredError'];
         yield 'a class nobody chose' => [['audience' => 'program'], 'program', 'feedbackProgramRequiredError'];
         yield 'no opening' => [['opensAt' => ''], 'opensAt', 'feedbackOpensAtRequiredError'];
         yield 'closing before opening' => [['closesAt' => '2026-12-16T16:30'], 'closesAt', 'feedbackClosesBeforeOpeningError'];
@@ -154,7 +157,7 @@ class FeedbackWriterTest extends TestCase
 
     public function testEveryStarterCanBeSavedAsItComes(): void
     {
-        $starters = new FeedbackStarters(\dirname(__DIR__, 3).'/config/feedback/starters.yaml', new FeedbackDocument());
+        $starters = new FeedbackStarters(\dirname(__DIR__, 3).'/config/feedback/starters.yaml', new FeedbackDocument(new IdentityTranslator()));
         self::assertSame(['formation', 'intervention', 'cours'], array_keys($starters->choices()));
 
         foreach (array_keys($starters->choices()) as $slug) {

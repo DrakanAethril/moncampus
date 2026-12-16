@@ -264,6 +264,9 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     `FeedbackTheme`; `FeedbackThemeStylesheetTest` pins the pairing and the contrasts. The
     Institution's whole logo is on the welcome, the messages and the PDF synthesis, always on white -
     **never on the projected screen nor on the poster** (the user's decision).
+  - **No screen adds a sentence of its own to the author's words** (the user's decision): the welcome, the
+    projected screen and the poster carry the title and its text, the end the closing message, which is
+    required and only *prefilled* with « Merci ! ».
   - The PDFs carry their fonts as data URIs (`FeedbackPdfFonts`): Gotenberg's page has no origin, so a
     linked font is refused. The PNG QR code is written by hand (`QrCodePng`): no GD in the image.
 - **Murs collaboratifs** (Outils › Animer la classe; « Ressources » for a student) — `Wall` →
