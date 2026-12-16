@@ -13925,6 +13925,35 @@ dialog.cm-wall-panel::backdrop { background: rgba(18, 52, 77, .2); }
 .cm-wall-roster__wall .cm-wall-tile__format { font-size: 12px; }
 .cm-wall-notice { margin: 0; font-size: 13px; color: var(--cm-muted); }
 
+/* « Historique » of a wall: a day, its lines, and what each unfolds on. */
+.cm-wall-history__day { padding: 16px 20px 6px; }
+.cm-wall-history__date { margin: 0 0 6px; font: 600 15px var(--cm-font-title); color: var(--cm-ink); }
+.cm-wall-history__date::first-letter { text-transform: uppercase; }
+.cm-wall-history__lines { list-style: none; margin: 0; padding: 0; }
+.cm-wall-history__line { display: flex; align-items: flex-start; gap: 14px; padding: 9px 0; border-top: 1px solid var(--cm-border-soft); font-size: 14px; }
+.cm-wall-history__time { flex: none; width: 42px; color: var(--cm-faint); font-variant-numeric: tabular-nums; }
+.cm-wall-history__what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cm-wall-history__what summary { cursor: pointer; }
+.cm-wall-history__detail { display: flex; flex-direction: column; gap: 10px; margin: 8px 0 4px; }
+.cm-wall-history__change { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.cm-wall-history__change .cm-wall-history__field { grid-column: 1 / -1; }
+.cm-wall-history__field { font-weight: 600; font-size: 13px; color: var(--cm-ink); }
+.cm-wall-history__before, .cm-wall-history__after { padding: 8px 10px; border-radius: 7px; background: var(--cm-surface-alt); font-size: 13px; }
+.cm-wall-history__side { display: block; font-size: 12px; color: var(--cm-muted); }
+.cm-wall-history__nothing { color: var(--cm-faint); }
+.cm-wall-history__color { display: inline-block; width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--cm-border); vertical-align: text-bottom; }
+.cm-wall-history__note { margin: 0; font-size: 13px; }
+.cm-wall-history__card { padding: 8px 12px; border-radius: 7px; background: var(--cm-surface-alt); font-size: 13px; }
+.cm-wall-history__card p, .cm-wall-history__card ul { margin: 4px 0 0; padding: 0; list-style: none; }
+.cm-wall-history__detail img { display: block; max-width: 180px; max-height: 120px; margin-top: 6px; border-radius: 6px; }
+.cm-wall-history__restore { flex: none; display: flex; align-items: center; gap: 8px; margin: 0; }
+.cm-wall-history__done { flex: none; font-size: 12.5px; color: var(--cm-muted); }
+.cm-wall-history__since, .cm-wall-history__none { margin: 0; padding: 14px 20px; }
+@media (max-width: 640px) {
+    .cm-wall-history__line { flex-wrap: wrap; }
+    .cm-wall-history__change { grid-template-columns: 1fr; }
+}
+
 /* ===== Serious games (design/validated/serious-games.md) ======================================
    The module's screens inside the Formatool shell. The games themselves draw their own world in
    their sandboxed frame (public/serious-games/{slug}/); nothing here reaches it. */

@@ -1,0 +1,80 @@
+{% extends 'layout/app.html.twig' %}
+
+{# « Historique » of a wall, its creator's alone (design/validated/collaborative-walls-v2.md §7.2):
+   by day, newest first, one sentence a line, which unfolds on what changed or on what was taken
+   away. What can be brought back says so at the end of its line.
+
+   Every reading comes from App\Service\Wall\WallHistoryView. #}
+
+{% block title %}{{ 'wallHistoryLabel'|trans }} - {{ wall.title }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'wallNavLabel'|trans, url: path('app_walls')},
+        {label: wall.title, url: path('app_wall_show', {id: wall.id})},
+        {label: 'wallHistoryLabel'|trans, url: path('app_wall_history', {id: wall.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'wallHistoryLabel'|trans }}{% endblock %}
+
+{% block main %}
+    {% set query = {id: wall.id, about: group ? group.value : null, person: person ?: null} %}
+    <div class="card cm-wall-history">
+        <form class="cm-filterbar" method="get" action="{{ path('app_wall_history', {id: wall.id}) }}" data-controller="auto-submit">
+            <label class="cm-filterbar__field">
+                <span>{{ 'wallHistoryAboutLabel'|trans }}</span>
+                <select name="about" class="cm-filterbar__select{{ group ? '' : ' cm-filterbar__select--any' }}" data-action="auto-submit#submit">
+                    <option value="">{{ 'wallHistoryEverythingOption'|trans }}</option>
+                    {% for each in groups %}
+                        <option value="{{ each.value }}" {{ each == group ? 'selected' }}>{{ each.labelKey|trans }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="cm-filterbar__field">
+                <span>{{ 'wallHistoryPersonLabel'|trans }}</span>
+                <select name="person" class="cm-filterbar__select{{ person ? '' : ' cm-filterbar__select--any' }}" data-action="auto-submit#submit">
+                    <option value="">{{ 'wallHistoryEverybodyOption'|trans }}</option>
+                    {% for key, name in history.people %}
+                        <option value="{{ key }}" {{ key == person ? 'selected' }}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+
+        {% for day, lines in history.days %}
+            <section class="cm-wall-history__day">
+                <h2 class="cm-wall-history__date">{{ date(day)|localized_date('EEEE d MMMM y') }}</h2>
+                <ol class="cm-wall-history__lines">
+                    {% for line in lines %}
+                        {{ include('wall/_history_line.html.twig', {line: line, wall: wall}, with_context = false) }}
+                    {% endfor %}
+                </ol>
+            </section>
+        {% else %}
+            <p class="cm-wall-empty cm-wall-history__none">{{ 'wallHistoryEmptyText'|trans }}</p>
+        {% endfor %}
+
+        {% if history.pages > 1 %}
+            <div class="cm-pager">
+                <nav class="cm-pager__pages" aria-label="{{ 'wallHistoryPagerLabel'|trans }}">
+                    {% for number in 1..history.pages %}
+                        {% if number == history.page %}
+                            <span class="cm-pager__link is-current" aria-current="page">{{ number }}</span>
+                        {% elseif number == 1 or number == history.pages or (number >= history.page - 1 and number <= history.page + 1) %}
+                            <a class="cm-pager__link" href="{{ path('app_wall_history', query|merge({page: number})) }}">{{ number }}</a>
+                        {% elseif number == history.page - 2 or number == history.page + 2 %}
+                            <span class="cm-pager__gap" aria-hidden="true">…</span>
+                        {% endif %}
+                    {% endfor %}
+                </nav>
+            </div>
+        {% endif %}
+
+        {# A wall older than the history itself: said once, rather than let it look like one on
+           which nothing happened before. #}
+        {% if history.first is null or history.first.type.value != 'wall_created' %}
+            <p class="cm-wall-notice cm-wall-history__since">{{ 'wallHistorySinceText'|trans({'%date%': (history.first ? history.first.createdAt : date())|localized_date('d MMMM y')}) }}</p>
+        {% endif %}
+    </div>
+{% endblock %}

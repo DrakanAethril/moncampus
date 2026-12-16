@@ -220,6 +220,7 @@
                 {% endfor %}
                 {% endif %}
                 {% if board.owns %}
+                    <a class="cm-wall-side" href="{{ path('app_wall_history', {id: wall.id}) }}" data-turbo="false">{{ 'wallHistoryLabel'|trans }}</a>
                     <form class="cm-wall-panel__danger" method="post" action="{{ path('app_wall_delete', {id: wall.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
                         <button type="button" class="cm-wall-side cm-wall-side--danger" data-action="wall#armSubmit"

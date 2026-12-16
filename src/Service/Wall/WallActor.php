@@ -34,6 +34,12 @@ final readonly class WallActor
         return new self(null, $tokenHash, $name);
     }
 
+    /** The author of something whose account is gone: what is restored keeps saying nobody. */
+    public static function nobody(): self
+    {
+        return new self(null, null, null);
+    }
+
     public function isGuest(): bool
     {
         return null === $this->user;

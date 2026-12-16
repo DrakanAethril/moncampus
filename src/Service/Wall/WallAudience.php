@@ -11,10 +11,12 @@ use App\Entity\User;
 use App\Entity\Wall;
 use App\Entity\WallGroup;
 use App\Entity\WallOption;
+use App\Enum\WallEventType;
 use App\Repository\GroupBatchRepository;
 use App\Repository\ProgramRepository;
 use App\Repository\UserRepository;
 use App\Service\ClassBoard\ClassBoardPrograms;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * Whom a wall's owner may open it to (« Partager »), and the one place a sharing is written.
@@ -44,6 +46,8 @@ final class WallAudience
         private readonly UserRepository $users,
         private readonly ClassBoardPrograms $classes,
         private readonly GroupBatchRepository $groupBatches,
+        private readonly WallJournal $journal,
+        private readonly TranslatorInterface $translator,
     ) {
     }
 
@@ -159,10 +163,13 @@ final class WallAudience
      * Replaces the wall's audience by what the form names. An id that is neither already there nor
      * offered to this owner is dropped, never refused: the form only ever lists what is offered, so
      * such an id was typed by hand.
+     *
+     * Only the owner shares their wall, so the line of its history is theirs.
      */
     public function share(Wall $wall, WallSharing $sharing): void
     {
         $owner = $wall->getOwner();
+        $before = $this->names($wall);
 
         foreach ($wall->getPrograms()->toArray() as $program) {
             if (!\in_array($program->getId(), $sharing->programIds, true)) {
@@ -210,6 +217,37 @@ final class WallAudience
                 $wall->addMember($person);
             }
         }
+
+        $after = $this->names($wall);
+        $added = array_values(array_diff_key($after, $before));
+        $removed = array_values(array_diff_key($before, $after));
+        if ([] !== $added || [] !== $removed) {
+            $this->journal->record($wall, WallActor::account($owner), WallEventType::SharingChanged, data: ['added' => $added, 'removed' => $removed]);
+        }
+    }
+
+    /**
+     * Everybody the wall is shared with, by the name the history will keep.
+     *
+     * @return array<string, string>
+     */
+    private function names(Wall $wall): array
+    {
+        $names = [];
+        foreach ($wall->getPrograms() as $program) {
+            $names['class'.$program->getId()] = $program->getDisplayShortName();
+        }
+        foreach ($wall->getOptions() as $shared) {
+            $names['option'.$shared->getProgram()->getId().'-'.$shared->getOption()->getId()] = $shared->getProgram()->getDisplayShortName().' · '.$shared->getOption()->getShortName();
+        }
+        foreach ($wall->getGroups() as $shared) {
+            $names['group'.$shared->getGroupBatch()->getId().'-'.$shared->getRank()] = $shared->getGroupBatch()->getName().' · '.$this->translator->trans('programToolsGroupTitleTemplateLabel', ['%n%' => $shared->getRank()]);
+        }
+        foreach ($wall->getMembers() as $member) {
+            $names['person'.$member->getId()] = $member->getDisplayName() ?? $member->getUsername();
+        }
+
+        return $names;
     }
 
     private static function byName(User $a, User $b): int
