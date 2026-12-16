@@ -61,6 +61,9 @@ class FeedbackWriter
         $publicTitle = $this->line($document->string('publicTitle'));
         $welcomeText = $this->paragraphs($document->string('welcomeText'));
         $thanks = $this->paragraphs($document->string('thanks'));
+        if ('' === $thanks) {
+            $problems[] = new FeedbackProblem('thanks', 'feedbackThanksRequiredError');
+        }
         foreach (['name' => [$name, 180], 'publicTitle' => [$publicTitle, 180], 'welcomeText' => [$welcomeText, 500], 'thanks' => [$thanks, 500]] as $field => [$value, $limit]) {
             if (mb_strlen($value) > $limit) {
                 $problems[] = new FeedbackProblem($field, 'feedbackTooLongError', ['%limit%' => $limit]);
@@ -102,7 +105,7 @@ class FeedbackWriter
             ->setPublicTitle('' !== $publicTitle ? $publicTitle : null)
             ->setWelcomeEnabled($document->bool('welcomeEnabled', true))
             ->setWelcomeText('' !== $welcomeText ? $welcomeText : null)
-            ->setThanks('' !== $thanks ? $thanks : null)
+            ->setThanks($thanks)
             ->setTheme($theme)
             ->setProgram($program)
             ->setAudience($audience)

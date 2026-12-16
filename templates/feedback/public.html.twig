@@ -27,7 +27,7 @@
 {% block body %}
     {% set moment = 'feedbackMomentPattern'|trans %}
     {% set className = feedback.program.displayShortName|default('') %}
-    {% set thanks = {icon: 'check', level: 88, title: texts.thanksTitle, text: feedback.thanks ?? texts.thanksText} %}
+    {% set thanks = {icon: 'check', level: 88, text: feedback.thanks} %}
     {% set messages = {
         recorded: thanks,
         already_answered: thanks,
