@@ -110,6 +110,10 @@ class FeatureCoverageTest extends KernelTestCase
                 'app_word_cloud_public_join',
                 'app_word_cloud_public',
                 'app_word_cloud_public_submit',
+                // A public wall's address, /wall/{code} (design/validated/collaborative-walls-v2.md
+                // §5), and every gesture a visitor may make there: App\Controller\Wall\
+                // PublicController asks the feature itself, for the wall's creator, and 404s when off.
+                'app_public_wall_',
             ],
             // The mobile app's own account plumbing. Same reason as the row above, one step later:
             // an account that cannot read its profile cannot be told what it may see.

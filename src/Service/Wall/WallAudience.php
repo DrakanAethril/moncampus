@@ -31,6 +31,9 @@ use Symfony\Contracts\Translation\TranslatorInterface;
  * definition of « the classes this person addresses », test zone included. The lots are the ones a
  * teacher saved or was shared, the rule of every other tool that names a group.
  *
+ * « Public » opens the wall to whoever has its link, without an account: the personnel's walls alone,
+ * a student's never.
+ *
  * The rule bounds what is *added*. Somebody already on a wall stays on it until the owner takes
  * them off - a student who changed class in January does not silently lose the wall they were
  * working on, and a class one no longer teaches is still listed so that it can be unticked.
@@ -47,6 +50,7 @@ final class WallAudience
         private readonly ClassBoardPrograms $classes,
         private readonly GroupBatchRepository $groupBatches,
         private readonly WallJournal $journal,
+        private readonly WallPublicAddress $address,
         private readonly TranslatorInterface $translator,
     ) {
     }
@@ -224,6 +228,24 @@ final class WallAudience
         if ([] !== $added || [] !== $removed) {
             $this->journal->record($wall, WallActor::account($owner), WallEventType::SharingChanged, data: ['added' => $added, 'removed' => $removed]);
         }
+
+        $this->setPublic($wall, $sharing->public && WallAccess::isStaff($owner));
+    }
+
+    private function setPublic(Wall $wall, bool $public): void
+    {
+        $before = $wall->isPublic();
+        if ($public === $before) {
+            return;
+        }
+        if ($public) {
+            $wall->makePublic($wall->getPublicCode() ?? $this->address->newCode());
+        } else {
+            // What visitors could do goes with the link: opened again, the wall is read-only to them.
+            $wall->makePrivate();
+            $wall->setRights($wall->getRights()->withoutVisitors());
+        }
+        $this->journal->change($wall, WallActor::account($wall->getOwner()), WallEventType::PublicChanged, 'public', $before, $public);
     }
 
     /**

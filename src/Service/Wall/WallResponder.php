@@ -129,7 +129,6 @@ final class WallResponder
             'moderates' => $this->access->mayEditWall($wall, $actor),
             'mayComment' => $this->access->mayComment($card, $actor),
             'deletableComments' => $deletableComments,
-            'guest' => $actor->isGuest(),
             'supervises' => WallRole::Supervisor === $this->access->roleOf($wall, $actor),
         ]);
     }

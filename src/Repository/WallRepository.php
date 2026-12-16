@@ -6,6 +6,8 @@ namespace App\Repository;
 
 use App\Entity\User;
 use App\Entity\Wall;
+use App\Entity\WallCard;
+use App\Entity\WallComment;
 use App\Entity\WallGroup;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
@@ -34,6 +36,36 @@ class WallRepository extends ServiceEntityRepository
             ->addOrderBy('w.id', 'DESC')
             ->getQuery()
             ->getResult();
+    }
+
+    public function findOneByPublicCode(string $code): ?Wall
+    {
+        return $this->findOneBy(['publicCode' => strtoupper($code)]);
+    }
+
+    /**
+     * The names already signed on this wall - cards and comments, accounts and visitors - that a
+     * new visitor may not take as their pseudonym; what this visitor wrote themselves apart.
+     *
+     * @return list<string>
+     */
+    public function findAuthorNames(Wall $wall, string $exceptGuestHash): array
+    {
+        $names = ['u'.$wall->getOwner()->getId() => [$wall->getOwner()->getDisplayName(), $wall->getOwner()->getShortDisplayName()]];
+        foreach (['SELECT x, a FROM App\Entity\WallCard x JOIN x.list l LEFT JOIN x.author a WHERE l.wall = :wall', 'SELECT x, a FROM App\Entity\WallComment x JOIN x.card c JOIN c.list l LEFT JOIN x.author a WHERE l.wall = :wall'] as $dql) {
+            /** @var list<WallCard|WallComment> $written */
+            $written = $this->getEntityManager()->createQuery($dql)->setParameter('wall', $wall)->getResult();
+            foreach ($written as $each) {
+                $author = $each->getAuthor();
+                if (null !== $author) {
+                    $names['u'.$author->getId()] = [$author->getDisplayName(), $author->getShortDisplayName()];
+                } elseif (null !== $each->getGuestName() && $each->getGuestTokenHash() !== $exceptGuestHash) {
+                    $names['g'.$each->getGuestName()] = [$each->getGuestName()];
+                }
+            }
+        }
+
+        return array_values(array_filter(array_merge(...array_values($names)), static fn (?string $name): bool => null !== $name));
     }
 
     /**

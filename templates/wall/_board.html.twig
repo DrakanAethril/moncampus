@@ -13,12 +13,12 @@
         <div class="cm-wall-cols">
             {% for entry in board.lists %}
                 {% set list = entry.list %}
-                {% set list_menu = not board.guest and board.role.value != 'supervisor' %}
+                {% set list_menu = board.role.value != 'supervisor' %}
                 <section class="cm-wall-list{{ list.color ? ' has-color' }}{{ list.locked ? ' is-locked' }}" data-list-id="{{ list.id }}"
                          {% if list.color %}style="--cm-wall-list-bg: {{ list.color }}"{% endif %}>
                     <header class="cm-wall-list__head">
                         {% if entry.mayEdit %}
-                            <form class="cm-wall-list__rename" hidden action="{{ path('app_wall_list_rename', {id: list.id}) }}"
+                            <form class="cm-wall-list__rename" hidden action="{{ wall_path('app_wall_list_rename', {id: list.id}) }}"
                                   data-action="submit->wall#submit">
                                 <input type="text" name="title" value="{{ list.title }}" maxlength="120" aria-label="{{ 'wallRenameAction'|trans }}"
                                        data-action="blur->wall#commitRename keydown.esc->wall#cancelRename:stop">
@@ -36,13 +36,16 @@
                                 {% if entry.mayEdit %}
                                     <button type="button" class="cm-wall-menu__item" data-action="wall#startRename">{{ 'wallRenameAction'|trans }}</button>
                                 {% endif %}
+                                {# A visitor at the public address has one wall: nowhere to copy to. #}
+                                {% if not wall_public_page() %}
                                 <button type="button" class="cm-wall-menu__item" data-action="wall#openTransfer"
                                         data-wall-kind-param="list" data-wall-mode-param="copy" data-wall-title-param="{{ list.title }}"
                                         data-wall-modes-param="{{ entry.mayDelete ? 'copy,move' : 'copy' }}"
                                         data-wall-url-param="{{ path('app_wall_list_transfer', {id: list.id}) }}">{{ 'wallCopyListAction'|trans }}</button>
+                                {% endif %}
                                 {% if board.mayAddList %}
                                     <button type="button" class="cm-wall-menu__item" data-action="wall#post"
-                                            data-wall-url-param="{{ path('app_wall_list_duplicate', {id: list.id}) }}">{{ 'wallDuplicateListAction'|trans }}</button>
+                                            data-wall-url-param="{{ wall_path('app_wall_list_duplicate', {id: list.id}) }}">{{ 'wallDuplicateListAction'|trans }}</button>
                                 {% endif %}
                                 {% if entry.mayAddCard %}
                                     <button type="button" class="cm-wall-menu__item" data-action="wall#startAdd">{{ 'wallAddCardMenuAction'|trans }}</button>
@@ -61,7 +64,7 @@
                                         {% for name, color in constant('App\\Service\\Wall\\WallWriter::LIST_COLORS') %}
                                             <button type="button" class="cm-wall-swatch{{ current == color ? ' is-current' }}" style="background: {{ color }}"
                                                     title="{{ name|trans }}" aria-label="{{ name|trans }}" data-action="wall#post"
-                                                    data-wall-url-param="{{ path('app_wall_list_color', {id: list.id}) }}"
+                                                    data-wall-url-param="{{ wall_path('app_wall_list_color', {id: list.id}) }}"
                                                     data-wall-body-param="{{ {color: color}|json_encode }}"></button>
                                         {% endfor %}
                                         {% set free = current not in constant('App\\Service\\Wall\\WallWriter::LIST_COLORS') %}
@@ -69,7 +72,7 @@
                                                {% if free %}style="background: {{ current }}"{% endif %}>
                                             <input type="color" value="{{ current }}" aria-label="{{ 'wallColorOtherLabel'|trans }}"
                                                    data-action="change->wall#pickColor click->wall#keepMenu:stop"
-                                                   data-wall-url-param="{{ path('app_wall_list_color', {id: list.id}) }}">
+                                                   data-wall-url-param="{{ wall_path('app_wall_list_color', {id: list.id}) }}">
                                         </label>
                                     </div>
                                 </div>
@@ -77,7 +80,7 @@
                                 {% if entry.mayDelete %}
                                     <div class="cm-wall-menu__rule"></div>
                                     <button type="button" class="cm-wall-menu__item cm-wall-menu__item--danger" data-action="wall#post:stop"
-                                            data-wall-url-param="{{ path('app_wall_list_delete', {id: list.id}) }}"
+                                            data-wall-url-param="{{ wall_path('app_wall_list_delete', {id: list.id}) }}"
                                             data-wall-confirm-param="{{ 'wallConfirmDeleteAction'|trans }}">{{ 'wallDeleteListAction'|trans }}</button>
                                 {% endif %}
                             </div>
@@ -85,11 +88,11 @@
                     </header>
                     <div class="cm-wall-list__cards">
                         {% for card_entry in entry.cards %}
-                            {{ include('wall/_card.html.twig', {entry: card_entry, wall: wall, moderates: board.mayEditWall, grid: false, list: list}) }}
+                            {{ include('wall/_card.html.twig', {entry: card_entry, wall: wall, moderates: board.mayEditWall and not wall_public_page(), grid: false, list: list}) }}
                         {% endfor %}
                     </div>
                     {% if entry.mayAddCard %}
-                        <form class="cm-wall-add" hidden action="{{ path('app_wall_card_add', {id: list.id}) }}" data-action="submit->wall#submit">
+                        <form class="cm-wall-add" hidden action="{{ wall_path('app_wall_card_add', {id: list.id}) }}" data-action="submit->wall#submit">
                             <textarea name="title" rows="2" maxlength="255" placeholder="{{ 'wallCardTitlePlaceholder'|trans }}" aria-label="{{ 'wallCardTitlePlaceholder'|trans }}"
                                       data-action="keydown.enter->wall#enterSubmits keydown.esc->wall#cancelAdd:stop"></textarea>
                             <div class="cm-wall-add__row">
@@ -102,7 +105,7 @@
                 </section>
             {% endfor %}
             {% if board.mayAddList %}
-                <form class="cm-wall-list cm-wall-list--new" hidden action="{{ path('app_wall_list_add', {id: wall.id}) }}"
+                <form class="cm-wall-list cm-wall-list--new" hidden action="{{ wall_path('app_wall_list_add', {id: wall.id}) }}"
                       data-wall-new-list data-action="submit->wall#submit">
                     <input type="text" name="title" maxlength="120" placeholder="{{ 'wallListNamePlaceholder'|trans }}" aria-label="{{ 'wallListNamePlaceholder'|trans }}"
                            data-action="keydown.esc->wall#cancelAddList:stop">
@@ -119,7 +122,7 @@
             <div class="cm-wall-grid">
                 {% for entry in board.lists %}
                     {% for card_entry in entry.cards %}
-                        {{ include('wall/_card.html.twig', {entry: card_entry, wall: wall, moderates: board.mayEditWall, grid: true, list: entry.list}) }}
+                        {{ include('wall/_card.html.twig', {entry: card_entry, wall: wall, moderates: board.mayEditWall and not wall_public_page(), grid: true, list: entry.list}) }}
                     {% endfor %}
                 {% endfor %}
             </div>

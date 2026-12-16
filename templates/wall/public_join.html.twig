@@ -1,0 +1,21 @@
+{% extends 'layout/public.html.twig' %}
+
+{# /wall without its code (App\Controller\Wall\PublicController::join()): the projected QR screen
+   shows « …/wall » with the code under it, for whoever cannot scan. The card is the public word
+   cloud's. #}
+{% block public_title %}{{ 'wallJoinTitle'|trans }}{% endblock %}
+{% block public_home_url %}{{ path('app_public_wall_join') }}{% endblock %}
+
+{% block public_main %}
+    <div class="cm-wc-pubpage">
+        <form class="cm-wc-card cm-wc-card--pad cm-wc-pubjoin" method="get" action="{{ path('app_public_wall_join') }}" data-turbo="false">
+            <span class="cm-wc-label">{{ 'wallNavLabel'|trans }}</span>
+            <h1 class="cm-wc-pubpage__question">{{ 'wallJoinTitle'|trans }}</h1>
+            <label for="wall-code" class="cm-wc-label">{{ 'wallJoinCodeLabel'|trans }}</label>
+            <input id="wall-code" name="code" class="cm-wc-preview__box cm-wc-pubjoin__code" value="{{ typed }}" required autofocus
+                   autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="120">
+            {% if error %}<p class="cm-wc-pubjoin__error" role="alert">{{ error|trans }}</p>{% endif %}
+            <button type="submit" class="cm-wc-btn cm-wc-btn--lead">{{ 'wallJoinAction'|trans }}</button>
+        </form>
+    </div>
+{% endblock %}

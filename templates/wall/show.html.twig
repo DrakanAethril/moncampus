@@ -82,6 +82,7 @@
             {% endfor %}
         </div>
         {{ include('wall/_window_badge.html.twig', {wall: wall, window: board.window}) }}
+        {% if wall.public %}<twig:Cm:Badge tone="blue">{{ 'wallPublicBadge'|trans }}</twig:Cm:Badge>{% endif %}
         <div class="cm-wall__tools">
             <div class="cm-wall-people">
                 {% for person in people.shown %}{{ include('wall/_avatar.html.twig', {user: person, size: 30}) }}{% endfor %}
@@ -106,6 +107,11 @@
                     <button type="button" class="cm-wall-menu__item cm-wall-menu__item--icon" data-action="wall#enterProjection">
                         <twig:ux:icon name="device-desktop" width="16" height="16"/>{{ 'wallProjectionAction'|trans }}
                     </button>
+                    {% if board.owns and wall.public %}
+                        <a class="cm-wall-menu__item cm-wall-menu__item--icon" href="{{ path('app_wall_qr', {id: wall.id}) }}" data-turbo="false">
+                            <twig:ux:icon name="qrcode" width="16" height="16"/>{{ 'wallQrAction'|trans }}
+                        </a>
+                    {% endif %}
                 </div>
             </div>
             <button type="button" class="cm-wall__exit" hidden data-wall-target="exitFullscreen" data-action="wall#toggleFullscreen">{{ 'wallExitFullscreenAction'|trans }}</button>

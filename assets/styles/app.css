@@ -13923,6 +13923,18 @@ dialog.cm-wall-panel::backdrop { background: rgba(18, 52, 77, .2); }
 .cm-wall-roster__title { font: 600 14px var(--cm-font-ui); color: var(--cm-brand-strong); overflow-wrap: anywhere; }
 .cm-wall-roster__meta { margin-left: auto; font-size: 12px; color: var(--cm-faint); white-space: nowrap; }
 .cm-wall-roster__wall .cm-wall-tile__format { font-size: 12px; }
+/* A public wall: its link in « Partager », and its own page in the public shell, as wide as the
+   window. The canvas loses the shell's bar, the page's padding, the head and the footer. */
+.cm-wall-link { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; font-size: 13px; }
+.cm-wall-link__url { font-weight: 600; overflow-wrap: anywhere; }
+.cm-wall-link__qr { margin-left: auto; font-weight: 600; }
+.cm-wall-menu a.cm-wall-menu__item { text-decoration: none; }
+.cm-wall-dialog--name { width: min(420px, calc(100vw - 32px)); }
+.cm-wall-dialog__error { margin: 0; font-size: 13px; color: var(--cm-red-tx); }
+.cm-pub--wall .cm-pub__main { max-width: none; padding: 8px 26px 16px; }
+.cm-pub--wall .cm-wall { padding-bottom: 0; }
+.cm-pub--wall .cm-wall-canvas { height: max(440px, calc(100dvh - 214px)); }
+@media (max-width: 600px) { .cm-pub--wall .cm-pub__main { padding: 6px 14px 14px; } }
 .cm-wall-notice { margin: 0; font-size: 13px; color: var(--cm-muted); }
 
 /* « Historique » of a wall: a day, its lines, and what each unfolds on. */

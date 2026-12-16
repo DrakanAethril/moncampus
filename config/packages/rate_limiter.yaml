@@ -26,6 +26,15 @@ framework:
             limit: 600
             interval: '10 minutes'
 
+        # A visitor without an account writing on a public wall (App\Controller\Wall\
+        # PublicController), keyed "ip:<address>": every gesture is one token, a drag included. A
+        # whole class sits behind one address, so the ceiling is a class working hard for ten
+        # minutes - what it stops is a script.
+        wall_guest:
+            policy: sliding_window
+            limit: 1200
+            interval: '10 minutes'
+
         # Guards the logged-out "send me a magic login link" form (see
         # PublicMagicLoginController) - the same shared factory is consumed twice per request,
         # once keyed "ip:<ip>" and once "email:<contactEmail>" (both must pass), so a single IP
