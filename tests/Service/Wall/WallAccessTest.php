@@ -19,6 +19,8 @@ use App\Enum\WallCardStatus;
 use App\Enum\WallFormat;
 use App\Enum\WallRole;
 use App\Repository\ProgramRepository;
+use App\Repository\ProgramStudentOptionRepository;
+use App\Service\ProgramSubsetMembers;
 use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallActor;
 use App\Service\Wall\WallReach;
@@ -50,7 +52,7 @@ class WallAccessTest extends TestCase
             fn (User $teacher, array $students): bool => $this->program->getTeachers()->contains($teacher)
                 && [] !== array_filter($students, fn (User $student): bool => $this->program->getStudents()->contains($student)),
         );
-        $this->access = new WallAccess(new WallSupervisors($programs), new WallReach(), new WallWindow());
+        $this->access = new WallAccess(new WallSupervisors($programs), new WallReach(new ProgramSubsetMembers($this->createStub(ProgramStudentOptionRepository::class))), new WallWindow());
         $this->teacher = $this->user(['ROLE_TEACHER'], 'teacher');
         $this->colleague = $this->user(['ROLE_TEACHER'], 'colleague');
         $this->student = $this->user(['ROLE_STUDENT'], 'student');

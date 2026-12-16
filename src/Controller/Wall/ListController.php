@@ -13,6 +13,7 @@ use App\Service\PostValue;
 use App\Service\QueryValue;
 use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallAudience;
+use App\Service\Wall\WallSharing;
 use App\Service\Wall\WallTimeLabel;
 use App\Service\Wall\WallWriter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -51,7 +52,7 @@ class ListController extends AbstractController
                 'meta' => $shared ? ($wall->getOwner()->getDisplayName() ?? $wall->getOwner()->getUsername()) : $timeLabel->ago($wall->getUpdatedAt(), $now),
             ], $shared ? $walls->findSharedWith($user) : $walls->findOwnedBy($user)),
             'formats' => WallFormat::cases(),
-            'classes' => $audience->classesFor($user),
+            'classes' => $audience->sharingFor($user),
         ]);
     }
 
@@ -66,7 +67,7 @@ class ListController extends AbstractController
             PostValue::string($request, 'title'),
             WallFormat::tryFrom(PostValue::string($request, 'format')) ?? WallFormat::Columns,
         );
-        $audience->share($wall, PostValue::intList($request, 'programs'), PostValue::intList($request, 'members'));
+        $audience->share($wall, WallSharing::fromRequest($request));
         $entityManager->flush();
 
         return $this->redirectToRoute('app_wall_show', ['id' => $wall->getId()]);

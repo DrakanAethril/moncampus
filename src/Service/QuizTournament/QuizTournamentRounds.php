@@ -13,10 +13,10 @@ use App\Entity\QuizTournamentRound;
 use App\Entity\User;
 use App\Enum\QuizTournamentDuelOrigin;
 use App\Repository\GroupBatchRepository;
-use App\Repository\ProgramStudentOptionRepository;
 use App\Repository\QuizTournamentDuelRepository;
 use App\Repository\QuizTournamentPlayerRepository;
 use App\Repository\QuizTournamentRoundRepository;
+use App\Service\ProgramSubsetMembers;
 use App\Service\StructureTargeting\StructureTargeting;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Lock\LockFactory;
@@ -61,7 +61,7 @@ class QuizTournamentRounds
         private readonly QuizTournamentRoundRepository $rounds,
         private readonly QuizTournamentPlayerRepository $players,
         private readonly QuizTournamentDuelRepository $duels,
-        private readonly ProgramStudentOptionRepository $studentOptions,
+        private readonly ProgramSubsetMembers $subsets,
         private readonly GroupBatchRepository $groupBatches,
         private readonly QuizTournamentDuelFactory $factory,
         private readonly QuizTournamentStandingsAssembler $standings,
@@ -387,9 +387,10 @@ class QuizTournamentRounds
     }
 
     /**
-     * A round's restriction, read on the day: an Option's students of the class, or a group's
-     * members as the lot holds them now; null for the whole class. A lot deleted since leaves an
-     * empty group - nobody new is expected - never the whole class.
+     * A round's restriction, read on the day (App\Service\ProgramSubsetMembers): an Option's
+     * students of the class, or a group's members as the lot holds them now; null for the whole
+     * class. A lot deleted since leaves an empty group - nobody new is expected - never the whole
+     * class.
      *
      * $student narrows the Option's reading to one person (isExpected()).
      *
@@ -397,22 +398,18 @@ class QuizTournamentRounds
      */
     private function restrictionIds(QuizTournamentRound $round, ?User $student = null): ?array
     {
+        $program = $round->getProgram();
         $option = $round->getRestrictedOption();
         if (null !== $option) {
             if (null !== $student) {
-                $options = $this->studentOptions->findOptionsForStudent($round->getProgram(), $student);
-
-                return \in_array($option, $options, true) ? [(int) $student->getId()] : [];
+                return $this->subsets->isInOption($program, $option, $student) ? [(int) $student->getId()] : [];
             }
 
-            return array_map(
-                static fn (User $user): int => (int) $user->getId(),
-                $this->studentOptions->findStudentsForProgramAndOptions($round->getProgram(), [$option]),
-            );
+            return $this->subsets->optionStudentIds($program, $option);
         }
 
         if (null !== $round->getRestrictedGroupIndex()) {
-            return $round->restrictedGroupMemberIds() ?? [];
+            return $this->subsets->groupStudentIds($round->getRestrictedGroupBatch(), $round->getRestrictedGroupIndex());
         }
 
         return null;

@@ -145,6 +145,33 @@ class UserRepository extends ServiceEntityRepository
     }
 
     /**
+     * The active students of these classes, narrowed by a typed name - the people picker of a wall
+     * a teacher shares.
+     *
+     * @param list<Program> $programs
+     *
+     * @return list<User>
+     */
+    public function searchStudentsOfPrograms(array $programs, string $search, int $limit): array
+    {
+        if ([] === $programs) {
+            return [];
+        }
+
+        $qb = $this->createQueryBuilder('u')
+            ->where('u.inactiveDate IS NULL')
+            ->andWhere('EXISTS (SELECT 1 FROM App\Entity\Program p WHERE u MEMBER OF p.students AND p IN (:programs))')
+            ->setParameter('programs', $programs)
+            ->orderBy('u.firstname', 'ASC')
+            ->addOrderBy('u.lastname', 'ASC')
+            ->addOrderBy('u.username', 'ASC')
+            ->setMaxResults($limit);
+        $this->applyListingSearch($qb, $search);
+
+        return $qb->getQuery()->getResult();
+    }
+
+    /**
      * Students, former ones included - « Ajouter un accueil » records the history of the vivier,
      * and a student of 2019 left long ago. Same test-world asymmetry as searchTutors() below, and
      * the same reason for picking the role in PHP.

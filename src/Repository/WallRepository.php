@@ -6,6 +6,7 @@ namespace App\Repository;
 
 use App\Entity\User;
 use App\Entity\Wall;
+use App\Entity\WallGroup;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -76,9 +77,10 @@ class WallRepository extends ServiceEntityRepository
     }
 
     /**
-     * « Partagés avec moi »: the walls somebody else owns and opened to this person, by name or
-     * through one of their classes. The same two doors App\Service\Wall\WallAccess::roleOf() reads -
-     * this is the listing, that is the rule, and every wall is asked again when it is opened.
+     * « Partagés avec moi »: the walls somebody else owns and opened to this person - by name, or
+     * through one of their classes, an Option or a group of it. The same doors
+     * App\Service\Wall\WallReach reads - this is the listing, that is the rule, and every wall is
+     * asked again when it is opened.
      *
      * @return list<Wall>
      */
@@ -92,14 +94,46 @@ class WallRepository extends ServiceEntityRepository
             ->orderBy('w.updatedAt', 'DESC')
             ->addOrderBy('w.id', 'DESC');
 
+        $doors = [':user MEMBER OF w.members'];
         $programIds = $this->programs->findIdsWithUserAsStudent($user);
-        if ([] === $programIds) {
-            $qb->andWhere(':user MEMBER OF w.members');
-        } else {
-            $qb->andWhere(':user MEMBER OF w.members OR EXISTS (SELECT 1 FROM App\Entity\Program p WHERE p MEMBER OF w.programs AND p.id IN (:programIds))')
-                ->setParameter('programIds', $programIds);
+        if ([] !== $programIds) {
+            $doors[] = 'EXISTS (SELECT 1 FROM App\Entity\Program p WHERE p MEMBER OF w.programs AND p.id IN (:programIds))';
+            $doors[] = 'EXISTS (SELECT 1 FROM App\Entity\WallOption wo, App\Entity\ProgramStudentOption pso WHERE wo.wall = w AND wo.program IN (:programIds) AND pso.program = wo.program AND pso.option = wo.option AND pso.student = :user)';
+            $qb->setParameter('programIds', $programIds);
+
+            $throughGroups = $this->idsThroughGroups($user, $programIds);
+            if ([] !== $throughGroups) {
+                $doors[] = 'w.id IN (:groupWallIds)';
+                $qb->setParameter('groupWallIds', $throughGroups);
+            }
         }
+        $qb->andWhere(implode(' OR ', $doors));
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * The walls shared with a group this student is in. A lot keeps its groups in one JSON column,
+     * so the membership is read here rather than asked of the database.
+     *
+     * @param list<int> $programIds
+     *
+     * @return list<int>
+     */
+    private function idsThroughGroups(User $user, array $programIds): array
+    {
+        /** @var list<WallGroup> $shared */
+        $shared = $this->getEntityManager()->createQuery(
+            'SELECT g, b FROM App\Entity\WallGroup g JOIN g.groupBatch b WHERE b.program IN (:programIds)',
+        )->setParameter('programIds', $programIds)->getResult();
+
+        $ids = [];
+        foreach ($shared as $group) {
+            if (\in_array($user->getId(), $group->getGroupBatch()->getGroups()[$group->getGroupIndex()] ?? [], true)) {
+                $ids[] = (int) $group->getWall()->getId();
+            }
+        }
+
+        return array_values(array_unique($ids));
     }
 }

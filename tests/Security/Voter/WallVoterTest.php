@@ -10,7 +10,9 @@ use App\Entity\WallComment;
 use App\Entity\WallList;
 use App\Enum\WallFormat;
 use App\Repository\ProgramRepository;
+use App\Repository\ProgramStudentOptionRepository;
 use App\Security\Voter\WallVoter;
+use App\Service\ProgramSubsetMembers;
 use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallReach;
 use App\Service\Wall\WallRights;
@@ -85,7 +87,7 @@ class WallVoterTest extends VoterTestCase
 
     private function voter(): WallVoter
     {
-        return new WallVoter(new WallAccess(new WallSupervisors($this->createStub(ProgramRepository::class)), new WallReach(), new WallWindow()));
+        return new WallVoter(new WallAccess(new WallSupervisors($this->createStub(ProgramRepository::class)), new WallReach(new ProgramSubsetMembers($this->createStub(ProgramStudentOptionRepository::class))), new WallWindow()));
     }
 
     /** @return array{Wall, WallCard, WallComment} */

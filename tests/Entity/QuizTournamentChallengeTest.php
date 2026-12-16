@@ -142,11 +142,12 @@ class QuizTournamentChallengeTest extends TestCase
         $batch = new GroupBatch($program, $this->alice, 'TP', [[1, 2], [3, 4, 5]]);
 
         $round->restrictToGroup($batch, 1);
-        self::assertSame([3, 4, 5], $round->restrictedGroupMemberIds());
+        self::assertSame($batch, $round->getRestrictedGroupBatch());
+        self::assertSame(1, $round->getRestrictedGroupIndex());
 
         $round->restrictToOption(new Option('SISR', 'SISR', '#336699'));
         self::assertNull($round->getRestrictedGroupBatch());
-        self::assertNull($round->restrictedGroupMemberIds());
+        self::assertNull($round->getRestrictedGroupIndex());
         self::assertSame(QuizTournamentRoundStatus::Open, $round->getStatus());
 
         $round->markPaired(new \DateTimeImmutable(), null);

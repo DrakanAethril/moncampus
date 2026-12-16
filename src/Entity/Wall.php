@@ -18,8 +18,9 @@ use Doctrine\ORM\Mapping as ORM;
  * holding cards, a Trello and a Padlet in one. Named « mur » because « tableau » was taken by the
  * virtual board (App\Entity\ClassBoard), which is a different tool.
  *
- * A wall is its owner's. It is opened to others in two ways, and both are the owner's gesture
- * alone: named people ($members) and whole classes ($programs). What each of them may then do is
+ * A wall is its owner's. It is opened to others by the owner's gesture alone: named people
+ * ($members), whole classes ($programs), an Option of a class ($options), a group of a saved lot
+ * ($groups), anybody by its link ($public). What each of them may then do is
  * App\Service\Wall\WallAccess's business and nothing else's - nothing here reads a role.
  *
  * The settings of the handoff's « Paramètres du mur » panel are columns of this row: four
@@ -58,6 +59,14 @@ class Wall
     #[ORM\ManyToMany(targetEntity: Program::class)]
     #[ORM\JoinTable(name: 'wall_program')]
     private Collection $programs;
+
+    /** @var Collection<int, WallOption> */
+    #[ORM\OneToMany(targetEntity: WallOption::class, mappedBy: 'wall', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $options;
+
+    /** @var Collection<int, WallGroup> */
+    #[ORM\OneToMany(targetEntity: WallGroup::class, mappedBy: 'wall', cascade: ['persist', 'remove'], orphanRemoval: true)]
+    private Collection $groups;
 
     /** @var Collection<int, WallList> */
     #[ORM\OneToMany(mappedBy: 'wall', targetEntity: WallList::class, cascade: ['persist', 'remove'])]
@@ -127,6 +136,8 @@ class Wall
         $this->format = $format;
         $this->members = new ArrayCollection();
         $this->programs = new ArrayCollection();
+        $this->options = new ArrayCollection();
+        $this->groups = new ArrayCollection();
         $this->lists = new ArrayCollection();
         $this->createdAt = new \DateTimeImmutable();
         $this->updatedAt = $this->createdAt;
@@ -217,9 +228,53 @@ class Wall
         return $this;
     }
 
+    /** @return Collection<int, WallOption> */
+    public function getOptions(): Collection
+    {
+        return $this->options;
+    }
+
+    public function addOption(Program $program, Option $option): static
+    {
+        if (!$this->options->exists(static fn (int $index, WallOption $each): bool => $each->isOf($program, $option))) {
+            $this->options->add(new WallOption($this, $program, $option));
+        }
+
+        return $this;
+    }
+
+    public function removeOption(WallOption $option): static
+    {
+        $this->options->removeElement($option);
+
+        return $this;
+    }
+
+    /** @return Collection<int, WallGroup> */
+    public function getGroups(): Collection
+    {
+        return $this->groups;
+    }
+
+    public function addGroup(GroupBatch $batch, int $groupIndex): static
+    {
+        if (!$this->groups->exists(static fn (int $index, WallGroup $each): bool => $each->isOf($batch, $groupIndex))) {
+            $this->groups->add(new WallGroup($this, $batch, $groupIndex));
+        }
+
+        return $this;
+    }
+
+    public function removeGroup(WallGroup $group): static
+    {
+        $this->groups->removeElement($group);
+
+        return $this;
+    }
+
     public function isShared(): bool
     {
-        return !$this->members->isEmpty() || !$this->programs->isEmpty();
+        return !$this->members->isEmpty() || !$this->programs->isEmpty() || !$this->options->isEmpty() || !$this->groups->isEmpty();
     }
 
     /** @return Collection<int, WallList> */

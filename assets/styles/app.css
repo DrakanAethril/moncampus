@@ -13519,6 +13519,12 @@ textarea.cm-wall-input { font-weight: 400; line-height: 1.5; resize: vertical; }
 .cm-wall-chip--solid span { color: var(--cm-ink); }
 .cm-wall-chip--solid input:checked + span { background: var(--cm-brand); color: #fff; }
 
+/* « Options et groupes »: one fold per class. */
+.cm-wall-subsets { border: 1px solid var(--cm-border-soft); border-radius: 10px; max-height: 260px; overflow-y: auto; }
+.cm-wall-subset + .cm-wall-subset { border-top: 1px solid var(--cm-border-soft); }
+.cm-wall-subset summary { cursor: pointer; padding: 9px 12px; font: 600 13px var(--cm-font-ui); color: var(--cm-ink); }
+.cm-wall-subset .cm-wall-chips { padding: 2px 12px 12px; }
+
 /* The segmented switch: Colonnes / Grille beside the title, Copier / Déplacer in the dialog. */
 .cm-wall-seg { display: inline-flex; background: var(--cm-wall-seg); border-radius: 9px; padding: 3px; gap: 2px; align-self: flex-start; }
 .cm-wall-seg--soft { background: var(--cm-border-soft); }
