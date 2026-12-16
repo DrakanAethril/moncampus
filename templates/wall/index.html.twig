@@ -3,7 +3,7 @@
 {# « Murs collaboratifs », the list (design/design_handoff_murs_collaboratifs, screens 1 and 2).
    Two segments of trail: the screen hangs off the Outils menu, which is a menu and not a page - the
    handoff's « Outils » segment has nowhere to lead. Two tabs, not three: there are no template
-   walls. « Nouveau mur » is a <dialog> holding a plain form, answered by a redirect onto the wall. #}
+   walls. « Nouveau mur » is a page of its own (wall/new.html.twig). #}
 
 {% block title %}{{ 'wallNavLabel'|trans }}{% endblock %}
 
@@ -16,47 +16,9 @@
 {% block page_title %}{{ 'wallNavLabel'|trans }}{% endblock %}
 
 {% block page_actions %}
-    <div data-controller="wall-list">
-        <twig:Cm:Button variant="primary" data-action="wall-list#open">
-            <twig:ux:icon name="plus" width="16" height="16"/>{{ 'wallNewAction'|trans }}
-        </twig:Cm:Button>
-
-        <dialog class="cm-wall-dialog cm-wall-dialog--new" data-wall-list-target="dialog" aria-labelledby="wall-new-title">
-            <form method="post" action="{{ path('app_wall_create') }}">
-                <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
-                <header class="cm-wall-dialog__head">
-                    <h2 class="cm-wall-dialog__title" id="wall-new-title">{{ 'wallNewHeading'|trans }}</h2>
-                    <button type="button" class="cm-wall-close" data-action="wall-list#close" aria-label="{{ 'wallCloseAction'|trans }}">×</button>
-                </header>
-                <div class="cm-wall-dialog__body">
-                    <div class="cm-wall-field">
-                        <label class="cm-wall-label" for="wall-new-name">{{ 'wallTitleLabel'|trans }}</label>
-                        <input class="cm-wall-input" id="wall-new-name" type="text" name="title" maxlength="255" required
-                               placeholder="{{ 'wallTitlePlaceholder'|trans }}" data-wall-list-target="title">
-                    </div>
-                    <div class="cm-wall-field">
-                        <span class="cm-wall-label">{{ 'wallFormatLabel'|trans }}</span>
-                        <div class="cm-wall-formats" role="radiogroup" aria-label="{{ 'wallFormatLabel'|trans }}">
-                            {% for format in formats %}
-                                <label class="cm-wall-format">
-                                    <input type="radio" name="format" value="{{ format.value }}" {{ loop.first ? 'checked' }}>
-                                    <span class="cm-wall-format__sketch cm-wall-format__sketch--{{ format.value }}" aria-hidden="true">
-                                        {% for i in 1..(format.value == 'columns' ? 3 : 6) %}<i></i>{% endfor %}
-                                    </span>
-                                    <span class="cm-wall-format__name">{{ format.labelKey|trans }}</span>
-                                </label>
-                            {% endfor %}
-                        </div>
-                    </div>
-                    {{ include('wall/_share_fields.html.twig', {classes: classes, wall: null, id: 'wall-new'}) }}
-                </div>
-                <footer class="cm-wall-dialog__foot">
-                    <twig:Cm:Button variant="outline" data-action="wall-list#close">{{ 'wallCancelAction'|trans }}</twig:Cm:Button>
-                    <twig:Cm:Button variant="primary" type="submit">{{ 'wallCreateAction'|trans }}</twig:Cm:Button>
-                </footer>
-            </form>
-        </dialog>
-    </div>
+    <twig:Cm:Button variant="primary" :href="path('app_wall_new')">
+        <twig:ux:icon name="plus" width="16" height="16"/>{{ 'wallNewAction'|trans }}
+    </twig:Cm:Button>
 {% endblock %}
 
 {% block main %}

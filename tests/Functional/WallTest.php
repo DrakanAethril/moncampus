@@ -90,6 +90,48 @@ class WallTest extends FunctionalTestCase
         self::assertCount(2, $crawler->filter('.cm-wall-tile'));
     }
 
+    /**
+     * A page of its own: the class first, its Options only once it is chosen, and « public » off.
+     */
+    public function testTheCreationPageAsksForTheClassBeforeItsOptions(): void
+    {
+        $this->client->loginUser($this->teacher);
+        $crawler = $this->client->request('GET', '/walls/new');
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $crawler->filter('.cm-wall-subset'), 'Nothing to narrow this class by.');
+        self::assertCount(1, $crawler->filter('.cm-wall-chip input[name="programs[]"]'));
+        self::assertCount(1, $crawler->filter('input[name="public"]:not([checked])'));
+
+        $option = (new Option('Solutions logicielles', 'SLAM', '#336699'))->setCreatedBy($this->em()->getReference(User::class, $this->teacher->getId()));
+        $this->em()->persist($option);
+        $this->em()->getReference(Program::class, $this->program->getId())->addOption($option);
+        $this->em()->flush();
+
+        $crawler = $this->client->request('GET', '/walls/new');
+        $subset = $crawler->filter('.cm-wall-subset');
+        self::assertCount(1, $subset);
+        self::assertNotNull($subset->attr('hidden'));
+        self::assertSame(['Toute la classe', 'SLAM'], $subset->filter('.cm-wall-chip')->each(static fn ($node): string => $node->text()));
+        self::assertNull($crawler->filter('[data-wall-sharing-target="pick"]')->attr('name'), 'The class itself is « Toute la classe ».');
+
+        $this->client->request('POST', '/walls', [
+            '_token' => $this->csrfToken('wall'),
+            'title' => 'Pour les SLAM',
+            'format' => 'columns',
+            'options' => [$this->program->getId() => [$option->getId()]],
+        ]);
+        $wall = $this->em()->getRepository(Wall::class)->findOneBy(['title' => 'Pour les SLAM']);
+        self::assertInstanceOf(Wall::class, $wall);
+        self::assertFalse($wall->isPublic());
+        self::assertCount(0, $wall->getPrograms());
+        self::assertCount(1, $wall->getOptions());
+
+        // « Partager » opens on what was chosen.
+        $crawler = $this->open($this->teacher, $wall);
+        self::assertNull($crawler->filter('.cm-wall-subset')->attr('hidden'));
+        self::assertCount(1, $crawler->filter('.cm-wall-subset input[checked]'));
+    }
+
     public function testACardIsWrittenFilledMovedAndDeleted(): void
     {
         $wall = $this->wall($this->teacher);
@@ -542,9 +584,9 @@ class WallTest extends FunctionalTestCase
 
         // The student is told, where they share, who else reads their walls.
         $this->client->loginUser($this->student);
-        self::assertStringContainsString('Les enseignants de votre classe peuvent consulter vos murs.', $this->client->request('GET', '/walls')->html());
+        self::assertStringContainsString('Les enseignants de votre classe peuvent consulter vos murs.', $this->client->request('GET', '/walls/new')->html());
         $this->client->loginUser($this->teacher);
-        self::assertStringNotContainsString('Les enseignants de votre classe', $this->client->request('GET', '/walls')->html());
+        self::assertStringNotContainsString('Les enseignants de votre classe', $this->client->request('GET', '/walls/new')->html());
     }
 
     public function testAPictureAndAFileReachACardThroughTheStagingEndpoint(): void

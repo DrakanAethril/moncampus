@@ -1521,10 +1521,10 @@ class RoleAccessSmokeTest extends FunctionalTestCase
      */
     public function testWallsBelongToThoseTheyWereOpenedTo(): void
     {
-        $this->assertScreens($this->teacher, ['/walls' => 200, '/walls?tab=shared' => 200, '/walls?tab=' => 200]);
-        $this->assertScreens($this->student, ['/walls' => 200]);
-        $this->assertScreens($this->admin, ['/walls' => 200]);
-        $this->assertScreens($this->tutor, ['/walls' => 404]);
+        $this->assertScreens($this->teacher, ['/walls' => 200, '/walls?tab=shared' => 200, '/walls?tab=' => 200, '/walls/new' => 200]);
+        $this->assertScreens($this->student, ['/walls' => 200, '/walls/new' => 200]);
+        $this->assertScreens($this->admin, ['/walls' => 200, '/walls/new' => 200]);
+        $this->assertScreens($this->tutor, ['/walls' => 404, '/walls/new' => 404]);
 
         $entityManager = static::getContainer()->get(EntityManagerInterface::class);
         $wall = new Wall($entityManager->getReference(User::class, $this->teacher->getId()), 'Mur du smoke test', WallFormat::Columns);
