@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace App\Tests\Functional;
 
+use App\Entity\GroupBatch;
+use App\Entity\Option;
 use App\Entity\Program;
+use App\Entity\ProgramStudentOption;
 use App\Entity\User;
 use App\Entity\Wall;
 use App\Entity\WallCard;
@@ -324,14 +327,15 @@ class WallTest extends FunctionalTestCase
         $wall = $this->wall($this->teacher);
         $this->open($this->teacher, $wall);
 
-        self::assertSame(['Wall.colleague Test'], $this->people('colleague'));
-        // Students are not offered one by one to a teacher: a class is.
-        self::assertSame([], $this->people('wall.student'));
+        self::assertSame(['Wall.colleague Test · personnel'], $this->people('colleague'));
+        // The students of one's own classes are offered by name too, told apart from colleagues.
+        self::assertSame(['Wall.student Test · étudiant'], $this->people('wall.student'));
+        self::assertSame([], $this->people('stranger'));
 
         $this->client->request('POST', '/walls/'.$wall->getId().'/sharing', [
             '_token' => $this->csrfToken('wall'),
             'programs' => [$this->program->getId()],
-            'members' => [$this->colleague->getId(), $this->student->getId()],
+            'members' => [$this->colleague->getId(), $this->stranger->getId()],
         ]);
         self::assertResponseRedirects('/walls/'.$wall->getId());
         $wall = $this->fresh($wall);
@@ -364,11 +368,62 @@ class WallTest extends FunctionalTestCase
         self::assertCount(0, $other->getPrograms());
     }
 
+    public function testAWallIsSharedWithAnOptionAGroupAndNamedStudents(): void
+    {
+        $program = $this->em()->getReference(Program::class, $this->program->getId());
+        $slam = (new Option('Solutions logicielles', 'SLAM', '#336699'))->setCreatedBy($this->em()->getReference(User::class, $this->teacher->getId()));
+        $this->em()->persist($slam);
+        $program->addOption($slam);
+        $student = $this->em()->getReference(User::class, $this->student->getId());
+        $this->em()->persist(new ProgramStudentOption($program, $student, $slam));
+        $lot = new GroupBatch($program, $this->em()->getReference(User::class, $this->teacher->getId()), 'TP réseau', [[(int) $this->student->getId()], [(int) $this->classmate->getId()]]);
+        $foreignLot = new GroupBatch($program, $this->em()->getReference(User::class, $this->colleague->getId()), 'Lot du collègue', [[(int) $this->classmate->getId()]]);
+        $this->em()->persist($lot);
+        $this->em()->persist($foreignLot);
+        $this->em()->flush();
+        $wall = $this->wall($this->teacher);
+        $url = '/walls/'.$wall->getId();
+
+        // The form lists the Options and the groups of the lots one may read, class by class.
+        $crawler = $this->open($this->teacher, $wall);
+        self::assertStringContainsString('SLAM', $crawler->filter('.cm-wall-subset')->text());
+        self::assertStringContainsString('TP réseau · Groupe 2', $crawler->filter('.cm-wall-subset')->text());
+        self::assertStringNotContainsString('Lot du collègue', $crawler->filter('.cm-wall-subset')->text());
+
+        // An Option opens the wall to its students and to nobody else of the class.
+        $this->share($wall, ['options' => [$program->getId() => [$slam->getId()]]]);
+        $this->assertScreens($this->student, [$url => 200]);
+        self::assertCount(1, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+        $this->assertScreens($this->classmate, [$url => 404]);
+        self::assertCount(0, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+
+        // A group replaces it: the second one of the lot. A colleague's own lot is dropped.
+        $this->share($wall, ['groups' => [$lot->getId() => [2], $foreignLot->getId() => [1]]]);
+        self::assertCount(1, $this->fresh($wall)->getGroups());
+        $this->assertScreens($this->student, [$url => 404]);
+        $this->assertScreens($this->classmate, [$url => 200]);
+        self::assertCount(1, $this->client->request('GET', '/walls?tab=shared')->filter('.cm-wall-tile'));
+        // Posted again as the form would: nothing is doubled, the group stays.
+        $this->share($wall, ['groups' => [$lot->getId() => [2]]]);
+        self::assertCount(1, $this->fresh($wall)->getGroups());
+
+        // The lot deleted, the wall is open to nobody through it.
+        $this->em()->remove($this->em()->find(GroupBatch::class, $lot->getId()) ?? throw new \LogicException());
+        $this->em()->flush();
+        $this->assertScreens($this->classmate, [$url => 404]);
+
+        // A student named by a teacher, among their classes' students alone.
+        $this->share($wall, ['members' => [$this->classmate->getId(), $this->stranger->getId()]]);
+        $this->assertScreens($this->classmate, [$url => 200]);
+        $this->assertScreens($this->stranger, [$url => 404]);
+        $this->assertScreens($this->student, [$url => 404]);
+    }
+
     public function testAStudentInvitesClassmatesAndTheirTeachersAndNobodyElse(): void
     {
         $this->client->loginUser($this->student);
         $this->client->request('GET', '/walls');
-        self::assertSame(['Wall.classmate Test', 'Wall.teacher Test'], $this->people(''));
+        self::assertSame(['Wall.classmate Test · étudiant', 'Wall.teacher Test · personnel'], $this->people(''));
 
         $this->client->request('POST', '/walls', [
             '_token' => $this->csrfToken('wall'),
@@ -567,6 +622,14 @@ class WallTest extends FunctionalTestCase
         $state = (array) json_decode((string) $this->client->getResponse()->getContent(), true);
 
         return $state;
+    }
+
+    /** @param array<string, mixed> $audience the sharing form, as its owner posts it */
+    private function share(Wall $wall, array $audience): void
+    {
+        $this->open($this->teacher, $wall);
+        $this->client->request('POST', '/walls/'.$wall->getId().'/sharing', ['_token' => $this->csrfToken('wall'), ...$audience]);
+        self::assertResponseRedirects('/walls/'.$wall->getId());
     }
 
     /** @return list<string> */

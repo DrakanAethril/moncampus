@@ -14,7 +14,6 @@ use App\Repository\ProgramRepository;
 use App\Repository\WallRepository;
 use App\Security\Voter\WallVoter;
 use App\Service\JsonRequestPayload;
-use App\Service\PostValue;
 use App\Service\QueryValue;
 use App\Service\Wall\WallAccess;
 use App\Service\Wall\WallAudience;
@@ -24,6 +23,7 @@ use App\Service\Wall\WallReach;
 use App\Service\Wall\WallRefusal;
 use App\Service\Wall\WallResponder;
 use App\Service\Wall\WallRights;
+use App\Service\Wall\WallSharing;
 use App\Service\Wall\WallWriter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -35,6 +35,7 @@ use Symfony\Component\Mercure\Authorization;
 use Symfony\Component\Mercure\HubInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * A wall itself (design/design_handoff_murs_collaboratifs, screens 3, 6 and 7): the page, the
@@ -72,7 +73,7 @@ class WallController extends AbstractController
             'supervisedClass' => WallRole::Supervisor === $board['role'] ? $this->classReadFrom($request, $programs) : null,
             'view' => $wall->getFormat(),
             'people' => $view->people($wall),
-            'classes' => $board['owns'] ? $this->offeredClasses($wall, $audience) : [],
+            'classes' => $board['owns'] ? $audience->sharingFor($wall->getOwner(), $wall) : [],
             'settings' => $responder->settings($wall),
             'backgroundColors' => WallWriter::BACKGROUND_COLORS,
             'rightsRows' => $this->rightsRows($wall, $reach),
@@ -135,7 +136,7 @@ class WallController extends AbstractController
         $this->assertCsrf($request);
         $wall = $this->wall($id, $entityManager, WallVoter::OWN);
 
-        $audience->share($wall, PostValue::intList($request, 'programs'), PostValue::intList($request, 'members'));
+        $audience->share($wall, WallSharing::fromRequest($request));
         $responder->commit($wall);
         $this->addFlash('success', 'wallSharingSavedFlashMessage');
 
@@ -162,7 +163,7 @@ class WallController extends AbstractController
      * what App\Service\Wall\WallAudience allows this person to add, and nothing wider.
      */
     #[Route(path: '/walls/people', name: 'app_wall_people', methods: ['GET'])]
-    public function people(Request $request, WallAudience $audience): JsonResponse
+    public function people(Request $request, WallAudience $audience, TranslatorInterface $translator): JsonResponse
     {
         $limit = 20;
         $people = $audience->peopleFor($this->currentUser(), QueryValue::trimmed($request, 'q'), $limit);
@@ -170,7 +171,7 @@ class WallController extends AbstractController
         return $this->json([
             'results' => array_map(static fn (User $person): array => [
                 'id' => $person->getId(),
-                'text' => $person->getDisplayName() ?? $person->getUsername(),
+                'text' => \sprintf('%s · %s', $person->getDisplayName() ?? $person->getUsername(), $translator->trans(WallAccess::isStaff($person) ? 'wallPersonStaffLabel' : 'wallPersonStudentLabel')),
             ], $people),
             'pagination' => ['more' => \count($people) === $limit],
         ]);
@@ -237,21 +238,5 @@ class WallController extends AbstractController
         }
 
         return null;
-    }
-
-    /**
-     * The classes the sharing dialog lists: the ones the owner may add, plus the ones already on
-     * the wall - a class one no longer teaches has to stay listed to be unticked.
-     *
-     * @return list<Program>
-     */
-    private function offeredClasses(Wall $wall, WallAudience $audience): array
-    {
-        $classes = [];
-        foreach ([...$audience->classesFor($wall->getOwner()), ...$wall->getPrograms()->toArray()] as $program) {
-            $classes[(int) $program->getId()] = $program;
-        }
-
-        return array_values($classes);
     }
 }

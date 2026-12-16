@@ -273,10 +273,16 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     (`ProgramRepository::findAllForTeacher()`) and no other. The wall opens through its own route,
     told by `?class=` which trail to draw and by the `wall_supervised` request attribute which
     menu to light - the parameter opens nothing.
+  - **Opening a wall and writing on it are two questions**: the sharing answers the first
+    (`WallReach`), the grid the second. A wall reaches its named people, whole classes, an **Option**
+    of a class (`WallOption`) and a **group of a saved lot** (`WallGroup`, gone with the lot) - all
+    read on the day through `App\Service\ProgramSubsetMembers`, the same reading a tournament round
+    narrows itself by: a student who left the class leaves its Options and groups too.
   - **`WallAudience` bounds what is *added***: a teacher adds the classes they teach
-    (`ClassBoardPrograms`, the virtual board's own list) and colleagues, never students one by one;
-    a student adds classmates and the teachers of their active classes, never a class. Somebody
-    already on a wall stays until the owner takes them off.
+    (`ClassBoardPrograms`, the virtual board's own list), their Options, the groups of the lots they
+    may read on them, colleagues, and the students of those classes by name; a student adds
+    classmates and the teachers of their active classes, nothing else. Whoever is already on a wall
+    stays until the owner takes them off.
   - **The page draws nothing of its own.** Every action answers the same document - the wall as
     *this* person reads it (`WallResponder::state()`: revision, canvas in their view, the card they
     have open) - and `wall_controller.js` swaps it in. `WallLiveNotifier` only announces a revision

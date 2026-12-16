@@ -137,21 +137,6 @@ class QuizTournamentRound
         return $this;
     }
 
-    /**
-     * The user ids of the restricting group, as the lot holds them today; null when the round is not
-     * narrowed to a group (or the lot has since been deleted).
-     *
-     * @return list<int>|null
-     */
-    public function restrictedGroupMemberIds(): ?array
-    {
-        if (null === $this->restrictedGroupBatch || null === $this->restrictedGroupIndex) {
-            return null;
-        }
-
-        return $this->restrictedGroupBatch->getGroups()[$this->restrictedGroupIndex] ?? [];
-    }
-
     public function getOpenedAt(): \DateTimeImmutable
     {
         return $this->openedAt;

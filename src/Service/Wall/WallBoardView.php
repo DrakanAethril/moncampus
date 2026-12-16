@@ -41,6 +41,7 @@ final class WallBoardView
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly WallAccess $access,
+        private readonly WallReach $reach,
     ) {
     }
 
@@ -112,20 +113,15 @@ final class WallBoardView
 
     /**
      * The people drawn at the top of the wall: the owner, then the named members, and how many
-     * more read it through a class.
+     * more read it through a class, an Option or a group.
      *
      * @return array{shown: list<User>, more: int}
      */
     public function people(Wall $wall, int $shown = 3): array
     {
         $named = [$wall->getOwner(), ...$wall->getMembers()->toArray()];
-        $others = \count($named) > $shown ? \count($named) - $shown : 0;
-
-        if (!$wall->getPrograms()->isEmpty()) {
-            $others += (int) $this->entityManager->createQuery(
-                'SELECT COUNT(DISTINCT s.id) FROM App\Entity\Program p JOIN p.students s WHERE p IN (:programs) AND s NOT IN (:named)',
-            )->setParameter('programs', $wall->getPrograms()->toArray())->setParameter('named', $named)->getSingleScalarResult();
-        }
+        $namedIds = array_map(static fn (User $person): int => (int) $person->getId(), $named);
+        $others = max(0, \count($named) - $shown) + \count(array_diff($this->reach->studentIds($wall), $namedIds));
 
         return ['shown' => \array_slice($named, 0, $shown), 'more' => $others];
     }
