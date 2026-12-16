@@ -8,47 +8,53 @@
    Parameters: classes (WallAudience::sharingFor()), wall (null on creation), id (a prefix for the
    field ids).
 
-   Under the classes, each one's Options and groups in a row of its own, folded unless one is
-   ticked: an administrator addresses every class of the establishment. #}
+   The class comes first, and only then its Options and groups (wall_sharing_controller.js): ticking
+   a class that has some unfolds « Toute la classe » beside them. The chip of such a class is
+   therefore a choice of the screen and posts nothing; a class with nothing to narrow it by posts
+   itself. #}
 {% if classes is not empty %}
-    <div class="cm-wall-field">
+    <div class="cm-wall-field" data-controller="wall-sharing">
         <span class="cm-wall-label">{{ 'wallShareClassesLabel'|trans }}</span>
         <div class="cm-wall-chips">
-            {% for class in classes|filter(c => c.offered or c.ticked) %}
+            {% for class in classes %}
+                {% set divided = class.options is not empty or class.groups is not empty %}
                 <label class="cm-wall-chip">
-                    <input type="checkbox" name="programs[]" value="{{ class.program.id }}" {{ class.ticked ? 'checked' }}>
+                    {% if divided %}
+                        <input type="checkbox" data-wall-sharing-target="pick" data-class="{{ class.program.id }}" data-action="wall-sharing#pick" {{ class.ticked or class.open ? 'checked' }}>
+                    {% else %}
+                        <input type="checkbox" name="programs[]" value="{{ class.program.id }}" {{ class.ticked ? 'checked' }}>
+                    {% endif %}
                     <span>{{ class.program.displayShortName }}</span>
                 </label>
             {% endfor %}
         </div>
-    </div>
-    {% set divided = classes|filter(c => c.options is not empty or c.groups is not empty) %}
-    {% if divided is not empty %}
-        <div class="cm-wall-field">
-            <span class="cm-wall-label">{{ 'wallShareSubsetsLabel'|trans }}</span>
-            <div class="cm-wall-subsets">
-                {% for class in divided %}
-                    <details class="cm-wall-subset" {{ class.open ? 'open' }}>
-                        <summary>{{ class.program.displayShortName }}</summary>
-                        <div class="cm-wall-chips">
-                            {% for entry in class.options %}
-                                <label class="cm-wall-chip">
-                                    <input type="checkbox" name="options[{{ class.program.id }}][]" value="{{ entry.option.id }}" {{ entry.ticked ? 'checked' }}>
-                                    <span>{{ entry.option.shortName }}</span>
-                                </label>
-                            {% endfor %}
-                            {% for entry in class.groups %}
-                                <label class="cm-wall-chip">
-                                    <input type="checkbox" name="groups[{{ entry.batch.id }}][]" value="{{ entry.rank }}" {{ entry.ticked ? 'checked' }}>
-                                    <span>{{ entry.batch.name }} · {{ 'programToolsGroupTitleTemplateLabel'|trans({'%n%': entry.rank}) }}</span>
-                                </label>
-                            {% endfor %}
-                        </div>
-                    </details>
-                {% endfor %}
+        {% for class in classes|filter(c => c.options is not empty or c.groups is not empty) %}
+            <div class="cm-wall-subset" data-wall-sharing-target="subset" data-class="{{ class.program.id }}" data-action="change->wall-sharing#narrow"
+                 role="group" aria-labelledby="{{ id }}-subset-{{ class.program.id }}" {{ class.ticked or class.open ? '' : 'hidden' }}>
+                <span class="cm-wall-subset__title" id="{{ id }}-subset-{{ class.program.id }}">{{ 'wallShareSubsetLabel'|trans({'%class%': class.program.displayShortName}) }}</span>
+                <div class="cm-wall-chips">
+                    {% if class.offered or class.ticked %}
+                        <label class="cm-wall-chip">
+                            <input type="checkbox" name="programs[]" value="{{ class.program.id }}" data-whole {{ class.ticked ? 'checked' }}>
+                            <span>{{ 'wallShareWholeClassLabel'|trans }}</span>
+                        </label>
+                    {% endif %}
+                    {% for entry in class.options %}
+                        <label class="cm-wall-chip">
+                            <input type="checkbox" name="options[{{ class.program.id }}][]" value="{{ entry.option.id }}" {{ entry.ticked ? 'checked' }}>
+                            <span>{{ entry.option.shortName }}</span>
+                        </label>
+                    {% endfor %}
+                    {% for entry in class.groups %}
+                        <label class="cm-wall-chip">
+                            <input type="checkbox" name="groups[{{ entry.batch.id }}][]" value="{{ entry.rank }}" {{ entry.ticked ? 'checked' }}>
+                            <span>{{ entry.batch.name }} · {{ 'programToolsGroupTitleTemplateLabel'|trans({'%n%': entry.rank}) }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
             </div>
-        </div>
-    {% endif %}
+        {% endfor %}
+    </div>
 {% endif %}
 <div class="cm-wall-field">
     <label class="cm-wall-label" for="{{ id }}-members">{{ 'wallSharePeopleLabel'|trans }}</label>
@@ -65,6 +71,7 @@
 </div>
 {% if is_granted('ROLE_TEACHER') or is_staff() %}
     <div class="cm-wall-field">
+        <span class="cm-wall-label">{{ 'wallPublicHeading'|trans }}</span>
         <label class="cm-wall-switch">
             <span class="cm-wall-switch__label">{{ 'wallPublicLabel'|trans }}</span>
             <input type="checkbox" role="switch" name="public" value="1" {{ wall and wall.public ? 'checked' }}>
