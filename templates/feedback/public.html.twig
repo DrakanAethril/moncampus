@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{# A feedback as its respondent sees it, /feedback/{code} (App\Controller\Feedback\PublicController,
+   design/validated/feedback.md §5): one element a screen, in the feedback's theme, over the whole window.
+
+   The page loads its own stylesheet and entrypoint, never the platform's (assets/feedback_respond.js).
+   The questions are in the page; assets/feedback/questionnaire.js draws them, as it draws the
+   editor's preview. `refusal` (FeedbackRefusal) is why there is none to draw. #}
+{% block title %}{{ feedback.displayTitle }}{% endblock %}
+
+{% block web_app_meta %}
+    <meta name="theme-color" content="{{ feedback.theme.background }}">
+    <meta name="robots" content="noindex">
+{% endblock %}
+
+{% block stylesheets %}
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/source-sans-3-latin.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/spectral-600-latin.woff2') }}">
+    <link rel="stylesheet" href="{{ asset('styles/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/feedback/respond.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('feedback_respond') }}
+{% endblock %}
+
+{% block body %}
+    {% set moment = 'feedbackMomentPattern'|trans %}
+    {% set className = feedback.program.displayShortName|default('') %}
+    {% set thanks = {icon: 'check', level: 88, title: texts.thanksTitle, text: feedback.thanks ?? texts.thanksText} %}
+    {% set messages = {
+        recorded: thanks,
+        already_answered: thanks,
+        not_open: {icon: 'clock', level: 12, title: 'feedbackScreenNotOpenTitle'|trans, text: 'feedbackScreenNotOpenText'|trans({'%moment%': feedback.opensAt|localized_date(moment)})},
+        closed: {icon: 'lock', level: 12, title: 'feedbackScreenClosedTitle'|trans, text: 'feedbackScreenClosedText'|trans({'%moment%': feedback.closesAt|localized_date(moment)})},
+        sign_in_needed: {icon: 'person', level: 12, title: 'feedbackScreenReservedTitle'|trans({'%class%': className}), text: 'feedbackScreenSignInText'|trans, button: 'feedbackScreenSignInAction'|trans, url: path('app_feedback_public_sign_in', {code: feedback.publicCode})},
+        not_in_program: {icon: 'person', level: 12, title: 'feedbackScreenReservedTitle'|trans({'%class%': className}), text: 'feedbackScreenNotInProgramText'|trans},
+    } %}
+    <main class="cm-fb-page" data-feedback-theme="{{ feedback.theme.value }}"
+          data-controller="feedback-respond"
+          {% if questionnaire %}data-feedback-respond-questionnaire-value="{{ questionnaire|json_encode }}"{% endif %}
+          data-feedback-respond-texts-value="{{ texts|json_encode }}"
+          data-feedback-respond-messages-value="{{ messages|json_encode }}"
+          data-feedback-respond-state-value="{{ refusal.value|default('') }}"
+          data-feedback-respond-logo-url-value="{{ asset('images/beaupeyrat-logo.png') }}"
+          data-feedback-respond-url-value="{{ path('app_feedback_public_answer', {code: feedback.publicCode}) }}"
+          data-feedback-respond-storage-key-value="feedback-{{ feedback.publicCode }}"
+          data-feedback-respond-opens-in-value="{{ opensInMs }}">
+        <noscript>{{ 'feedbackScreenNoScriptText'|trans }}</noscript>
+    </main>
+{% endblock %}

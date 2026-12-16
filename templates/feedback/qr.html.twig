@@ -1,0 +1,33 @@
+{% extends 'base.html.twig' %}
+
+{# « Projeter le QR code »: the feedback's theme, the code, and how many have answered - never what
+   they answered, so that nobody answers after the others. No logo here (the user's decision,
+   design/validated/feedback.md §7.1). #}
+{% block title %}{{ feedback.displayTitle }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/feedback/respond.css') }}">
+{% endblock %}
+
+{% block body %}
+    <main class="cm-fb-wall" data-feedback-theme="{{ feedback.theme.value }}"
+          data-controller="feedback-live"
+          data-feedback-live-mercure-url-value="{{ mercurePublicUrl }}"
+          data-feedback-live-topic-value="{{ topic }}"
+          data-feedback-live-one-value="{{ 'feedbackWallCountOne'|trans }}"
+          data-feedback-live-many-value="{{ 'feedbackWallCountMany'|trans }}">
+        <a class="cm-fb-wall__leave" href="{{ path('app_feedback_share', {id: feedback.id}) }}">{{ 'feedbackLeaveAction'|trans }}</a>
+        <div class="cm-fb-wall__words">
+            <h1>{{ feedback.displayTitle }}</h1>
+            <p>{{ (feedback.reservedToProgram ? 'feedbackWallReservedText' : 'feedbackWallText')|trans }}</p>
+            <p>{{ 'feedbackWallAddress'|trans({'%address%': joinLabel}) }}</p>
+            <span class="cm-fb-wall__code">{{ feedback.publicCode }}</span>
+            <p class="cm-fb-wall__count">
+                {%- if status.value == 'scheduled' %}{{ 'feedbackOpensOnLabel'|trans({'%moment%': feedback.opensAt|localized_date('feedbackMomentPattern'|trans)}) }} {% elseif status.value == 'closed' %}{{ 'feedbackScreenClosedTitle'|trans }}. {% endif -%}
+                <span data-feedback-live-target="count" role="status">{{ (responses > 1 ? 'feedbackWallCountMany' : 'feedbackWallCountOne')|trans({'%count%': responses}) }}</span>
+            </p>
+        </div>
+        <div class="cm-fb-wall__qr" role="img" aria-label="{{ 'feedbackQrLabel'|trans }}">{{ qrSvg|raw }}</div>
+    </main>
+{% endblock %}

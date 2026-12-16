@@ -237,6 +237,35 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   Every word goes through `WordCloudSubmissionService::submitAs()`. The connector reads clouds with
   `word_cloud_list` / `word_cloud_get`: **words and figures, never a name** (the user's decision of
   2026-11-12), pending and refused words counted, not listed.
+- **Feedbacks** (Outils › Animer la classe) — `Feedback` → `FeedbackElement` / `FeedbackResponse` →
+  `FeedbackAnswer`, `App\Controller\Feedback\*`, `src/Service/Feedback/`, spec
+  `design/validated/feedback.md`. « One minute, on a phone, before leaving the room »: what people thought
+  of a training day, a visit or a course, at `/feedback/{code}`, by link or QR code. **Not a survey**: no
+  target, no response rate, no reminder. **`Feature::Feedback` is off for every role: administrators
+  only, until Gestion › Fonctionnalités opens it.** Rules the code holds:
+  - **Always anonymous, class mode included.** A response names nobody and keeps its *day*, never its
+    hour; who has answered is a row apart that nothing links to it (`FeedbackGuestPass`, the cookie
+    token's SHA-256; `FeedbackParticipation`, undated, for a feedback reserved to a class).
+    `FeedbackRecorder` is the only door and writes both in one transaction; every reading is sorted by
+    a random `displayKey`. Under three answers (`FeedbackResults::MIN_RESPONSES`) only their number
+    shows and the exports answer 404.
+  - **Read by its author and the colleagues they name, nobody else** - administrators included
+    (`FeedbackVoter`, 404). A reader reads, exports and duplicates; the rest is the author's.
+  - **The questionnaire is sent once, at the end**, and refused whole at its first impossible value
+    (`FeedbackResponseReader`, pure). The page draws its own submission key and keeps its draft in
+    `sessionStorage`: the same key twice is one response, so « Renvoyer » is always safe. A response
+    begun before the closing time is taken for ten minutes after it (`FeedbackSchedule`).
+  - **The structure freezes at the first answer** (types, options, order, audience); wordings, dates,
+    theme and messages never do. `FeedbackWriter` reads the editor's document whole, and answers
+    each problem by the field it is on. Starters are `config/feedback/starters.yaml`.
+  - `assets/feedback/questionnaire.js` draws the respondent's screens **and** the editor's preview. The
+    public page loads the `feedback_respond` entrypoint and its own stylesheet, never `app`.
+  - A theme is six custom properties in `assets/styles/feedback/respond.css` and a case of
+    `FeedbackTheme`; `FeedbackThemeStylesheetTest` pins the pairing and the contrasts. The
+    Institution's whole logo is on the welcome, the messages and the PDF synthesis, always on white -
+    **never on the projected screen nor on the poster** (the user's decision).
+  - The PDFs carry their fonts as data URIs (`FeedbackPdfFonts`): Gotenberg's page has no origin, so a
+    linked font is refused. The PNG QR code is written by hand (`QrCodePng`): no GD in the image.
 - **Murs collaboratifs** (Outils › Animer la classe; « Ressources » for a student) — `Wall` →
   `WallList` → `WallCard` → `WallComment`, `App\Controller\Wall\*`, `src/Service/Wall/`, handoff
   `design/design_handoff_murs_collaboratifs/`, rights, sharing, dates, history and public address
@@ -1415,8 +1444,8 @@ password hash is ever stored locally.
 `ROLE_STUDENT`, `ROLE_TUTOR` (external apprenticeship tutors), `ROLE_SUPPORT-TECH`, `ROLE_ECO`,
 `ROLE_EXTERNAL`. `ROLE_TUTOR` and `ROLE_EXTERNAL` are both excluded from message recipients.
 
-**Fine-grained checks** are Voters (`src/Security/Voter/`, 37 of them: Assignment, AudienceTargetable, ClassBoard,
-DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, FileLibrary, GameGesture, GuestAccount,
+**Fine-grained checks** are Voters (`src/Security/Voter/`, 38 of them: Assignment, AudienceTargetable, ClassBoard,
+DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, Feedback, FileLibrary, GameGesture, GuestAccount,
 GuestConsole, InternshipTutorLink, LearningPath, LessonLog, MessageThread, OnlineCourse, Portfolio, Progression, ProxmoxHost, QuizFolder,
 QuizTemplate, QuizTournament, SeatingPlan, SequenceFolder, SequenceInstance, SequenceTemplate, SeriousGame, SignupList, Survey, SurveyFolder, TeacherDossier, Ticket,
 Wall, Wiki, WordCloud).

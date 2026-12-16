@@ -211,6 +211,10 @@ security:
         # design/validated/collaborative-walls-v2.md §5). The anchor keeps the opening to /wall and
         # /wall/{code}…: /walls, the application's own screens, does not match it.
         - { path: ^/wall(/|$), roles: PUBLIC_ACCESS }
+        # A feedback's address - what its QR code opens (App\Controller\Feedback\PublicController,
+        # design/validated/feedback.md §5). The anchor keeps the opening to /feedback and
+        # /feedback/{code}…: /feedbacks, the author's own screens, does not match it.
+        - { path: ^/feedback(/|$), roles: PUBLIC_ACCESS }
         # The iCalendar feeds. ROLE_USER rather than PUBLIC_ACCESS, and that is the whole difference
         # this design buys: the `calendar` firewall above has already turned the URL's token into
         # the account that owns it, so this line asks for a real user and the controller then asks

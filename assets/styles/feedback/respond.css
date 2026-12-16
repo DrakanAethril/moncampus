@@ -1,0 +1,177 @@
+/* What a feedback's respondent sees (design/validated/feedback.md §5), and the projected screen that
+   sends them there. Loaded by the public page in place of app.css, by the projected screen, and by
+   the editor for its preview and its theme thumbnails.
+
+   Everything is in em and every width or height test is a *container* query: the same markup fills
+   a phone, a computer's window and the small phone drawn beside the editor. A browser without
+   container queries gets the phone's layout, which holds at every width. */
+
+/* A theme is these six: background, level, ink, accent, ink on the accent, card. App\Enum\
+   FeedbackTheme names them; FeedbackThemeStylesheetTest checks the pairing and the contrasts. */
+[data-feedback-theme="horizon"] { --cm-fb-back: #1b6ba8; --cm-fb-fill: #0f3f63; --cm-fb-ink: #ffffff; --cm-fb-accent: #f0cf8a; --cm-fb-on-accent: #12344d; --cm-fb-card: #ffffff1c; }
+[data-feedback-theme="corail"] { --cm-fb-back: #fbdfd2; --cm-fb-fill: #f29a7e; --cm-fb-ink: #3b1a14; --cm-fb-accent: #9c2f19; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
+[data-feedback-theme="prairie"] { --cm-fb-back: #e0f0d8; --cm-fb-fill: #93cb8b; --cm-fb-ink: #17351d; --cm-fb-accent: #1f5f35; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
+[data-feedback-theme="lagon"] { --cm-fb-back: #d3f0f0; --cm-fb-fill: #6cc8cb; --cm-fb-ink: #0d3438; --cm-fb-accent: #0b5c64; --cm-fb-on-accent: #ffffff; --cm-fb-card: #ffffffa6; }
+[data-feedback-theme="prune"] { --cm-fb-back: #57286b; --cm-fb-fill: #321440; --cm-fb-ink: #ffffff; --cm-fb-accent: #ffc46b; --cm-fb-on-accent: #32113f; --cm-fb-card: #ffffff24; }
+
+.cm-fb, .cm-fb *, .cm-fb *::before, .cm-fb *::after { box-sizing: border-box; min-width: 0; }
+.cm-fb {
+    /* clip, not only hidden: the level waits below the window, and a focused field would scroll to it. */
+    position: relative; width: 100%; height: 100%; overflow: hidden; overflow: clip; container-type: size;
+    background: var(--cm-fb-back); color: var(--cm-fb-ink); transition: background .4s;
+    font: 400 1em/1.4 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; text-align: left;
+    -webkit-tap-highlight-color: transparent;
+}
+.cm-fb:focus { outline: none; }
+.cm-fb :focus-visible, .cm-fb input:focus-visible + span { outline: .2em solid var(--cm-fb-ink); outline-offset: .15em; }
+.cm-fb button { font: inherit; color: inherit; cursor: pointer; margin: 0; }
+
+/* The public page is the whole window; --cm-fb-height follows the keyboard of a phone. */
+.cm-fb-page { position: fixed; inset: 0; height: var(--cm-fb-height, 100dvh); font-size: 16px; }
+.cm-fb-page noscript { display: grid; place-items: center; height: 100%; padding: 2em; text-align: center; font-family: 'Source Sans 3', system-ui, sans-serif; }
+
+.cm-fb__level { position: absolute; inset: 0; transform: translateY(calc(100% - var(--cm-fb-level, 8) * 1%)); transition: transform .7s cubic-bezier(.3, 1.3, .5, 1); color: var(--cm-fb-fill); }
+.cm-fb__level svg { position: absolute; left: 0; bottom: calc(100% - 1px); width: 100%; height: 1.6em; display: block; }
+.cm-fb__level::after { content: ""; position: absolute; inset: 0 0 -60% 0; background: currentColor; }
+.cm-fb__screen { position: relative; height: 100%; display: flex; flex-direction: column; }
+
+.cm-fb__head { display: flex; align-items: center; gap: .8em; width: 100%; padding: calc(1.2em + env(safe-area-inset-top)) 1.3em .4em; min-height: 4.2em; }
+.cm-fb__back { flex: none; display: grid; place-items: center; width: 2.75em; height: 2.75em; border: 0; border-radius: 50%; background: var(--cm-fb-card); }
+.cm-fb__back svg { width: 50%; }
+.cm-fb__steps { display: flex; gap: .3em; flex: 1; }
+.cm-fb__steps i { flex: 1; height: .34em; border-radius: 1em; background: var(--cm-fb-ink); opacity: .25; }
+.cm-fb__steps i.is-on { opacity: 1; }
+
+.cm-fb__body { flex: 1; min-height: 0; width: 100%; padding: .4em 1.4em; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; }
+.cm-fb__question { flex: 1 0 auto; display: flex; flex-direction: column; gap: .9em; margin: 0; padding: 0; border: 0; animation: cm-fb-in .28s ease-out; }
+.cm-fb__title { margin: 0; padding: 0; font: 600 1.65em/1.18 'Spectral', Georgia, serif; color: inherit; text-wrap: balance; overflow-wrap: anywhere; }
+.cm-fb__question > .cm-fb__title { margin-bottom: .55em; float: none; width: 100%; }
+.cm-fb__hint { font-size: .95em; opacity: .9; }
+.cm-fb__hint.is-full { font-weight: 700; opacity: 1; animation: cm-fb-nudge .3s; }
+@keyframes cm-fb-in { from { opacity: 0; transform: translateX(.8em); } }
+@keyframes cm-fb-nudge { 33% { transform: translateX(-.3em); } 66% { transform: translateX(.3em); } }
+
+.cm-fb__foot { width: 100%; padding: .6em 1.4em calc(1.3em + env(safe-area-inset-bottom)); }
+.cm-fb__go { width: 100%; min-height: 3.2em; padding: .4em 1.4em; border: 0; border-radius: 1em; background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); font-weight: 700; font-size: 1.05em; }
+.cm-fb button.cm-fb__go { color: var(--cm-fb-on-accent); font-weight: 700; font-size: 1.05em; }
+.cm-fb button.cm-fb__go:disabled { background: var(--cm-fb-card); color: inherit; cursor: default; }
+.cm-fb__anonymous { display: block; text-align: center; font-size: .88em; padding-bottom: .6em; }
+.cm-fb__key { display: none; font-size: .93em; }
+
+/* The choice itself is under its drawing, for the keyboard and the screen reader. */
+.cm-fb label { position: relative; display: block; margin: 0; cursor: pointer; }
+.cm-fb label > input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+.cm-fb__number { margin: auto; font: 600 9em/.9 'Spectral', Georgia, serif; font-variant-numeric: lining-nums; }
+.cm-fb__number.is-empty { opacity: .3; }
+.cm-fb__ten { display: grid; grid-template-columns: repeat(5, 1fr); gap: .45em; }
+.cm-fb__ten span { display: grid; place-items: center; height: 2.9em; border-radius: .8em; background: var(--cm-fb-card); font-weight: 700; font-size: 1.05em; }
+.cm-fb__ten input:checked + span { background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); }
+.cm-fb__ends { display: flex; justify-content: space-between; gap: 1em; font-size: .88em; }
+.cm-fb__ends span:last-child { text-align: right; }
+
+.cm-fb__stars { display: flex; justify-content: space-between; margin-block: auto 0; }
+.cm-fb__stars span { display: grid; place-items: center; width: 3.5em; height: 3.7em; border-radius: .8em; }
+.cm-fb__stars svg { width: 3.3em; fill: var(--cm-fb-card); stroke: var(--cm-fb-ink); stroke-width: 1.3; stroke-linejoin: round; transition: transform .25s, fill .2s; }
+.cm-fb__stars .is-on svg { fill: var(--cm-fb-accent); stroke: var(--cm-fb-accent); transform: scale(1.1) rotate(-6deg); }
+.cm-fb__word { text-align: center; font: 600 1.5em/1.5 'Spectral', Georgia, serif; min-height: 1.5em; margin-bottom: auto; }
+
+.cm-fb__options { display: grid; gap: .5em; }
+.cm-fb__option { display: flex; align-items: center; gap: .8em; min-height: 3em; padding: .4em .9em; border: .13em solid transparent; border-radius: .95em; background: var(--cm-fb-card); font-weight: 600; overflow-wrap: anywhere; }
+.cm-fb__option i { flex: none; display: grid; place-items: center; width: 1.75em; height: 1.75em; border: .13em solid; border-radius: 50%; font-style: normal; font-weight: 700; font-size: .95em; }
+.cm-fb__option i svg { width: 65%; opacity: 0; }
+.cm-fb__options--multi i { border-radius: .45em; }
+.cm-fb input:checked + .cm-fb__option { border-color: var(--cm-fb-accent); }
+.cm-fb input:checked + .cm-fb__option i { background: var(--cm-fb-accent); border-color: var(--cm-fb-accent); color: var(--cm-fb-on-accent); }
+.cm-fb input:checked + .cm-fb__option i svg { opacity: 1; }
+
+.cm-fb textarea { width: 100%; height: 10em; border: 0; border-radius: 1em; background: var(--cm-fb-card); color: inherit; font: inherit; font-size: 1.05em; line-height: 1.45; padding: 1em; resize: none; }
+.cm-fb textarea::placeholder { color: inherit; opacity: .75; }
+
+.cm-fb input.cm-fb__code { width: 100%; max-width: 12em; border: 0; border-radius: .6em; padding: .4em .6em; background: #fff; color: #12344d; font: 700 1.7em/1.4 'Source Sans 3', system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; }
+
+.cm-fb__plate { position: relative; flex: none; background: #fff; padding: calc(1.6em + env(safe-area-inset-top)) 1em .5em; }
+.cm-fb__plate img { display: block; width: 13.5em; max-width: 70%; height: auto; margin: auto; }
+.cm-fb__plate svg { position: absolute; left: 0; top: calc(100% - 1px); width: 100%; height: 1.5em; color: #fff; display: block; }
+.cm-fb__mid { margin-block: auto; padding-block: 1.6em .6em; display: grid; gap: 1em; animation: cm-fb-in .28s ease-out; }
+.cm-fb__mid .cm-fb__title { font-size: 2em; line-height: 1.08; }
+.cm-fb__text { white-space: pre-line; overflow-wrap: anywhere; }
+.cm-fb__facts { font-weight: 600; font-size: .95em; }
+.cm-fb__medal { width: 4.2em; height: 4.2em; border-radius: 50%; background: var(--cm-fb-accent); color: var(--cm-fb-on-accent); display: grid; place-items: center; }
+.cm-fb__medal svg { width: 2.6em; }
+
+/* A tablet, a computer: the theme over the whole window, the question in one centred column. */
+@container (min-width: 768px) {
+    .cm-fb__head, .cm-fb__body, .cm-fb__foot { max-width: 48em; margin-inline: auto; }
+    .cm-fb__head { padding-top: 2.2em; }
+    .cm-fb__question { flex: none; margin-block: auto; gap: 1.2em; }
+    .cm-fb__title { font-size: 2.3em; }
+    .cm-fb__mid .cm-fb__title { font-size: 2.7em; }
+    .cm-fb__foot { display: flex; align-items: center; justify-content: flex-end; gap: 1.2em; padding-bottom: 2.6em; }
+    .cm-fb button.cm-fb__go { width: auto; min-width: 12em; }
+    .cm-fb__anonymous { margin-right: auto; padding: 0; text-align: left; }
+    .cm-fb__number { margin: 0 auto; font-size: 11em; }
+    .cm-fb__ten { grid-template-columns: repeat(10, 1fr); gap: .55em; }
+    .cm-fb__ten span { height: 3.5em; }
+    .cm-fb__stars { justify-content: center; gap: 1.2em; margin: 1em 0 0; }
+    .cm-fb__stars span { width: 5em; height: 5em; }
+    .cm-fb__stars svg { width: 4.8em; }
+    .cm-fb__word { margin: 0; }
+    .cm-fb__options--two { grid-template-columns: 1fr 1fr; gap: .7em; }
+    .cm-fb__option { min-height: 3.4em; height: 100%; }
+    .cm-fb__level svg { height: 2.8em; }
+    .cm-fb__plate { padding: 1.6em 1em .2em; }
+    .cm-fb__plate img { width: 15em; }
+    .cm-fb__plate svg { height: 2.4em; }
+}
+/* A keyboard is only promised where there is one. */
+@media (hover: hover) and (pointer: fine) {
+    .cm-fb__ten label:hover span, .cm-fb label:hover .cm-fb__option, .cm-fb__back:hover, .cm-fb__go:not(:disabled):hover { filter: brightness(1.1); }
+    .cm-fb__stars label:hover svg { transform: scale(1.1); }
+    @container (min-width: 768px) { .cm-fb__key { display: inline; } }
+}
+/* A phone held sideways, a short window: the number and the logo give way to the question. */
+@container (max-height: 560px) {
+    .cm-fb__number { font-size: 4.5em; }
+    .cm-fb__plate img { width: 8em; }
+    .cm-fb__head { padding-top: .8em; min-height: 3.4em; }
+    .cm-fb__foot { padding-bottom: 1em; }
+    .cm-fb textarea { height: 6em; }
+}
+@container (min-width: 560px) and (max-height: 560px) {
+    .cm-fb__ten { grid-template-columns: repeat(10, 1fr); }
+    .cm-fb__options--two { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .cm-fb, .cm-fb *, .cm-fb *::after { transition: none !important; animation: none !important; }
+}
+
+/* « Projeter le QR code »: the theme, the code and how many have answered - no logo and no result. */
+.cm-fb-wall {
+    position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) min(40vw, 72vh); gap: 5vw; align-items: center;
+    padding: 5vh 6vw; overflow: hidden; background: var(--cm-fb-back); color: var(--cm-fb-ink);
+    font-family: 'Source Sans 3', 'Segoe UI', system-ui, sans-serif; font-size: clamp(1rem, 2vw, 2.2rem);
+}
+.cm-fb-wall::after { content: ""; position: absolute; inset: 80% 0 0; background: var(--cm-fb-fill); }
+.cm-fb-wall > * { position: relative; z-index: 1; }
+.cm-fb-wall__words { display: grid; gap: .9em; }
+.cm-fb-wall h1 { margin: 0; color: inherit; font: 600 clamp(1.8rem, 4.6vw, 5.4rem)/1.08 'Spectral', Georgia, serif; text-wrap: balance; overflow-wrap: anywhere; }
+.cm-fb-wall p { margin: 0; }
+.cm-fb-wall__code { font-weight: 700; font-size: clamp(2rem, 5.4vw, 6.4rem); letter-spacing: .14em; line-height: 1.1; color: var(--cm-fb-accent); }
+.cm-fb-wall__count strong { font-size: 1.4em; font-variant-numeric: tabular-nums; }
+.cm-fb-wall__qr { padding: 5%; border-radius: 1.2vw; background: #fff; }
+.cm-fb-wall__qr svg { display: block; width: 100%; height: auto; }
+.cm-fb-wall__leave { position: absolute; top: 2.4vh; right: 2.4vw; z-index: 2; padding: .5em 1em; border-radius: 99px; background: var(--cm-fb-card); color: inherit; font-size: .95rem; text-decoration: none; opacity: .85; }
+.cm-fb-wall__leave:hover, .cm-fb-wall__leave:focus-visible { opacity: 1; }
+:fullscreen .cm-fb-wall__leave { opacity: 0; }
+:fullscreen .cm-fb-wall__leave:focus-visible { opacity: 1; }
+@media (max-aspect-ratio: 1/1) { .cm-fb-wall { grid-template-columns: minmax(0, 1fr); align-content: center; } .cm-fb-wall__qr { width: min(70vw, 45vh); } }
+
+/* The small phone of the editor, and the thumbnails of the theme picker. */
+.cm-fb-phone { width: 21em; height: 42em; font-size: 13.4px; border: .55em solid #0c151c; border-radius: 2.6em; overflow: hidden; box-shadow: 0 .6em 1.6em #12344d40; }
+/* Redrawn at every keystroke: what comes in once for a respondent would flicker here. */
+.cm-fb-phone .cm-fb__question, .cm-fb-phone .cm-fb__mid { animation: none; }
+.cm-fb-mini { position: relative; display: grid; place-items: center; height: 92px; border-radius: 6px; overflow: hidden; background: var(--cm-fb-back); }
+.cm-fb-mini svg { position: absolute; inset: 38% 0 0; width: 100%; height: 62%; color: var(--cm-fb-fill); }
+.cm-fb-mini em { position: relative; font: 600 40px/1 'Spectral', Georgia, serif; color: var(--cm-fb-ink); font-variant-numeric: lining-nums; }
+.cm-fb-mini u { position: absolute; left: 14%; right: 14%; bottom: 9px; height: 11px; border-radius: 4px; background: var(--cm-fb-accent); }
