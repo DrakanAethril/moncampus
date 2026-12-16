@@ -76,7 +76,7 @@ class WallAccess
         };
     }
 
-    /** Who this person is on the wall, whatever its dates say. Null: the wall does not exist for them. */
+    /** Who this person is on the wall. Null: the wall does not exist for them, whatever its dates say. */
     public function roleOf(Wall $wall, WallActor|User $actor): ?WallRole
     {
         $actor = self::actor($actor);
@@ -87,7 +87,13 @@ class WallAccess
         }
 
         if (null !== $user && $this->reach->reaches($wall, $user)) {
-            return self::isEligible($user) ? self::rowOf($user) : null;
+            if (!self::isEligible($user)) {
+                return null;
+            }
+
+            // A teacher a student invited is also one who supervises them: outside the dates, the
+            // invitation has lapsed and the supervision has not.
+            return !$this->windowOf($wall)->isReadable() && $this->supervisors->supervises($wall, $user) ? WallRole::Supervisor : self::rowOf($user);
         }
 
         if ($this->reach->isPublic($wall)) {
@@ -108,6 +114,15 @@ class WallAccess
         $role = $this->roleOf($wall, $actor);
 
         return null !== $role && (\in_array($role, [WallRole::Owner, WallRole::Supervisor], true) || $this->windowOf($wall)->isReadable());
+    }
+
+    /**
+     * The wall exists for this person and its dates keep it from them: they are told when it opens
+     * or that it has closed, rather than that it does not exist.
+     */
+    public function isOutOfDates(Wall $wall, WallActor|User $actor): bool
+    {
+        return null !== $this->roleOf($wall, $actor) && !$this->mayView($wall, $actor);
     }
 
     /** Sharing, rights, locks, dates, history and deletion stay with whoever created the wall. */

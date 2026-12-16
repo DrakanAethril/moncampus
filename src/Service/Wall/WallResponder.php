@@ -88,7 +88,7 @@ final class WallResponder
      * « Paramètres du mur » as they stand, so that the panel open in one manager's browser follows
      * a switch flipped in another's. Nothing here is a secret: every one of them shows on the wall.
      *
-     * @return array<string, bool|string|array<string, list<string>>|null>
+     * @return array<string, bool|string|array<string, string|list<string>>|null>
      */
     public function settings(Wall $wall): array
     {
@@ -101,6 +101,11 @@ final class WallResponder
             'countsShown' => $wall->areCountsShown(),
             'moderated' => $wall->isModerated(),
             'rights' => $wall->getRights()->toArray(),
+            'dates' => [
+                'opensAt' => $wall->getOpensAt()?->format('Y-m-d\TH:i') ?? '',
+                'closesAt' => $wall->getClosesAt()?->format('Y-m-d\TH:i') ?? '',
+                'afterClose' => $wall->getAfterClose()->value,
+            ],
         ];
     }
 

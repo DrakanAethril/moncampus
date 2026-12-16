@@ -53,6 +53,7 @@
      data-wall-revision-value="{{ wall.revision }}"
      data-wall-view-value="{{ view.value }}"
      data-wall-edits-wall-value="{{ board.mayEditWall ? 'true' : 'false' }}"
+     data-wall-dates-url-value="{{ path('app_wall_dates', {id: wall.id}) }}"
      data-wall-rights-url-value="{{ path('app_wall_rights', {id: wall.id}) }}"
      data-wall-mercure-url-value="{{ mercurePublicUrl }}"
      data-wall-topic-value="{{ topic }}"
@@ -66,6 +67,7 @@
          fullscreen: 'wallFullscreenAction'|trans,
          exitFullscreen: 'wallExitFullscreenAction'|trans,
          uploading: 'wallUploadingToast'|trans,
+         datesSaved: 'wallDatesSavedToast'|trans,
          error: 'wallErrorToast'|trans,
          count: 'wallSlideCountLabel'|trans({'%current%': '__CURRENT__', '%total%': '__TOTAL__'}),
      }|json_encode }}"
@@ -79,6 +81,7 @@
                         data-wall-target="viewButton" data-view="{{ format.value }}" data-action="wall#setView">{{ format.labelKey|trans }}</button>
             {% endfor %}
         </div>
+        {{ include('wall/_window_badge.html.twig', {wall: wall, window: board.window}) }}
         <div class="cm-wall__tools">
             <div class="cm-wall-people">
                 {% for person in people.shown %}{{ include('wall/_avatar.html.twig', {user: person, size: 30}) }}{% endfor %}
@@ -168,7 +171,17 @@
                 <h2 class="cm-wall-dialog__title" id="wall-settings-title">{{ 'wallSettingsHeading'|trans }}</h2>
                 <button type="button" class="cm-wall-close" data-action="wall#closeSettings" aria-label="{{ 'wallCloseAction'|trans }}">×</button>
             </header>
-            <div class="cm-wall-panel__body">
+            {% if board.owns %}
+                <div class="cm-wall-panel__tabs">
+                    <div class="cm-wall-seg cm-wall-seg--soft" role="tablist" aria-label="{{ 'wallSettingsHeading'|trans }}">
+                        {% for name, label in {settings: 'wallPanelSettingsLabel', rights: 'wallRightsLabel', dates: 'wallDatesLabel'} %}
+                            <button type="button" class="cm-wall-seg__btn{{ loop.first ? ' is-active' }}" role="tab" id="wall-tab-{{ name }}" aria-controls="wall-panel-{{ name }}"
+                                    aria-selected="{{ loop.first ? 'true' : 'false' }}" data-wall-target="panelTab" data-panel="{{ name }}" data-action="wall#showPanel">{{ label|trans }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endif %}
+            <div class="cm-wall-panel__body" data-wall-target="panel" data-panel="settings" id="wall-panel-settings"{% if board.owns %} role="tabpanel" aria-labelledby="wall-tab-settings"{% endif %}>
                 {% if board.mayEditWall %}
                 <div class="cm-wall-field">
                     <label class="cm-wall-label" for="wall-settings-name">{{ 'wallTitleLabel'|trans }}</label>
@@ -207,9 +220,6 @@
                 {% endfor %}
                 {% endif %}
                 {% if board.owns %}
-                    {{ include('wall/_rights.html.twig') }}
-                {% endif %}
-                {% if board.owns %}
                     <form class="cm-wall-panel__danger" method="post" action="{{ path('app_wall_delete', {id: wall.id}) }}">
                         <input type="hidden" name="_token" value="{{ csrf_token('wall') }}">
                         <button type="button" class="cm-wall-side cm-wall-side--danger" data-action="wall#armSubmit"
@@ -217,6 +227,14 @@
                     </form>
                 {% endif %}
             </div>
+            {% if board.owns %}
+                <div class="cm-wall-panel__body" hidden data-wall-target="panel" data-panel="rights" id="wall-panel-rights" role="tabpanel" aria-labelledby="wall-tab-rights">
+                    {{ include('wall/_rights.html.twig') }}
+                </div>
+                <div class="cm-wall-panel__body" hidden data-wall-target="panel" data-panel="dates" id="wall-panel-dates" role="tabpanel" aria-labelledby="wall-tab-dates">
+                    {{ include('wall/_dates.html.twig') }}
+                </div>
+            {% endif %}
         </dialog>
     {% endif %}
 

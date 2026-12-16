@@ -9,6 +9,7 @@ use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Entity\WallComment;
 use App\Entity\WallList;
+use App\Enum\WallAfterClose;
 use App\Enum\WallCardStatus;
 use App\Enum\WallFormat;
 use App\Enum\WallLabelTone;
@@ -137,6 +138,21 @@ final class WallWriter
     public function setRights(Wall $wall, WallRights $rights): void
     {
         $wall->setRights($wall->isPublic() ? $rights : $rights->withoutVisitors());
+    }
+
+    /**
+     * « Dates »: the opening and the closing, each given as a `datetime-local` field writes it or
+     * empty, and what becomes of the wall after the closing.
+     */
+    public function setWindow(Wall $wall, string $opensAt, string $closesAt, string $afterClose): void
+    {
+        $opening = self::moment($opensAt);
+        $closing = self::moment($closesAt);
+        if (null !== $opening && null !== $closing && $closing <= $opening) {
+            throw new WallRefusal('wallWindowOrderMessage');
+        }
+
+        $wall->setWindow($opening, $closing, WallAfterClose::tryFrom($afterClose) ?? throw new WallRefusal('wallInvalidRequestMessage'));
     }
 
     public function lockList(WallList $list, bool $locked): void
@@ -377,6 +393,22 @@ final class WallWriter
         }
 
         return $url;
+    }
+
+    private static function moment(string $value): ?\DateTimeImmutable
+    {
+        $value = trim($value);
+        if ('' === $value) {
+            return null;
+        }
+
+        $moment = \DateTimeImmutable::createFromFormat('!Y-m-d\TH:i', $value);
+        // A four-digit year typed digit by digit passes through « 0002 »: not a date anybody means.
+        if (false === $moment || $moment->format('Y-m-d\TH:i') !== $value || (int) $moment->format('Y') < 2000) {
+            throw new WallRefusal('wallInvalidDateMessage');
+        }
+
+        return $moment;
     }
 
     private function nextCardPosition(WallList $list, WallCard $card): int

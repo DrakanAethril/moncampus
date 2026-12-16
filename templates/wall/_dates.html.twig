@@ -1,0 +1,28 @@
+{# « Dates », in the wall's panel - the creator's alone (design/validated/collaborative-walls-v2.md §6).
+   Saved by a button, not as they are typed: a date field is valid several times before it is the
+   one that was meant.
+
+   Parameters: wall. #}
+<form class="cm-wall-dates" data-action="submit->wall#saveDates">
+    <p class="cm-wall-rights__hint">{{ 'wallDatesHint'|trans }}</p>
+    <div class="cm-wall-field">
+        <label class="cm-wall-label" for="wall-opens-at">{{ 'wallOpensAtLabel'|trans }}</label>
+        <input class="cm-wall-input" type="datetime-local" id="wall-opens-at" data-wall-target="opensAt" value="{{ wall.opensAt ? wall.opensAt|date('Y-m-d\\TH:i') }}">
+    </div>
+    <div class="cm-wall-field">
+        <label class="cm-wall-label" for="wall-closes-at">{{ 'wallClosesAtLabel'|trans }}</label>
+        <input class="cm-wall-input" type="datetime-local" id="wall-closes-at" data-wall-target="closesAt" value="{{ wall.closesAt ? wall.closesAt|date('Y-m-d\\TH:i') }}">
+    </div>
+    <div class="cm-wall-field" role="radiogroup" aria-labelledby="wall-after-close">
+        <span class="cm-wall-label" id="wall-after-close">{{ 'wallAfterCloseLabel'|trans }}</span>
+        <div class="cm-wall-chips">
+            {% for choice in enum_cases('App\\Enum\\WallAfterClose') %}
+                <label class="cm-wall-chip">
+                    <input type="radio" name="afterClose" value="{{ choice.value }}" data-wall-target="afterClose" {{ wall.afterClose == choice ? 'checked' }}>
+                    <span>{{ choice.labelKey|trans }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </div>
+    <div><twig:Cm:Button variant="primary" type="submit">{{ 'wallSaveDatesAction'|trans }}</twig:Cm:Button></div>
+</form>

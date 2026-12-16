@@ -278,6 +278,11 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     of a class (`WallOption`) and a **group of a saved lot** (`WallGroup`, gone with the lot) - all
     read on the day through `App\Service\ProgramSubsetMembers`, the same reading a tournament round
     narrows itself by: a student who left the class leaves its Options and groups too.
+  - **The access dates** (opening, closing, « Lecture seule » or « Fermé » after it; the creator's
+    alone) are read at every gesture (`WallWindow`), never stored as a state nor set by a task. The
+    creator keeps the wall whatever they say, the supervision too; anybody else it is shared with
+    reads « Ce mur ouvre le… » / « Ce mur est fermé depuis le… » in its place
+    (`WallAccess::isOutOfDates()`), and every other door answers 404.
   - **`WallAudience` bounds what is *added***: a teacher adds the classes they teach
     (`ClassBoardPrograms`, the virtual board's own list), their Options, the groups of the lots they
     may read on them, colleagues, and the students of those classes by name; a student adds
