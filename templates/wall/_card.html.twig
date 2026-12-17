@@ -27,11 +27,11 @@
     {% set label_shown = card.label and wall.areLabelsShown %}
     {% if grid %}
         <div class="cm-wall-card__top">
-            {% if label_shown %}<span class="cm-wall-tag cm-wall-tag--{{ card.labelTone.value }}">{{ card.label }}</span>{% endif %}
+            {% if label_shown %}{{ include('wall/_label.html.twig', {card: card}, with_context: false) }}{% endif %}
             <span class="cm-wall-card__origin">{{ list.title }}</span>
         </div>
     {% elseif label_shown %}
-        <span class="cm-wall-tag cm-wall-tag--{{ card.labelTone.value }}">{{ card.label }}</span>
+        {{ include('wall/_label.html.twig', {card: card}, with_context: false) }}
     {% endif %}
     <span class="cm-wall-card__title">{{ card.title }}</span>
     {% if card.text %}

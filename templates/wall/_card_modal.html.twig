@@ -23,7 +23,7 @@
 <div class="cm-wall-open" data-card-id="{{ card.id }}">
     <div class="cm-wall-open__main">
         <div class="cm-wall-open__where">
-            {% if card.label and wall.areLabelsShown %}<span class="cm-wall-tag cm-wall-tag--{{ card.labelTone.value }}">{{ card.label }}</span>{% endif %}
+            {% if card.label and wall.areLabelsShown %}{{ include('wall/_label.html.twig', {card: card}, with_context: false) }}{% endif %}
             {% if card.pending %}<span class="cm-wall-tag cm-wall-tag--pending">{{ 'wallPendingLabel'|trans }}</span>{% endif %}
             <span>{{ 'wallCardInListText'|trans({'%list%': card.list.title}) }}</span>
             {% if card.pending and moderates %}
@@ -44,9 +44,14 @@
                     {% for tone in enum_cases('App\\Enum\\WallLabelTone') %}
                         <label class="cm-wall-tone cm-wall-tag--{{ tone.value }}" title="{{ tone.labelKey|trans }}">
                             <input type="radio" name="labelTone" value="{{ tone.value }}" aria-label="{{ tone.labelKey|trans }}"
-                                   {{ (card.labelTone ? card.labelTone == tone : loop.first) ? 'checked' }}>
+                                   {{ (card.label ? card.labelTone == tone : loop.first) ? 'checked' }}>
                         </label>
                     {% endfor %}
+                    {% set free = card.labelColor ?? constant('App\\Service\\Wall\\WallWriter::DEFAULT_LABEL_COLOR') %}
+                    <span class="cm-wall-tone cm-wall-tone--free" title="{{ 'wallColorOtherLabel'|trans }}" {% if card.labelColor %}style="background: {{ free }}"{% endif %}>
+                        <input type="radio" name="labelTone" value="{{ free }}" aria-label="{{ 'wallColorOtherLabel'|trans }}" {{ card.labelColor ? 'checked' }}>
+                        <input type="color" value="{{ free }}" aria-label="{{ 'wallColorOtherLabel'|trans }}" data-action="input->wall#pickLabelColor">
+                    </span>
                 </div>
                 <div class="cm-wall-editor__row">
                     <button type="submit" class="cm-wall-mini cm-wall-mini--primary">{{ 'wallSaveAction'|trans }}</button>

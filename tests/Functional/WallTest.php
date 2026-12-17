@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * The rule itself is App\Service\Wall\WallAccess and has its own table of tests; these pin that
  * every door asks it.
  *
- * @phpstan-type WallState array{revision: int, board: string, card: ?string, toast: array{message: string, url: string}}
+ * @phpstan-type WallState array{revision: int, board: string, settings: array{backgroundColor: ?string}, card: ?string, toast: array{message: string, url: string}}
  */
 class WallTest extends FunctionalTestCase
 {
@@ -587,6 +587,58 @@ class WallTest extends FunctionalTestCase
         self::assertStringContainsString('Les enseignants de votre classe peuvent consulter vos murs.', $this->client->request('GET', '/walls/new')->html());
         $this->client->loginUser($this->teacher);
         self::assertStringNotContainsString('Les enseignants de votre classe', $this->client->request('GET', '/walls/new')->html());
+    }
+
+    public function testALabelTakesAnyColorAndItsInkFollows(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $card = $this->card($wall, $this->teacher);
+        $this->open($this->teacher, $wall);
+        $url = '/walls/cards/'.$card->getId();
+
+        $state = $this->post($url, ['label' => 'Urgent', 'labelTone' => '#12344D']);
+        self::assertStringContainsString('style="background: #12344d; color: #ffffff"', $state['board']);
+
+        $state = $this->post($url, ['label' => 'Urgent', 'labelTone' => '#ffe600']);
+        self::assertStringContainsString('style="background: #ffe600; color: #000000"', $state['board']);
+
+        // The text alone keeps the colour; what is neither a tone nor a colour is refused.
+        $this->post($url, ['label' => 'Très urgent']);
+        $this->post($url, ['label' => 'Urgent', 'labelTone' => 'red;}'], 422);
+        self::assertSame('#ffe600', $this->fresh($card)->getLabelColor());
+
+        // A copy and the projection wear it too.
+        $this->post($url.'/duplicate');
+        $copy = $this->em()->getRepository(WallCard::class)->findOneBy(['title' => 'Carte (copie)']);
+        self::assertSame('#ffe600', $copy?->getLabelColor());
+        $this->client->request('GET', '/walls/'.$wall->getId().'/projection');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('background: #ffe600; color: #000000', (string) $this->client->getResponse()->getContent());
+
+        // The history names the colour.
+        $this->client->request('GET', '/walls/'.$wall->getId().'/history');
+        self::assertStringContainsString('Très urgent · #ffe600', (string) $this->client->getResponse()->getContent());
+
+        $state = $this->post($url, ['label' => 'Analyse', 'labelTone' => 'blue']);
+        self::assertStringContainsString('cm-wall-tag--blue', $state['board']);
+        self::assertNull($this->fresh($card)->getLabelColor());
+    }
+
+    public function testTheGroundIsHandedToTheCanvasAndToTheProjection(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $this->open($this->teacher, $wall);
+
+        $state = $this->post('/walls/'.$wall->getId().'/settings', ['backgroundColor' => '#f1e6cc']);
+
+        // The stylesheet draws it from this property: on the canvas, or on the whole screen.
+        self::assertStringContainsString('--cm-wall-ground-color: #f1e6cc', $state['board']);
+        self::assertStringContainsString('has-ground', $state['board']);
+        // The projection is outside the canvas and reads the settings.
+        self::assertSame('#f1e6cc', $state['settings']['backgroundColor']);
+
+        $state = $this->post('/walls/'.$wall->getId().'/settings', ['backgroundColor' => '']);
+        self::assertStringNotContainsString('has-ground', $state['board']);
     }
 
     public function testAPictureAndAFileReachACardThroughTheStagingEndpoint(): void

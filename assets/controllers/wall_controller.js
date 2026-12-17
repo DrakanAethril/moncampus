@@ -363,6 +363,15 @@ export default class extends Controller {
         this.request(event.params.url, { body: { color: event.currentTarget.value } });
     }
 
+    // The colour picked becomes the form's choice; nothing is sent before « Enregistrer ».
+    pickLabelColor(event) {
+        const swatch = event.currentTarget.closest('.cm-wall-tone');
+        const choice = swatch.querySelector('input[type="radio"]');
+        choice.value = event.currentTarget.value;
+        choice.checked = true;
+        swatch.style.background = event.currentTarget.value;
+    }
+
     // --- Lists ---------------------------------------------------------------------------------
 
     startRename(event) {
@@ -888,8 +897,10 @@ export default class extends Controller {
             this.groundImageTarget.style.backgroundImage = null === settings.backgroundImage ? '' : `url("${settings.backgroundImage}")`;
         }
 
-        this.projectionTarget.classList.toggle('has-image', null !== settings.backgroundImage);
-        this.projectionTarget.style.setProperty('--cm-wall-proj-image', null === settings.backgroundImage ? 'none' : `url("${settings.backgroundImage}")`);
+        // The projection wears the wall's ground too; a null value removes the property.
+        this.projectionTarget.classList.toggle('has-ground', null !== settings.backgroundImage || null !== settings.backgroundColor);
+        this.projectionTarget.style.setProperty('--cm-wall-ground-image', null === settings.backgroundImage ? null : `url("${settings.backgroundImage}")`);
+        this.projectionTarget.style.setProperty('--cm-wall-ground-color', settings.backgroundColor);
     }
 
     // --- « Présenter » ---------------------------------------------------------------------------

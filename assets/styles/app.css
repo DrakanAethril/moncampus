@@ -13653,10 +13653,21 @@ dialog.cm-wall-dialog--card { width: 780px; overflow-y: auto; }
 .cm-wall-swatch--free { background: conic-gradient(#e0524a, #e8c14a, #5bb36a, #4aa3d8, #8a5bd0, #e0524a); }
 .cm-wall-swatch--free input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
 
-.cm-wall-canvas { height: max(440px, calc(100vh - var(--cm-topbar-h) - 178px)); border-radius: 12px; background: center / cover; }
+.cm-wall-canvas { height: max(440px, calc(100vh - var(--cm-topbar-h) - 178px)); border-radius: 12px; background: var(--cm-wall-ground-color, transparent) var(--cm-wall-ground-image, none) center / cover; }
 .cm-wall:fullscreen .cm-wall__board { flex: 1; min-height: 0; }
 .cm-wall:fullscreen .cm-wall-canvas { height: 100%; }
 .cm-wall-canvas.has-ground { padding: 14px; }
+/* « Plein écran »: the ground leaves the canvas for the whole screen, drawn behind everything the
+   wall holds. The title row then sits on a sheet of its own - its ink could not read on any ground. */
+.cm-wall:fullscreen { isolation: isolate; }
+.cm-wall:fullscreen .cm-wall-canvas.has-ground { padding: 0; background: none; }
+.cm-wall:fullscreen .cm-wall-canvas.has-ground::before {
+    content: ''; position: fixed; inset: 0; z-index: -1;
+    background: var(--cm-wall-ground-color, transparent) var(--cm-wall-ground-image, none) center / cover;
+}
+.cm-wall:fullscreen:has(.cm-wall-canvas.has-ground) .cm-wall__head {
+    margin: 0; padding: 10px 16px; border-radius: 12px; background: color-mix(in srgb, var(--cm-surface) 92%, transparent); box-shadow: 0 4px 14px rgba(16, 42, 67, .14);
+}
 
 .cm-wall-cols { display: flex; gap: 14px; align-items: flex-start; overflow-x: auto; height: 100%; padding-bottom: 4px; }
 .cm-wall-list {
@@ -13775,6 +13786,9 @@ dialog.cm-wall-dialog--card { width: 780px; overflow-y: auto; }
 .cm-wall-tone { width: 26px; height: 22px; border-radius: 6px; cursor: pointer; position: relative; margin: 0; border: 2px solid transparent; }
 .cm-wall-tone input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .cm-wall-tone:has(input:checked) { border-color: var(--cm-brand); }
+.cm-wall-tone--free { background: conic-gradient(#e0524a, #e8c14a, #5bb36a, #4aa3d8, #8a5bd0, #e0524a); overflow: hidden; }
+.cm-wall-tone--free input[type="color"] { inset: 0; width: 100%; height: 100%; cursor: pointer; border: 0; padding: 0; }
+.cm-wall-tone--free:focus-within { outline: 2px solid var(--cm-brand); outline-offset: 1px; }
 .cm-wall-inline { display: flex; gap: 8px; margin: 0; }
 .cm-wall-inline .cm-wall-input { flex: 1; font-weight: 400; font-size: 13.5px; padding: 9px 11px; }
 
@@ -13860,7 +13874,10 @@ dialog.cm-wall-panel::backdrop { background: rgba(18, 52, 77, .2); }
     background: #12344d center / cover;
 }
 .cm-wall-proj[hidden] { display: none; }
-.cm-wall-proj.has-image { background-image: linear-gradient(rgba(18, 52, 77, .6), rgba(18, 52, 77, .6)), var(--cm-wall-proj-image); }
+/* The wall's own ground, as chosen; the bar and the arrows bring the navy their pale ink needs. */
+.cm-wall-proj.has-ground { background-color: var(--cm-wall-ground-color, #12344d); background-image: var(--cm-wall-ground-image, none); }
+.cm-wall-proj.has-ground .cm-wall-proj__bar { background: rgba(18, 52, 77, .88); padding-block: 14px; margin-bottom: 24px; }
+.cm-wall-proj.has-ground .cm-wall-proj__nav { background: rgba(18, 52, 77, .88); }
 .cm-wall-proj__bar { display: flex; align-items: center; gap: 16px; padding: 20px 32px; }
 .cm-wall-proj__wall { font: 600 20px var(--cm-font-title); }
 .cm-wall-proj__list, .cm-wall-proj__count { font: 600 14px var(--cm-font-ui); color: #cfdde9; }

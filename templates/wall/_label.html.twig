@@ -1,0 +1,7 @@
+{# A card's label, the one drawing of it: on the wall, in the open card and projected. One of the six
+   tones is a class, its pair of colours in app.css; a colour picked freely is drawn as picked
+   whatever the theme, its ink chosen to read on it (App\Service\Wall\WallLabelInk).
+
+   Parameters: card. #}
+<span class="cm-wall-tag{{ card.labelTone ? ' cm-wall-tag--' ~ card.labelTone.value }}"
+      {%- if card.labelColor %} style="background: {{ card.labelColor }}; color: {{ wall_label_ink(card.labelColor) }}"{% endif %}>{{ card.label }}</span>

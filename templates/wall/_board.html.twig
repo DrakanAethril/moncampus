@@ -7,8 +7,8 @@
 {% set wall = board.wall %}
 {% set has_ground = wall.backgroundColor or wall.backgroundImageKey %}
 <div class="cm-wall-canvas{{ has_ground ? ' has-ground' }}{{ wall.backgroundColor in ['#12344d', '#3d4a55'] ? ' is-dark-ground' }}" data-view="{{ view.value }}"
-     {% if wall.backgroundImageKey %}style="background-image: url('{{ file_url(wall.backgroundImageKey)|e('css') }}')"
-     {% elseif wall.backgroundColor %}style="background-color: {{ wall.backgroundColor }}"{% endif %}>
+     {% if wall.backgroundImageKey %}style="--cm-wall-ground-image: url('{{ file_url(wall.backgroundImageKey)|e('css') }}')"
+     {% elseif wall.backgroundColor %}style="--cm-wall-ground-color: {{ wall.backgroundColor }}"{% endif %}>
     {% if view.value == 'columns' %}
         <div class="cm-wall-cols">
             {% for entry in board.lists %}
