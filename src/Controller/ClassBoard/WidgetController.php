@@ -57,7 +57,7 @@ class WidgetController extends AbstractController
             return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->renderWidget($board, $view->widget($board, $widget), $request, $view, $mercureAuthorization);
+        return $this->renderWidget($board, $view->widget($board, $widget, $this->currentUser()), $request, $view, $mercureAuthorization);
     }
 
     #[Route(path: '/tools/boards/{id}/widgets/render', name: 'app_class_board_widget_render', methods: ['POST'], requirements: ['id' => '\d+'])]
@@ -72,7 +72,7 @@ class WidgetController extends AbstractController
             return new Response('', Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        return $this->renderWidget($board, $view->widget($board, $widgets[0]), $request, $view, $mercureAuthorization);
+        return $this->renderWidget($board, $view->widget($board, $widgets[0], $this->currentUser()), $request, $view, $mercureAuthorization);
     }
 
     // The QR code of an address typed in the widget, drawn here rather than by a script in the
@@ -103,7 +103,7 @@ class WidgetController extends AbstractController
         $board = $this->findBoard($id, $repository, ClassBoardVoter::EDIT);
 
         try {
-            $key = $drawings->store($board, $widgetId, $request->getContent(), QueryValue::trimmed($request, 'replaced') ?: null);
+            $key = $drawings->store($board, $widgetId, $request->getContent(), QueryValue::trimmed($request, 'replaced') ?: null, $this->currentUser());
         } catch (\InvalidArgumentException) {
             return $this->json(['error' => 'invalid_drawing'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }

@@ -2,8 +2,24 @@
 
 {# « Tableau virtuel », the list (design/validated/tableau-virtuel.md, §2; mockup
    design/validated/tableau-virtuel-screens.html, « Mes tableaux »). Two segments of trail: the
-   screen hangs off the Outils menu and goes through no class. Creating, renaming and deleting all
-   happen in panels inside the page - no dialog, no confirm(). #}
+   screen hangs off the Outils menu and goes through no class. Creating, renaming, sharing and
+   deleting all happen in panels inside the page - no dialog, no confirm(). The sharing panels sit
+   above the table, not in it: the table scrolls sideways, which would cut the list of colleagues.
+
+   Two tables: one's own boards, then the ones colleagues shared (§12), where only showing and
+   duplicating are offered - the rest is their owner's. #}
+
+{# When a board was last changed, and by whom when that is somebody else. #}
+{% macro updated(board) %}
+    {% if board.updatedAt|date('Y-m-d') == 'now'|date('Y-m-d') %}
+        {{ 'classBoardUpdatedTodayLabel'|trans({'%time%': board.updatedAt|date('H:i')}) }}
+    {% else %}
+        {{ board.updatedAt|date('d/m/Y') }}
+    {% endif %}
+    {% if board.updatedBy.id != app.user.id %}
+        <span class="cm-cb-list__by">{{ 'classBoardUpdatedByLabel'|trans({'%name%': board.updatedBy.displayName ?? board.updatedBy.username}) }}</span>
+    {% endif %}
+{% endmacro %}
 
 {% block title %}{{ 'classBoardNavLabel'|trans }}{% endblock %}
 
@@ -64,7 +80,31 @@
             </div>
         </form>
 
-
+        {% for board in boards %}
+            <form class="cm-cb-list__panel" method="post" action="{{ path('app_class_board_share', {id: board.id}) }}"
+                  data-class-board-list-target="sharePanel" data-board-id="{{ board.id }}" hidden>
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <twig:Cm:Subhead :title="'classBoardShareHeading'|trans({'%name%': board.name})"/>
+                <div class="cm-cb-list__share">
+                    <label for="cb-share-{{ board.id }}">{{ 'classBoardShareTeachersLabel'|trans }}</label>
+                    <select id="cb-share-{{ board.id }}" name="teachers[]" multiple data-controller="tom-select"
+                            data-tom-select-url-value="{{ path('app_class_board_colleagues') }}"
+                            data-tom-select-placeholder-value="{{ 'classBoardShareSearchPlaceholder'|trans }}">
+                        {% for teacher in board.sharedTeachers %}
+                            <option value="{{ teacher.id }}" selected>{{ teacher.displayName ?? teacher.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <p class="cm-cb-list__hint">{{ 'classBoardShareHint'|trans }}</p>
+                {% if board.program %}
+                    <p class="cm-cb-list__hint">{{ 'classBoardShareClassHint'|trans({'%class%': board.program.displayShortName}) }}</p>
+                {% endif %}
+                <div class="cm-cb-list__buttons">
+                    <twig:Cm:Button variant="primary" type="submit">{{ 'classBoardShareSubmitAction'|trans }}</twig:Cm:Button>
+                    <twig:Cm:Button variant="outline" data-action="class-board-list#closeInline">{{ 'classBoardCancelAction'|trans }}</twig:Cm:Button>
+                </div>
+            </form>
+        {% endfor %}
 
         <div class="cm-cb-list__card">
             <table class="cm-cb-list__table">
@@ -73,6 +113,7 @@
                         <th>{{ 'classBoardBoardColumnLabel'|trans }}</th>
                         <th>{{ 'classBoardClassColumnLabel'|trans }}</th>
                         <th>{{ 'classBoardWidgetsColumnLabel'|trans }}</th>
+                        <th>{{ 'classBoardSharedColumnLabel'|trans }}</th>
                         <th>{{ 'classBoardUpdatedColumnLabel'|trans }}</th>
                         <th><span class="visually-hidden">{{ 'classBoardActionsColumnLabel'|trans }}</span></th>
                     </tr>
@@ -89,12 +130,9 @@
                                 {% endif %}
                             </td>
                             <td class="cm-cb-list__num">{{ board.widgetCount }}</td>
+                            <td class="cm-cb-list__shared">{{ board.sharedTeachers is empty ? 'classBoardSharedWithNobody'|trans : board.sharedTeachers|map(teacher => teacher.displayName ?? teacher.username)|join(', ') }}</td>
                             <td class="cm-cb-list__num">
-                                {% if board.updatedAt|date('Y-m-d') == 'now'|date('Y-m-d') %}
-                                    {{ 'classBoardUpdatedTodayLabel'|trans({'%time%': board.updatedAt|date('H:i')}) }}
-                                {% else %}
-                                    {{ board.updatedAt|date('d/m/Y') }}
-                                {% endif %}
+                                {{ _self.updated(board) }}
                             </td>
                             <td>
                                 <div class="cm-cb-list__actions">
@@ -104,6 +142,10 @@
                                     <button type="button" class="cm-cb-list__icon" aria-label="{{ 'classBoardRenameAction'|trans }}" title="{{ 'classBoardRenameAction'|trans }}"
                                             data-action="class-board-list#openRename" data-board-id="{{ board.id }}">
                                         <twig:ux:icon name="pencil" width="16" height="16"/>
+                                    </button>
+                                    <button type="button" class="cm-cb-list__icon" aria-label="{{ 'classBoardShareAction'|trans }}" title="{{ 'classBoardShareAction'|trans }}"
+                                            data-action="class-board-list#openShare" data-board-id="{{ board.id }}">
+                                        <twig:ux:icon name="share" width="16" height="16"/>
                                     </button>
                                     <form method="post" action="{{ path('app_class_board_duplicate', {id: board.id}) }}">
                                         <input type="hidden" name="_token" value="{{ csrf }}">
@@ -119,7 +161,7 @@
                             </td>
                         </tr>
                         <tr class="cm-cb-list__inline" data-class-board-list-target="renameRow" data-board-id="{{ board.id }}" hidden>
-                            <td colspan="5">
+                            <td colspan="6">
                                 <form method="post" action="{{ path('app_class_board_rename', {id: board.id}) }}" class="cm-cb-list__inline-form">
                                     <input type="hidden" name="_token" value="{{ csrf }}">
                                     <label class="cm-cb-list__field">
@@ -148,7 +190,7 @@
                             </td>
                         </tr>
                         <tr class="cm-cb-list__inline cm-cb-list__inline--danger" data-class-board-list-target="deleteRow" data-board-id="{{ board.id }}" hidden>
-                            <td colspan="5">
+                            <td colspan="6">
                                 <form method="post" action="{{ path('app_class_board_delete', {id: board.id}) }}" class="cm-cb-list__inline-form">
                                     <input type="hidden" name="_token" value="{{ csrf }}">
                                     <span>{{ 'classBoardDeleteConfirmMessage'|trans({'%name%': board.name}) }}</span>
@@ -160,10 +202,60 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="5" class="cm-cb-list__empty">{{ filter == '' ? 'classBoardNoneYetMessage'|trans : 'classBoardNoneForFilterMessage'|trans }}</td></tr>
+                        <tr><td colspan="6" class="cm-cb-list__empty">{{ filter == '' ? 'classBoardNoneYetMessage'|trans : 'classBoardNoneForFilterMessage'|trans }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+
+        {% if sharedBoards is not empty %}
+            <twig:Cm:Subhead :title="'classBoardSharedWithMeHeading'|trans" :hint="'classBoardSharedWithMeHint'|trans"/>
+            <div class="cm-cb-list__card">
+                <table class="cm-cb-list__table">
+                    <thead>
+                        <tr>
+                            <th>{{ 'classBoardBoardColumnLabel'|trans }}</th>
+                            <th>{{ 'classBoardClassColumnLabel'|trans }}</th>
+                            <th>{{ 'classBoardWidgetsColumnLabel'|trans }}</th>
+                            <th>{{ 'classBoardSharedByColumnLabel'|trans }}</th>
+                            <th>{{ 'classBoardUpdatedColumnLabel'|trans }}</th>
+                            <th><span class="visually-hidden">{{ 'classBoardActionsColumnLabel'|trans }}</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for board in sharedBoards %}
+                            <tr>
+                                <td class="cm-cb-list__name">{{ board.name }}</td>
+                                <td>
+                                    {% if board.program %}
+                                        <twig:Cm:Badge tone="blue">{{ board.program.displayShortName }}</twig:Cm:Badge>
+                                    {% else %}
+                                        <twig:Cm:Badge tone="gray">{{ 'classBoardWithoutClassLabel'|trans }}</twig:Cm:Badge>
+                                    {% endif %}
+                                </td>
+                                <td class="cm-cb-list__num">{{ board.widgetCount }}</td>
+                                <td>{{ board.owner.displayName ?? board.owner.username }}</td>
+                                <td class="cm-cb-list__num">
+                                    {{ _self.updated(board) }}
+                                </td>
+                                <td>
+                                    <div class="cm-cb-list__actions">
+                                        <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_class_board_show', {id: board.id}) }}">
+                                            <twig:ux:icon name="external-link" width="15" height="15"/>{{ 'classBoardOpenAction'|trans }}
+                                        </twig:Cm:Button>
+                                        <form method="post" action="{{ path('app_class_board_duplicate', {id: board.id}) }}">
+                                            <input type="hidden" name="_token" value="{{ csrf }}">
+                                            <button type="submit" class="cm-cb-list__icon" aria-label="{{ 'classBoardDuplicateAction'|trans }}" title="{{ 'classBoardDuplicateAction'|trans }}">
+                                                <twig:ux:icon name="copy" width="16" height="16"/>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
     </div>
 {% endblock %}

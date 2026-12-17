@@ -11,10 +11,13 @@ use Symfony\Component\Security\Core\Authorization\Voter\Vote;
 use Symfony\Component\Security\Core\Authorization\Voter\Voter;
 
 /**
- * A virtual board is its owner's, and nobody else's - administrators included, the same rule as
- * « un travail n'est qu'à son auteur ». The three attributes answer the same today; they are kept
- * apart because sharing with a colleague is decided (design/validated/tableau-virtuel.md, §11) and
- * will not open them alike.
+ * « Qui fait quoi » on a virtual board (design/validated/tableau-virtuel.md, §2 and §12):
+ *
+ * - **VIEW** - show it, duplicate it - and **EDIT** - add, move, set and remove widgets, change the
+ *   background: its owner and the colleagues it is shared with, alike;
+ * - **MANAGE** - rename, link to a class, share, delete: its owner alone.
+ *
+ * Nobody else, administrators included: the same rule as « un travail n'est qu'à son auteur ».
  *
  * The controllers turn a refusal into a 404, not a 403: somebody else's board does not exist.
  */
@@ -22,17 +25,21 @@ class ClassBoardVoter extends Voter
 {
     public const string VIEW = 'CLASS_BOARD_VIEW';
     public const string EDIT = 'CLASS_BOARD_EDIT';
-    public const string DELETE = 'CLASS_BOARD_DELETE';
+    public const string MANAGE = 'CLASS_BOARD_MANAGE';
 
     protected function supports(string $attribute, mixed $subject): bool
     {
-        return \in_array($attribute, [self::VIEW, self::EDIT, self::DELETE], true) && $subject instanceof ClassBoard;
+        return \in_array($attribute, [self::VIEW, self::EDIT, self::MANAGE], true) && $subject instanceof ClassBoard;
     }
 
     protected function voteOnAttribute(string $attribute, mixed $subject, TokenInterface $token, ?Vote $vote = null): bool
     {
         $user = $token->getUser();
 
-        return $user instanceof User && $subject instanceof ClassBoard && $subject->isOwnedBy($user);
+        if (!$user instanceof User || !$subject instanceof ClassBoard) {
+            return false;
+        }
+
+        return self::MANAGE === $attribute ? $subject->isOwnedBy($user) : $subject->isOpenTo($user);
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service\ClassBoard;
 
 use App\Entity\ClassBoard;
+use App\Entity\User;
 use App\Enum\ClassBoardWidgetType;
 use App\Service\FileUploadService;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -43,7 +44,7 @@ final class ClassBoardDrawings
      *
      * @throws \InvalidArgumentException when the bytes are not a PNG the board accepts
      */
-    public function store(ClassBoard $board, string $widgetId, string $bytes, ?string $replacedKey): string
+    public function store(ClassBoard $board, string $widgetId, string $bytes, ?string $replacedKey, User $author): string
     {
         $boardId = (int) $board->getId();
         if (!ClassBoardLayout::isValidId($widgetId)) {
@@ -74,7 +75,7 @@ final class ClassBoardDrawings
                 $layout[$index]['config'] = ['key' => $key] + $config;
                 // The layout's own revision does not move: the page saves its document on top of
                 // this, and a drawing must not make that save look stale.
-                $board->setLayout($layout)->markModified();
+                $board->setLayout($layout)->markModified($author);
             }
         }
 

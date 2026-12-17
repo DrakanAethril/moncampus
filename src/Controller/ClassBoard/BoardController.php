@@ -13,6 +13,7 @@ use App\Service\ClassBoard\ClassBoardDrawings;
 use App\Service\ClassBoard\ClassBoardLayout;
 use App\Service\ClassBoard\ClassBoardNaming;
 use App\Service\ClassBoard\ClassBoardPhotoOfTheDay;
+use App\Service\ClassBoard\ClassBoardSources;
 use App\Service\ClassBoard\ClassBoardView;
 use App\Service\ClassBoard\ClassBoardWidgetData;
 use App\Service\ClassBoard\InvalidClassBoardLayoutException;
@@ -27,6 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mercure\Authorization;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * The board itself - the projected screen - and its automatic save
@@ -44,7 +46,7 @@ class BoardController extends AbstractController
     public function show(int $id, Request $request, ClassBoardRepository $repository, ClassBoardView $view, ClassBoardWidgetData $widgetData, Authorization $mercureAuthorization, ClassBoardPhotoOfTheDay $photoOfTheDay): Response
     {
         $board = $this->findBoard($id, $repository);
-        $widgets = $view->widgets($board);
+        $widgets = $view->widgets($board, $this->currentUser());
 
         $topics = $view->mercureTopics($widgets);
         if ([] !== $topics) {
@@ -53,6 +55,7 @@ class BoardController extends AbstractController
 
         return $this->render('class_board/show.html.twig', [
             'board' => $board,
+            'canManage' => $this->isGranted(ClassBoardVoter::MANAGE, $board),
             'widgets' => $widgets,
             'dock' => $view->dock($board, $this->currentUser()),
             'classState' => $widgetData->classState($board),
@@ -63,10 +66,11 @@ class BoardController extends AbstractController
     }
 
     // The automatic save: the whole document, every time, 2 s after the last change. A save that
-    // started from an older revision than the stored one is refused (409) - the same board open in
-    // another tab has written since, and overwriting it would erase that tab's work in silence.
+    // started from an older revision than the stored one is refused (409) - another tab, or a
+    // colleague the board is shared with, has written since, and overwriting would erase their work
+    // in silence. The answer says who.
     #[Route(path: '/tools/boards/{id}/layout', name: 'app_class_board_save', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function save(int $id, Request $request, ClassBoardRepository $repository, ClassBoardLayout $layout, ClassBoardDrawings $drawings, EntityManagerInterface $entityManager, LoggerInterface $logger): JsonResponse
+    public function save(int $id, Request $request, ClassBoardRepository $repository, ClassBoardLayout $layout, ClassBoardDrawings $drawings, ClassBoardSources $sources, EntityManagerInterface $entityManager, LoggerInterface $logger, TranslatorInterface $translator): JsonResponse
     {
         $this->assertCsrf($request);
         $board = $this->findBoard($id, $repository, ClassBoardVoter::EDIT);
@@ -74,7 +78,18 @@ class BoardController extends AbstractController
         $content = $request->getContent();
         $payload = JsonRequestPayload::fromJson($content);
         if ($payload->int('revision') !== $board->getRevision()) {
-            return $this->json(['error' => 'stale_revision', 'revision' => $board->getRevision()], Response::HTTP_CONFLICT);
+            $by = $board->getUpdatedBy();
+
+            return $this->json([
+                'error' => 'stale_revision',
+                'revision' => $board->getRevision(),
+                'message' => $by === $this->currentUser()
+                    ? $translator->trans('classBoardStaleMessage')
+                    : $translator->trans('classBoardStaleByColleagueMessage', [
+                        '%name%' => $by->getDisplayName() ?? $by->getUsername(),
+                        '%time%' => $board->getUpdatedAt()->format('H:i'),
+                    ]),
+            ], Response::HTTP_CONFLICT);
         }
 
         $background = ClassBoardBackground::tryFrom($payload->string('background'));
@@ -90,8 +105,9 @@ class BoardController extends AbstractController
             return $this->json(['error' => 'invalid_layout'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
+        $widgets = $sources->keepReadable($board, $widgets, $this->currentUser());
         $drawings->forgetRemoved($board->getLayout(), $widgets);
-        $board->setLayout($widgets)->setBackground($background)->touch();
+        $board->setLayout($widgets)->setBackground($background)->touch($this->currentUser());
         $entityManager->flush();
 
         return $this->json([
@@ -100,13 +116,13 @@ class BoardController extends AbstractController
         ]);
     }
 
-    // The name in the top bar. The rule of the list: a name already taken is refused, never
-    // numbered behind the teacher's back.
+    // The name in the top bar, the owner's to change. The rule of the list: a name already taken is
+    // refused, never numbered behind the teacher's back.
     #[Route(path: '/tools/boards/{id}/name', name: 'app_class_board_name', methods: ['POST'], requirements: ['id' => '\d+'])]
     public function rename(int $id, Request $request, ClassBoardRepository $repository, ClassBoardNaming $naming, EntityManagerInterface $entityManager): JsonResponse
     {
         $this->assertCsrf($request);
-        $board = $this->findBoard($id, $repository, ClassBoardVoter::EDIT);
+        $board = $this->findBoard($id, $repository, ClassBoardVoter::MANAGE);
 
         $name = mb_substr(trim(JsonRequestPayload::fromRequest($request)->string('name')), 0, 255);
         if ('' === $name) {
@@ -116,7 +132,7 @@ class BoardController extends AbstractController
             return $this->json(['error' => 'duplicate_name', 'name' => $board->getName()], Response::HTTP_CONFLICT);
         }
 
-        $board->setName($name)->markModified();
+        $board->setName($name)->markModified($this->currentUser());
         $entityManager->flush();
 
         return $this->json(['name' => $board->getName()]);

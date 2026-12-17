@@ -179,14 +179,20 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   alone — one row cannot mean two things while being dragged.
 - **Tableau virtuel** (Outils › Animer la classe) — `ClassBoard`, `App\Controller\ClassBoard\*`,
   `src/Service/ClassBoard/`, spec `design/validated/tableau-virtuel.md`. A Digiscreen-like board for
-  the projector, under `Feature::ClassTools`: **personal** (`ClassBoardVoter`, owner only, admin
-  included, 404 for anyone else), linked to a class or to none, one window (no pilot screen). The
+  the projector, under `Feature::ClassTools`: **its owner's, and the colleagues' it is shared with**
+  (`ClassBoardVoter`: these show it and change it like the owner; renaming, its class, sharing and
+  deleting stay the owner's; 404 for anyone else, administrators included), linked to a class or to
+  none, one window (no pilot screen). **Everything on it is read for the person looking**
+  (`$viewer`: their class, slot, work, library) **except what somebody on the board placed there**
+  (file, séance, lot, saved draw, feedback), which everybody on it sees: `ClassBoardSources` is that one
+  door, and its `keepReadable()` refuses to store an id the person saving could not read - without it,
+  sharing a board would open its owner's library. The
   widgets are **one JSON document** saved whole, 2 s after the last change, refused on a stale
-  `revision` (two tabs) and refused whole at its first invalid element by `ClassBoardLayout`, the
+  `revision` (two tabs, or two colleagues - the answer names who) and refused whole at its first invalid element by `ClassBoardLayout`, the
   only door - which keeps what was *set*, never what runs. `ClassBoardWidgetType` is the catalogue
   the dock, the validation and the partials (`templates/class_board/widgets/_<type>.html.twig`) all
   read. What a widget reads of the class goes through `ClassBoardWidgetData`, asked again at every
-  opening, with the source screen's own rules: « Travail à faire » lists the owner's own work only,
+  opening, with the source screen's own rules: « Travail à faire » lists the viewer's own work only,
   « Déroulé » shows a phase's name and duration and nothing else of it, slots are converted from
   hours to minutes once (`TodaySlots`). A drawing is a PNG under `class-board/{board}/{widget}-…`,
   a key the layout only ever takes from the server or for that very widget (`ClassBoardDrawings`).

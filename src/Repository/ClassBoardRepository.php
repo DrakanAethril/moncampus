@@ -29,9 +29,31 @@ class ClassBoardRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('b')
             ->leftJoin('b.program', 'p')
-            ->addSelect('p')
+            ->leftJoin('b.sharedTeachers', 'shared')
+            ->addSelect('p', 'shared')
             ->andWhere('b.owner = :owner')
             ->setParameter('owner', $owner)
+            ->orderBy('b.updatedAt', 'DESC')
+            ->addOrderBy('b.id', 'DESC')
+            ->getQuery()
+            ->getResult();
+    }
+
+    /**
+     * The boards colleagues shared with this person, the last one worked on first.
+     *
+     * @return list<ClassBoard>
+     */
+    public function findSharedWith(User $teacher): array
+    {
+        return $this->createQueryBuilder('b')
+            ->join('b.owner', 'owner')
+            ->join('b.sharedTeachers', 'shared')
+            ->leftJoin('b.program', 'p')
+            ->leftJoin('b.updatedBy', 'updatedBy')
+            ->addSelect('owner', 'p', 'updatedBy')
+            ->andWhere('shared = :teacher')
+            ->setParameter('teacher', $teacher)
             ->orderBy('b.updatedAt', 'DESC')
             ->addOrderBy('b.id', 'DESC')
             ->getQuery()

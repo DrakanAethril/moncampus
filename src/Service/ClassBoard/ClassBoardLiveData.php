@@ -7,6 +7,7 @@ namespace App\Service\ClassBoard;
 use App\Entity\ClassBoard;
 use App\Entity\QuizFolder;
 use App\Entity\QuizTemplate;
+use App\Entity\User;
 use App\Entity\WordCloud;
 use App\Repository\QuizFolderRepository;
 use App\Repository\QuizLiveSessionRepository;
@@ -45,13 +46,14 @@ class ClassBoardLiveData
     }
 
     /**
+     * The contest of the class, whoever hosts it; the launch offers the viewer's own quizzes.
+     *
      * @return array<string, mixed>
      */
-    public function quizLive(ClassBoard $board): array
+    public function quizLive(ClassBoard $board, User $viewer): array
     {
         $program = $board->getProgram();
         \assert(null !== $program);
-        $owner = $board->getOwner();
         $session = $this->liveSessionRepository->findActiveForProgram($program);
 
         if (null !== $session) {
@@ -62,17 +64,17 @@ class ClassBoardLiveData
                 'session' => [
                     'name' => (string) $session->getQuizInstance()?->getName(),
                     'participants' => $session->getParticipants()->count(),
-                    'hostedByOwner' => $host === $owner,
+                    'hostedByViewer' => $host === $viewer,
                     'hostName' => $host?->getDisplayName() ?? $host?->getUsername(),
                     'joinUrl' => $this->urlGenerator->generate('app_quiz_live_entry', ['code' => $session->getRoomCode()], UrlGeneratorInterface::ABSOLUTE_URL),
-                    'projectorUrl' => $host === $owner ? $this->urlGenerator->generate('app_quiz_live_projector', ['id' => $session->getId()]) : null,
+                    'projectorUrl' => $host === $viewer ? $this->urlGenerator->generate('app_quiz_live_projector', ['id' => $session->getId()]) : null,
                     'topic' => $this->liveSessionService->hostTopic($session),
                     'hubUrl' => $this->mercureHub->getPublicUrl(),
                 ],
             ];
         }
 
-        $templates = $this->templateRepository->findForTeacher($owner);
+        $templates = $this->templateRepository->findForTeacher($viewer);
 
         return [
             'state' => ClassBoardWidgetData::OK,
@@ -84,7 +86,7 @@ class ClassBoardLiveData
             'pickerTree' => $this->pickerTree->build(
                 array_map(
                     static fn (QuizFolder $folder): array => ['id' => (int) $folder->getId(), 'parentId' => $folder->getParent()?->getId(), 'name' => $folder->getName()],
-                    $this->folderRepository->findAllFor($owner),
+                    $this->folderRepository->findAllFor($viewer),
                 ),
                 array_map(
                     static fn (QuizTemplate $template): array => [

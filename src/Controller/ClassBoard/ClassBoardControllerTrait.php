@@ -10,8 +10,8 @@ use App\Repository\ClassBoardRepository;
 use App\Security\Voter\ClassBoardVoter;
 
 /**
- * The helpers the three board controllers share. A board someone else owns answers 404, never 403:
- * it does not exist for them (design/validated/tableau-virtuel.md, §2).
+ * The helpers the three board controllers share. A board one neither owns nor
+ * was given to share answers 404, never 403: it does not exist for them (design/validated/tableau-virtuel.md, §2).
  */
 trait ClassBoardControllerTrait
 {
