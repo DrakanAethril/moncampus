@@ -12,6 +12,7 @@ use App\Entity\LessonSession;
 use App\Entity\Option;
 use App\Entity\Program;
 use App\Entity\RandomDraw;
+use App\Entity\SeanceTemplate;
 use App\Entity\User;
 use App\Enum\ClassBoardWidgetType;
 use App\Enum\Feature;
@@ -22,28 +23,30 @@ use App\Repository\LessonSessionRepository;
 use App\Repository\ProgramStudentOptionRepository;
 use App\Repository\RandomDrawRepository;
 use App\Repository\SeanceInstanceRepository;
-use App\Repository\SeanceTemplateRepository;
 use App\Repository\SequenceTemplateRepository;
 use App\Security\FeatureAccess;
 use App\Security\LessonLogEditors;
 use App\Security\ProgramTimetableAccess;
 use App\Security\StructureAccessChecker;
-use App\Security\Voter\FileLibraryVoter;
-use App\Security\Voter\SequenceTemplateVoter;
 use App\Service\FileUploadService;
 use App\Service\HtmlPlainText;
 use Psr\Clock\ClockInterface;
-use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
  * What the board reads from the platform (design/validated/tableau-virtuel.md, §6): one method per
  * widget that reads something, each applying the access rules of the screen the data comes from.
  *
+ * **Everything is read for $viewer, the signed-in person looking at the board** - its owner, or a
+ * colleague it is shared with: their class, their slot of the day, the work they gave, their own
+ * library in the settings. The one thing that is not theirs is what somebody else who works on the
+ * board *placed* on it, which ClassBoardSources lets everybody on the board read.
+ *
  * Every answer carries a `state`, and the partials draw the four that are not « ok » the same way:
  * - `no_class`: the board is linked to no class;
- * - `not_teaching`: it is, but its owner no longer teaches there - asked again at every opening,
- *   so a board outlives the timetable that made it without showing a class one has left;
+ * - `not_teaching`: it is, but the viewer does not teach there - asked again at every opening, so a
+ *   board outlives the timetable that made it without showing a class one has left, and a board
+ *   shared with a colleague shows them no class but their own;
  * - `source_missing`: the saved draw, lot… it points at is gone or no longer readable - never a
  *   500, the widget offers to choose another;
  * - `ok`.
@@ -68,14 +71,12 @@ final class ClassBoardWidgetData
         private readonly ProgramStudentOptionRepository $studentOptionRepository,
         private readonly LessonSessionRepository $lessonSessionRepository,
         private readonly SeanceInstanceRepository $seanceInstanceRepository,
-        private readonly SeanceTemplateRepository $seanceTemplateRepository,
         private readonly SequenceTemplateRepository $sequenceTemplateRepository,
         private readonly AssignmentRepository $assignmentRepository,
         private readonly FileLibraryNodeRepository $fileLibraryNodeRepository,
         private readonly LessonLogEditors $lessonLogEditors,
         private readonly ProgramTimetableAccess $timetableAccess,
         private readonly FeatureAccess $featureAccess,
-        private readonly AuthorizationCheckerInterface $authorizationChecker,
         private readonly FileUploadService $fileUploadService,
         private readonly HtmlPlainText $plainText,
         private readonly VideoEmbed $videoEmbed,
@@ -83,6 +84,7 @@ final class ClassBoardWidgetData
         private readonly ClockInterface $clock,
         private readonly ClassBoardLiveData $liveData,
         private readonly ClassBoardFeedbacks $feedbacks,
+        private readonly ClassBoardSources $sources,
     ) {
     }
 
@@ -93,7 +95,7 @@ final class ClassBoardWidgetData
      *
      * @return array<string, mixed>
      */
-    public function forWidget(ClassBoard $board, array $widget): array
+    public function forWidget(ClassBoard $board, array $widget, User $viewer): array
     {
         $type = ClassBoardWidgetType::tryFrom(\is_string($widget['type'] ?? null) ? $widget['type'] : '');
         $config = \is_array($widget['config'] ?? null) ? $widget['config'] : [];
@@ -110,24 +112,24 @@ final class ClassBoardWidgetData
         }
 
         return match ($type) {
-            ClassBoardWidgetType::RandomDraw => $this->randomDraw($board, $config),
-            ClassBoardWidgetType::Groups => $this->groups($board, $config),
-            ClassBoardWidgetType::TeamCounter => $this->teamCounter($board, $config),
-            ClassBoardWidgetType::Session => $this->session($board),
-            ClassBoardWidgetType::SessionPlan => $this->sessionPlan($board, $config),
-            ClassBoardWidgetType::Work => $this->work($board, $config),
-            ClassBoardWidgetType::Media => $this->media($board, $config),
-            ClassBoardWidgetType::Video => $this->video($board, $config),
-            ClassBoardWidgetType::QuizLive => $this->liveData->quizLive($board),
+            ClassBoardWidgetType::RandomDraw => $this->randomDraw($board, $config, $viewer),
+            ClassBoardWidgetType::Groups => $this->groups($board, $config, $viewer),
+            ClassBoardWidgetType::TeamCounter => $this->teamCounter($board, $config, $viewer),
+            ClassBoardWidgetType::Session => $this->session($board, $viewer),
+            ClassBoardWidgetType::SessionPlan => $this->sessionPlan($board, $config, $viewer),
+            ClassBoardWidgetType::Work => $this->work($board, $config, $viewer),
+            ClassBoardWidgetType::Media => $this->media($board, $config, $viewer),
+            ClassBoardWidgetType::Video => $this->video($board, $config, $viewer),
+            ClassBoardWidgetType::QuizLive => $this->liveData->quizLive($board, $viewer),
             ClassBoardWidgetType::WordCloud => $this->liveData->wordCloud($board, $config),
-            ClassBoardWidgetType::Feedback => $this->feedbacks->forBoard($board, $config, false),
-            ClassBoardWidgetType::ClassFeedback => $this->feedbacks->forBoard($board, $config, true),
+            ClassBoardWidgetType::Feedback => $this->feedbacks->forBoard($board, $config, false, $viewer),
+            ClassBoardWidgetType::ClassFeedback => $this->feedbacks->forBoard($board, $config, true, $viewer),
             default => ['state' => self::OK],
         };
     }
 
     /**
-     * Whether the board's class may be read by its owner today.
+     * Whether the board's class may be read today by the signed-in person.
      */
     public function classState(ClassBoard $board): string
     {
@@ -143,28 +145,36 @@ final class ClassBoardWidgetData
      * The random draw tool's own list, filter and replacement rule. Linked to a saved draw, the
      * draw's state wins over the widget's: the tool and the board show the same history.
      *
+     * A colleague's saved draw is not the viewer's to write into: they draw with its settings, and
+     * their draw is kept nowhere.
+     *
      * @param array<array-key, mixed> $config
      *
      * @return array<string, mixed>
      */
-    private function randomDraw(ClassBoard $board, array $config): array
+    private function randomDraw(ClassBoard $board, array $config, User $viewer): array
     {
         $program = $this->program($board);
-        $owner = $board->getOwner();
         $students = $this->roster($program);
         $rosterIds = array_column($students, 'id');
 
-        $draws = $this->randomDrawRepository->findAllForTeacherAndProgram($owner, $program);
+        $choices = $this->drawChoices($this->randomDrawRepository->findAllForTeacherAndProgram($viewer, $program));
         $drawId = \is_int($config['drawId'] ?? null) ? $config['drawId'] : null;
         $draw = null;
+        $colleaguesDraw = null;
         if (null !== $drawId) {
-            $draw = $this->randomDrawRepository->findOneForTeacherAndProgram($drawId, $owner, $program);
-            if (null === $draw) {
-                return ['state' => self::SOURCE_MISSING, 'draws' => $this->drawChoices($draws)];
+            $draw = $this->randomDrawRepository->findOneForTeacherAndProgram($drawId, $viewer, $program);
+            $colleaguesDraw = null === $draw ? $this->sources->colleaguesDraw($board, $drawId) : null;
+            if (null === $draw && null === $colleaguesDraw) {
+                return ['state' => self::SOURCE_MISSING, 'draws' => $choices];
+            }
+            if (null !== $colleaguesDraw) {
+                $choices[] = ['id' => $drawId, 'name' => $colleaguesDraw->getName()];
             }
         }
+        $settings = $draw ?? $colleaguesDraw;
 
-        $optionId = $draw?->getOption()?->getId() ?? (\is_int($config['optionId'] ?? null) ? $config['optionId'] : null);
+        $optionId = $settings?->getOption()?->getId() ?? (\is_int($config['optionId'] ?? null) ? $config['optionId'] : null);
         $options = array_values(array_map(
             static fn (Option $option): array => ['id' => (int) $option->getId(), 'label' => $option->getShortName()],
             $program->getOptions()->toArray(),
@@ -178,7 +188,7 @@ final class ClassBoardWidgetData
             'program' => $program,
             'students' => $students,
             'options' => $options,
-            'draws' => $this->drawChoices($draws),
+            'draws' => $choices,
             'draw' => null === $draw ? null : [
                 'id' => $draw->getId(),
                 'name' => $draw->getName(),
@@ -187,25 +197,30 @@ final class ClassBoardWidgetData
                     static fn (int $id): bool => \in_array($id, $rosterIds, true),
                 )),
             ],
+            'colleaguesDraw' => null === $colleaguesDraw ? null : [
+                'name' => $colleaguesDraw->getName(),
+                'teacher' => $colleaguesDraw->getTeacher()->getDisplayName() ?? $colleaguesDraw->getTeacher()->getUsername(),
+            ],
             'optionId' => $optionId,
-            'allowRepeat' => $draw?->isAllowRepeat() ?? (true === ($config['allowRepeat'] ?? false)),
+            'allowRepeat' => $settings?->isAllowRepeat() ?? (true === ($config['allowRepeat'] ?? false)),
         ];
     }
 
     /**
      * What « Création de groupes » works from - the class list and its options - so the widget draws
-     * groups with the tool's own panel. A saved lot, the teacher's own or one a colleague shared, is
+     * groups with the tool's own panel. A saved lot - one's own, one a colleague shared, or the one
+     * placed on the board - is
      * only what the widget opens on: it is read, never changed, and nothing drawn here is saved.
      *
      * @param array<array-key, mixed> $config
      *
      * @return array<string, mixed>
      */
-    private function groups(ClassBoard $board, array $config): array
+    private function groups(ClassBoard $board, array $config, User $viewer): array
     {
         $program = $this->program($board);
-        $lots = $this->readableLots($board->getOwner(), $program);
         $batchId = \is_int($config['batchId'] ?? null) ? $config['batchId'] : null;
+        $lots = $this->readableLots($board, $batchId, $viewer, $program);
 
         $lot = null === $batchId ? null : ($lots[$batchId] ?? null);
         if (null !== $batchId && null === $lot) {
@@ -235,7 +250,7 @@ final class ClassBoardWidgetData
      *
      * @return array<string, mixed>
      */
-    private function teamCounter(ClassBoard $board, array $config): array
+    private function teamCounter(ClassBoard $board, array $config, User $viewer): array
     {
         $teams = \is_array($config['teams'] ?? null) ? $config['teams'] : [];
         if (self::OK !== $this->classState($board)) {
@@ -243,21 +258,21 @@ final class ClassBoardWidgetData
         }
 
         $program = $this->program($board);
-        $lots = $this->readableLots($board->getOwner(), $program);
         $batchId = \is_int($config['batchId'] ?? null) ? $config['batchId'] : null;
+        $lots = $this->readableLots($board, $batchId, $viewer, $program);
         $lot = null !== $batchId && isset($lots[$batchId]) ? $this->lotView($lots[$batchId], $program) : null;
 
         return ['state' => self::OK, 'lots' => $this->lotChoices($lots), 'lot' => $lot, 'teams' => $teams];
     }
 
     /**
-     * Today's slots of the class whose teacher - or co-animator - is the board's owner, the rule of
+     * Today's slots of the class whose teacher - or co-animator - is the viewer, the rule of
      * the cahier de texte (LessonLogEditors), and only when the class's timetable may be read
      * (ProgramTimetableAccess: the feature, the formation's setting, its visibility).
      *
      * @return list<LessonSession>
      */
-    public function todaySlots(ClassBoard $board): array
+    private function todaySlots(ClassBoard $board, User $viewer): array
     {
         $program = $board->getProgram();
         if (null === $program || !$this->timetableAccess->isVisible($program)) {
@@ -265,11 +280,10 @@ final class ClassBoardWidgetData
         }
 
         $today = $this->clock->now()->setTime(0, 0);
-        $owner = $board->getOwner();
 
         return array_values(array_filter(
             $this->timetableAccess->filterSessions($this->lessonSessionRepository->findForProgramBetween($program, $today, $today)),
-            fn (LessonSession $slot): bool => $this->lessonLogEditors->mayEdit($slot, $owner),
+            fn (LessonSession $slot): bool => $this->lessonLogEditors->mayEdit($slot, $viewer),
         ));
     }
 
@@ -280,9 +294,9 @@ final class ClassBoardWidgetData
      *
      * @return array<string, mixed>
      */
-    private function session(ClassBoard $board): array
+    private function session(ClassBoard $board, User $viewer): array
     {
-        $slots = $this->todaySlots($board);
+        $slots = $this->todaySlots($board, $viewer);
         $current = TodaySlots::current($slots, $this->clock->now());
 
         $views = [];
@@ -309,13 +323,14 @@ final class ClassBoardWidgetData
     /**
      * « Déroulé de séance »: the phases, NAME AND DURATION ONLY - never `enseignant`,
      * `difficultes`, `moyensSupports` or `contenu`. From the séance placed on today's slot, from a
-     * séance of the library the owner may read, or typed by hand into the widget.
+     * séance of the library the viewer may read or somebody placed on the board, or typed by hand
+     * into the widget.
      *
      * @param array<array-key, mixed> $config
      *
      * @return array<string, mixed>
      */
-    private function sessionPlan(ClassBoard $board, array $config): array
+    private function sessionPlan(ClassBoard $board, array $config, User $viewer): array
     {
         $source = \is_string($config['source'] ?? null) ? $config['source'] : 'session';
         $view = ['state' => self::OK, 'manual' => false, 'phases' => [], 'seances' => [], 'sourceLabel' => '', 'emptyMessage' => ''];
@@ -329,17 +344,17 @@ final class ClassBoardWidgetData
         }
 
         if ('library' === $source) {
-            $view['seances'] = $this->librarySeances($board->getOwner());
+            $view['seances'] = $this->librarySeances($viewer);
             $view['emptyMessage'] = $this->translator->trans('classBoardPlanChooseSeanceMessage');
             $seanceId = \is_int($config['seanceId'] ?? null) ? $config['seanceId'] : null;
             if (null === $seanceId) {
                 return $view;
             }
-            $seance = $this->seanceTemplateRepository->find($seanceId);
-            $sequence = $seance?->getSequenceTemplate();
-            if (null === $seance || null === $sequence || !$this->authorizationChecker->isGranted(SequenceTemplateVoter::VIEW, $sequence)) {
+            $seance = $this->sources->seance($board, $seanceId);
+            if (null === $seance) {
                 return ['state' => self::SOURCE_MISSING] + $view;
             }
+            $view['seances'] = $this->withPlaced($view['seances'], $seanceId, $this->seanceLabel($seance));
             $phases = [];
             foreach ($seance->getSeancePhaseTemplates() as $phase) {
                 $phases[] = ['name' => (string) $phase->getNom(), 'minutes' => TodaySlots::phaseMinutes($phase->getDuree())];
@@ -351,7 +366,7 @@ final class ClassBoardWidgetData
             ] + $view;
         }
 
-        $slot = TodaySlots::current($this->todaySlots($board), $this->clock->now());
+        $slot = TodaySlots::current($this->todaySlots($board, $viewer), $this->clock->now());
         $seance = null === $slot ? null : $this->seanceInstanceRepository->findOneByLessonSession($slot);
         if (null === $slot || null === $seance) {
             return [
@@ -376,7 +391,7 @@ final class ClassBoardWidgetData
     }
 
     /**
-     * « Travail à faire »: only what the board's owner gave this class themself, already visible to
+     * « Travail à faire »: only what the viewer gave this class themself, already visible to
      * the students and still to come - one line per work, at its next deadline. Never a state per
      * student.
      *
@@ -384,15 +399,15 @@ final class ClassBoardWidgetData
      *
      * @return array<string, mixed>
      */
-    private function work(ClassBoard $board, array $config): array
+    private function work(ClassBoard $board, array $config, User $viewer): array
     {
         $now = $this->clock->now();
         $today = $now->setTime(0, 0);
         $rows = \is_int($config['rows'] ?? null) ? $config['rows'] : 5;
 
         $items = [];
-        foreach ($this->assignmentRepository->findForPrograms([$this->program($board)], $board->getOwner()) as $assignment) {
-            if ($assignment->getCreatedBy() !== $board->getOwner() || $assignment->isDeleted() || !$assignment->isVisibleFor($now)) {
+        foreach ($this->assignmentRepository->findForPrograms([$this->program($board)], $viewer) as $assignment) {
+            if ($assignment->getCreatedBy() !== $viewer || $assignment->isDeleted() || !$assignment->isVisibleFor($now)) {
                 continue;
             }
             $due = $this->nextDueDate($assignment, $today);
@@ -414,21 +429,22 @@ final class ClassBoardWidgetData
     }
 
     /**
-     * « Image / PDF »: a file of the owner's library, its address signed at this opening.
+     * « Image / PDF »: a file of the viewer's library or one placed on the board, its address signed at
+     * this opening.
      *
      * @param array<array-key, mixed> $config
      *
      * @return array<string, mixed>
      */
-    private function media(ClassBoard $board, array $config): array
+    private function media(ClassBoard $board, array $config, User $viewer): array
     {
-        $files = $this->libraryFiles($board->getOwner(), [...self::IMAGE_EXTENSIONS, 'pdf']);
+        $files = $this->libraryFiles($viewer, [...self::IMAGE_EXTENSIONS, 'pdf']);
         $fileId = \is_int($config['fileId'] ?? null) ? $config['fileId'] : null;
         if (null === $fileId) {
             return ['state' => self::OK, 'files' => $files, 'file' => null];
         }
 
-        $node = $this->readableFile($fileId);
+        $node = $this->sources->file($board, $fileId);
         $key = $node?->getStorageKey();
         if (null === $node || null === $key || !\in_array($node->getExtension(), [...self::IMAGE_EXTENSIONS, 'pdf'], true)) {
             return ['state' => self::SOURCE_MISSING, 'files' => $files];
@@ -436,7 +452,7 @@ final class ClassBoardWidgetData
 
         return [
             'state' => self::OK,
-            'files' => $files,
+            'files' => $this->withPlaced($files, $fileId, $node->getName()),
             'file' => [
                 'name' => $node->getName(),
                 'kind' => 'pdf' === $node->getExtension() ? 'pdf' : 'image',
@@ -453,25 +469,26 @@ final class ClassBoardWidgetData
      *
      * @return array<string, mixed>
      */
-    private function video(ClassBoard $board, array $config): array
+    private function video(ClassBoard $board, array $config, User $viewer): array
     {
-        $files = $this->featureAccess->isEnabled(Feature::FileLibrary, $board->getOwner())
-            ? $this->libraryFiles($board->getOwner(), self::VIDEO_EXTENSIONS)
-            : [];
+        $files = $this->libraryFiles($viewer, self::VIDEO_EXTENSIONS);
 
         $fileId = \is_int($config['fileId'] ?? null) ? $config['fileId'] : null;
-        if (null !== $fileId && [] !== $files) {
-            $node = $this->readableFile($fileId);
+        if (null !== $fileId) {
+            $node = $this->sources->file($board, $fileId);
             $key = $node?->getStorageKey();
-            if (null === $node || null === $key || !$node->isVideo()) {
+            if (null !== $node && null !== $key && $node->isVideo()) {
+                return [
+                    'state' => self::OK,
+                    'files' => $this->withPlaced($files, $fileId, $node->getName()),
+                    'embed' => ['kind' => VideoEmbed::FILE, 'src' => $this->fileUploadService->playbackUrl($key, $node->getName()), 'url' => null],
+                ];
+            }
+            // With no library to choose another from, the settings have no file field to empty: the
+            // address is then what the widget shows.
+            if ([] !== $files) {
                 return ['state' => self::SOURCE_MISSING, 'files' => $files];
             }
-
-            return [
-                'state' => self::OK,
-                'files' => $files,
-                'embed' => ['kind' => VideoEmbed::FILE, 'src' => $this->fileUploadService->playbackUrl($key, $node->getName()), 'url' => null],
-            ];
         }
 
         $url = \is_string($config['url'] ?? null) ? $config['url'] : '';
@@ -497,20 +514,38 @@ final class ClassBoardWidgetData
     }
 
     /**
-     * The séances of the owner's library, labelled « Séquence › Séance ».
+     * The séances of the viewer's library, labelled « Séquence › Séance ».
      *
      * @return list<array{id: int, label: string}>
      */
-    private function librarySeances(User $owner): array
+    private function librarySeances(User $viewer): array
     {
         $choices = [];
-        foreach ($this->sequenceTemplateRepository->findForTeacher($owner) as $sequence) {
+        foreach ($this->sequenceTemplateRepository->findForTeacher($viewer) as $sequence) {
             foreach ($sequence->getSeanceTemplates() as $seance) {
-                $choices[] = ['id' => (int) $seance->getId(), 'label' => \sprintf('%s › %s', $sequence->getTitre(), $seance->getTitre())];
+                $choices[] = ['id' => (int) $seance->getId(), 'label' => $this->seanceLabel($seance)];
             }
         }
 
         return $choices;
+    }
+
+    private function seanceLabel(SeanceTemplate $seance): string
+    {
+        return \sprintf('%s › %s', $seance->getSequenceTemplate()?->getTitre(), $seance->getTitre());
+    }
+
+    /**
+     * The viewer's own choices, and what is already there when it is somebody else's: without it the
+     * settings would say « — Choisir — » over a widget that shows something.
+     *
+     * @param list<array{id: int, label: string}> $choices
+     *
+     * @return list<array{id: int, label: string}>
+     */
+    private function withPlaced(array $choices, int $id, string $label): array
+    {
+        return \in_array($id, array_column($choices, 'id'), true) ? $choices : [['id' => $id, 'label' => $label], ...$choices];
     }
 
     /**
@@ -518,25 +553,16 @@ final class ClassBoardWidgetData
      *
      * @return list<array{id: int, label: string}>
      */
-    private function libraryFiles(User $owner, array $extensions): array
+    private function libraryFiles(User $viewer, array $extensions): array
     {
-        if (!$this->featureAccess->isEnabled(Feature::FileLibrary, $owner)) {
+        if (!$this->featureAccess->isEnabled(Feature::FileLibrary, $viewer)) {
             return [];
         }
 
         return array_map(
             static fn (FileLibraryNode $node): array => ['id' => (int) $node->getId(), 'label' => $node->getName()],
-            $this->fileLibraryNodeRepository->findFilesWithExtensions($owner, $extensions),
+            $this->fileLibraryNodeRepository->findFilesWithExtensions($viewer, $extensions),
         );
-    }
-
-    private function readableFile(int $id): ?FileLibraryNode
-    {
-        $node = $this->fileLibraryNodeRepository->find($id);
-
-        return null !== $node && $node->isFile() && !$node->isDeleted() && $this->authorizationChecker->isGranted(FileLibraryVoter::VIEW, $node)
-            ? $node
-            : null;
     }
 
     /**
@@ -626,14 +652,20 @@ final class ClassBoardWidgetData
     /**
      * @return array<int, GroupBatch>
      */
-    private function readableLots(User $owner, Program $program): array
+    private function readableLots(ClassBoard $board, ?int $placedId, User $viewer, Program $program): array
     {
         $lots = [];
         foreach ([
-            ...$this->groupBatchRepository->findAllForTeacherAndProgram($owner, $program),
-            ...$this->groupBatchRepository->findAllSharedWithTeacherForProgram($owner, $program),
+            ...$this->groupBatchRepository->findAllForTeacherAndProgram($viewer, $program),
+            ...$this->groupBatchRepository->findAllSharedWithTeacherForProgram($viewer, $program),
         ] as $lot) {
             $lots[(int) $lot->getId()] = $lot;
+        }
+        if (null !== $placedId && !isset($lots[$placedId])) {
+            $placed = $this->sources->lot($board, $placedId, $viewer);
+            if (null !== $placed) {
+                $lots[$placedId] = $placed;
+            }
         }
 
         return $lots;

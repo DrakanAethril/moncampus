@@ -8,19 +8,33 @@ use App\Entity\ClassBoard;
 use App\Security\Voter\ClassBoardVoter;
 
 /**
- * A board is its owner's and nobody else's - an administrator included, the rule of « un travail
- * n'est qu'à son auteur ». The colleague of the same class is the case that would go unnoticed.
+ * A board is its owner's and the colleagues' it is shared with - an administrator is nobody here, the
+ * rule of « un travail n'est qu'à son auteur ». The colleague of the same class it was not shared
+ * with is the case that would go unnoticed.
  */
 class ClassBoardVoterTest extends VoterTestCase
 {
-    public function testTheOwnerOpensChangesAndDeletes(): void
+    public function testTheOwnerOpensChangesAndManages(): void
     {
         $owner = $this->user(['ROLE_TEACHER'], 'owner');
         $board = new ClassBoard($owner, 'Mon tableau');
 
-        foreach ([ClassBoardVoter::VIEW, ClassBoardVoter::EDIT, ClassBoardVoter::DELETE] as $attribute) {
+        foreach ([ClassBoardVoter::VIEW, ClassBoardVoter::EDIT, ClassBoardVoter::MANAGE] as $attribute) {
             $this->assertGranted(new ClassBoardVoter(), $owner, $board, $attribute);
         }
+    }
+
+    public function testAColleagueItIsSharedWithOpensAndChangesItButNeverManagesIt(): void
+    {
+        $colleague = $this->user(['ROLE_TEACHER'], 'colleague');
+        $board = (new ClassBoard($this->user(['ROLE_TEACHER'], 'owner'), 'Mon tableau'))->shareWith([$colleague]);
+
+        $this->assertGranted(new ClassBoardVoter(), $colleague, $board, ClassBoardVoter::VIEW);
+        $this->assertGranted(new ClassBoardVoter(), $colleague, $board, ClassBoardVoter::EDIT);
+        $this->assertDenied(new ClassBoardVoter(), $colleague, $board, ClassBoardVoter::MANAGE);
+
+        $board->shareWith([]);
+        $this->assertDenied(new ClassBoardVoter(), $colleague, $board, ClassBoardVoter::VIEW);
     }
 
     public function testNobodyElseDoesNotEvenAnAdministrator(): void
@@ -28,7 +42,7 @@ class ClassBoardVoterTest extends VoterTestCase
         $board = new ClassBoard($this->user(['ROLE_TEACHER'], 'owner'), 'Mon tableau');
 
         foreach ([$this->user(['ROLE_TEACHER'], 'colleague'), $this->user(['ROLE_ADMIN'], 'admin')] as $other) {
-            foreach ([ClassBoardVoter::VIEW, ClassBoardVoter::EDIT, ClassBoardVoter::DELETE] as $attribute) {
+            foreach ([ClassBoardVoter::VIEW, ClassBoardVoter::EDIT, ClassBoardVoter::MANAGE] as $attribute) {
                 $this->assertDenied(new ClassBoardVoter(), $other, $board, $attribute);
             }
         }

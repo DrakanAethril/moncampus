@@ -4,7 +4,7 @@
    screens (§1.5). #}
 {% if data.session %}
     {% set session = data.session %}
-    <div class="cm-cb-w__meta">{{ 'classBoardQuizLiveRunningLabel'|trans }} <b>{{ session.name }}</b>{% if not session.hostedByOwner %} · {{ 'classBoardQuizLiveHostLabel'|trans({'%name%': session.hostName}) }}{% endif %}</div>
+    <div class="cm-cb-w__meta">{{ 'classBoardQuizLiveRunningLabel'|trans }} <b>{{ session.name }}</b>{% if not session.hostedByViewer %} · {{ 'classBoardQuizLiveHostLabel'|trans({'%name%': session.hostName}) }}{% endif %}</div>
     <div class="cm-cb-live"
          data-class-board-quiz-live-target="live" data-hub-url="{{ session.hubUrl }}" data-topic="{{ session.topic }}">
         <div class="cm-cb-live__text">

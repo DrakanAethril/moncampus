@@ -1,7 +1,8 @@
 {# Tirage au sort: the random draw tool's list, filter and replacement rule (§6). Linked to a saved
    draw, every draw is written into that draw's history through the tool's own route, so the tool
    and the board show the same « déjà tirés ». Without one, who has been drawn lives in the page and
-   is forgotten at the next opening - the last name drawn is never saved. #}
+   is forgotten at the next opening - the last name drawn is never saved. The same goes for a draw a
+   colleague placed on a shared board: its history is theirs. #}
 {% set draw = data.draw %}
 <div class="cm-cb-draw"
      data-class-board-random-draw-target="root"
@@ -17,7 +18,7 @@
      data-count-label="{{ 'classBoardDrawCountLabel'|trans({'%drawn%': '__D__', '%total%': '__T__'}) }}">
     <div class="cm-cb-draw__options">
         <span class="cm-cb-w__meta">
-            {% if draw %}{{ 'classBoardDrawSavedLabel'|trans }} <b>{{ draw.name }}</b>{% else %}{{ 'classBoardDrawUnsavedLabel'|trans }}{% endif %}
+            {% if draw %}{{ 'classBoardDrawSavedLabel'|trans }} <b>{{ draw.name }}</b>{% elseif data.colleaguesDraw %}{{ 'classBoardDrawColleagueLabel'|trans({'%draw%': data.colleaguesDraw.name, '%name%': data.colleaguesDraw.teacher}) }}{% else %}{{ 'classBoardDrawUnsavedLabel'|trans }}{% endif %}
         </span>
         <span class="cm-cb-draw__pills">
             {% if data.options is not empty %}

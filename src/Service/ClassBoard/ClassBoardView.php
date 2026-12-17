@@ -28,7 +28,7 @@ final class ClassBoardView
      *
      * @return array{widget: array<string, mixed>, type: ClassBoardWidgetType, data: array<string, mixed>}|null
      */
-    public function widget(ClassBoard $board, array $widget): ?array
+    public function widget(ClassBoard $board, array $widget, User $viewer): ?array
     {
         $type = ClassBoardWidgetType::tryFrom(\is_string($widget['type'] ?? null) ? $widget['type'] : '');
         if (null === $type) {
@@ -38,18 +38,18 @@ final class ClassBoardView
         return [
             'widget' => $widget,
             'type' => $type,
-            'data' => $this->widgetData->forWidget($board, $widget),
+            'data' => $this->widgetData->forWidget($board, $widget, $viewer),
         ];
     }
 
     /**
      * @return list<array{widget: array<string, mixed>, type: ClassBoardWidgetType, data: array<string, mixed>}>
      */
-    public function widgets(ClassBoard $board): array
+    public function widgets(ClassBoard $board, User $viewer): array
     {
         $views = [];
         foreach ($board->getLayout() as $widget) {
-            $view = $this->widget($board, $widget);
+            $view = $this->widget($board, $widget, $viewer);
             if (null !== $view) {
                 $views[] = $view;
             }

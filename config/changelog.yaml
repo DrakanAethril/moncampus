@@ -26,6 +26,13 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.17.3'
+      date: '2026-12-17'
+      summary: "Un tableau virtuel se partage désormais avec des collègues, qui peuvent l'afficher et le modifier, sans qu'il soit nécessaire de le rattacher à une classe."
+      entries:
+          - type: nouveaute
+            title: "Tableau virtuel : partage avec des collègues, qui l'affichent et le modifient"
+            detail: "Seul l'auteur du tableau peut le renommer, le partager ou le supprimer."
     - version: '2026.12.17.2'
       date: '2026-12-17'
       summary: "Le tableau virtuel gagne une réserve pour préparer ses widgets et ne les montrer qu'au bon moment, une vraie mise en forme du texte, mot par mot, et un affichage épuré en projection."
