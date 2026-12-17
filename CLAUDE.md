@@ -208,7 +208,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   (inside it near the top edge, `is-head-above`). The head's eye puts any widget in the **reserve**
   (`reserve` + `hidden` in the layout): a numbered button at the left edge and the keys 1 to 9 - read by
   `event.code`, a French keyboard's digits being shifted - show it and put it away again; a hidden
-  widget with no number shows. « Feedback » (Contenu, the owner's public ones, any board) and « Feedback
+  widget with no number shows. « Feedback » (Contenu, the viewer's public ones, shared with them included, any board) and « Feedback
   de la classe » (Classe, those reserved to the board's class) read `ClassBoardFeedbacks`: how to
   answer, never an answer. A « Texte » keeps its typeface, size and colour beside its HTML; a word's own
   look is plain tags in it (`<b>`, `<font size color>`…, sanitizer `app.class_board_text`), never a `style`.
@@ -263,8 +263,10 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     `FeedbackRecorder` is the only door and writes both in one transaction; every reading is sorted by
     a random `displayKey`. Under three answers (`FeedbackResults::MIN_RESPONSES`) only their number
     shows and the exports answer 404.
-  - **Read by its author and the colleagues they name, nobody else** - administrators included
-    (`FeedbackVoter`, 404). A reader reads, exports and duplicates; the rest is the author's.
+  - **Its author's, and the colleagues' it is shared with, nobody else's** - administrators included
+    (`FeedbackVoter`, 404). The virtual boards' rule: a colleague reads, projects and changes it like
+    the author; its name, its class, sharing and deletion stay the author's. The editor saves from the
+    version it opened on (`FeedbackDocument::version()`), a stale one is refused (409, naming who).
   - **The questionnaire is sent once, at the end**, and refused whole at its first impossible value
     (`FeedbackResponseReader`, pure). The page draws its own submission key and keeps its draft in
     `sessionStorage`: the same key twice is one response, so « Renvoyer » is always safe. A response

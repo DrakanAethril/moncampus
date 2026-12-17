@@ -12,10 +12,10 @@
 {% endmacro %}
 
 {% if responses < minimum %}
-    <section class="cm-fbk-card{{ canManage ? ' cm-fbk-card--tabbed' }} cm-fbk-few">
+    <section class="cm-fbk-card cm-fbk-card--tabbed cm-fbk-few">
         <strong>{{ responses }}</strong>
         <p>{{ 'feedbackFewResponses'|trans({'%count%': responses, '%minimum%': minimum}) }}</p>
-        {% if canManage and status.value != 'closed' %}
+        {% if status.value != 'closed' %}
             <twig:Cm:Button variant="outline" href="{{ path('app_feedback_share', {id: feedback.id}) }}">{{ 'feedbackGoShareAction'|trans }}</twig:Cm:Button>
         {% endif %}
     </section>
@@ -65,7 +65,7 @@
                             {% if not loop.first %}<details id="more-{{ element.id }}"><summary>{{ 'feedbackMoreMessages'|trans({'%count%': part|length}) }}</summary>{% endif %}
                             <div class="cm-fbk-messages">
                                 {% for message in part %}
-                                    <div class="cm-fbk-message"><p>{{ message.text }}</p>{% if canManage %}{{ include('feedback/_message_toggle.html.twig', {hide: true}) }}{% endif %}</div>
+                                    <div class="cm-fbk-message"><p>{{ message.text }}</p>{{ include('feedback/_message_toggle.html.twig', {hide: true}) }}</div>
                                 {% endfor %}
                             </div>
                             {% if not loop.first %}</details>{% endif %}
@@ -73,17 +73,13 @@
                     {% endfor %}
                     {% set hidden = result.hiddenMessages %}
                     {% if hidden is not empty %}
-                        {% if canManage %}
-                            <details id="hidden-{{ element.id }}"><summary>{{ 'feedbackHiddenMessages'|trans({'%count%': hidden|length}) }}</summary>
-                                <div class="cm-fbk-messages">
-                                    {% for message in hidden %}
-                                        <div class="cm-fbk-message is-hidden"><p>{{ message.text }}</p>{{ include('feedback/_message_toggle.html.twig', {hide: false}) }}</div>
-                                    {% endfor %}
-                                </div>
-                            </details>
-                        {% else %}
-                            <p class="cm-fbk-hint">{{ 'feedbackHiddenMessages'|trans({'%count%': hidden|length}) }}</p>
-                        {% endif %}
+                        <details id="hidden-{{ element.id }}"><summary>{{ 'feedbackHiddenMessages'|trans({'%count%': hidden|length}) }}</summary>
+                            <div class="cm-fbk-messages">
+                                {% for message in hidden %}
+                                    <div class="cm-fbk-message is-hidden"><p>{{ message.text }}</p>{{ include('feedback/_message_toggle.html.twig', {hide: false}) }}</div>
+                                {% endfor %}
+                            </div>
+                        </details>
                     {% endif %}
                 {% else %}
                     {{ _self.bars(result.bars|map(bar => {

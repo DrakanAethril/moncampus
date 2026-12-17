@@ -68,7 +68,7 @@ class FeedbackWriterTest extends TestCase
     /** @param array<string, mixed> $document */
     private function write(Feedback $feedback, array $document, bool $answered = false): void
     {
-        $this->writer($answered)->write($feedback, JsonRequestPayload::fromArray($document), [], new User('author'));
+        $this->writer($answered)->write($feedback, JsonRequestPayload::fromArray($document), [], $feedback->getOwner());
     }
 
     private function feedback(): Feedback

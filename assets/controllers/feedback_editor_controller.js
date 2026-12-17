@@ -24,7 +24,8 @@ const WELCOME_FIELDS = ['publicTitle', 'welcomeText', 'welcomeEnabled'];
  * The document is this object until « Enregistrer » sends it whole; App\Service\Feedback\FeedbackWriter
  * reads it, and either refuses it whole - each problem lands beside its field - or says where to go.
  * Once somebody has answered (`frozen`), only the wording is offered: the server would ignore the
- * rest anyway.
+ * rest anyway. The document carries the `version` it was opened on: saved elsewhere since, it is refused
+ * (409) and what was typed stays on the page.
  */
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -208,7 +209,7 @@ export default class extends Controller {
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': this.tokenValue },
                 body: JSON.stringify(this.doc),
             });
-            if (response.status !== 422 && !response.ok) throw new Error(String(response.status));
+            if (![409, 422].includes(response.status) && !response.ok) throw new Error(String(response.status));
             const answer = await response.json();
             if (answer.url) {
                 this.isDirty = false;

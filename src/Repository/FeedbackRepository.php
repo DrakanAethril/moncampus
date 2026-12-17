@@ -27,7 +27,7 @@ class FeedbackRepository extends ServiceEntityRepository
     }
 
     /**
-     * One's own feedbacks and the ones colleagues let one read, the latest period first - narrowed
+     * One's own feedbacks and the ones colleagues share, the latest period first - narrowed
      * to one class, or to the feedbacks of no class, by the list's filter.
      *
      * @return list<Feedback>
@@ -35,10 +35,11 @@ class FeedbackRepository extends ServiceEntityRepository
     public function findForList(User $user, ?Program $program = null, bool $classless = false): array
     {
         $builder = $this->createQueryBuilder('feedback')
-            ->addSelect('program', 'owner')
+            ->addSelect('program', 'owner', 'colleague')
             ->leftJoin('feedback.program', 'program')
             ->join('feedback.owner', 'owner')
-            ->where('feedback.owner = :user OR :user MEMBER OF feedback.readers')
+            ->leftJoin('feedback.sharedWith', 'colleague')
+            ->where('feedback.owner = :user OR :user MEMBER OF feedback.sharedWith')
             ->setParameter('user', $user)
             ->orderBy('feedback.opensAt', 'DESC')
             ->addOrderBy('feedback.id', 'DESC');
@@ -56,18 +57,29 @@ class FeedbackRepository extends ServiceEntityRepository
     }
 
     /**
-     * Somebody's own feedbacks by who may answer them, the latest period first: the ones reserved
-     * to that class, or - without one - the ones open to whoever holds the link.
+     * The feedbacks somebody works on - their own, and the ones shared with them - by who may answer
+     * them, the latest period first: the ones reserved to that class, or - without one - the ones
+     * open to whoever holds the link.
      *
      * @return list<Feedback>
      */
-    public function findOwnedByReach(User $owner, ?Program $reservedTo): array
+    public function findByReach(User $user, ?Program $reservedTo): array
     {
-        $criteria = null === $reservedTo
-            ? ['owner' => $owner, 'audience' => FeedbackAudience::Everyone]
-            : ['owner' => $owner, 'audience' => FeedbackAudience::Program, 'program' => $reservedTo];
+        $builder = $this->createQueryBuilder('feedback')
+            ->where('feedback.owner = :user OR :user MEMBER OF feedback.sharedWith')
+            ->andWhere('feedback.audience = :audience')
+            ->setParameter('user', $user)
+            ->setParameter('audience', null === $reservedTo ? FeedbackAudience::Everyone : FeedbackAudience::Program)
+            ->orderBy('feedback.opensAt', 'DESC')
+            ->addOrderBy('feedback.id', 'DESC');
+        if (null !== $reservedTo) {
+            $builder->andWhere('feedback.program = :program')->setParameter('program', $reservedTo);
+        }
 
-        return $this->findBy($criteria, ['opensAt' => 'DESC', 'id' => 'DESC']);
+        /** @var list<Feedback> $feedbacks */
+        $feedbacks = $builder->getQuery()->getResult();
+
+        return $feedbacks;
     }
 
     /**

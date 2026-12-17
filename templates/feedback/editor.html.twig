@@ -62,8 +62,10 @@
         saveFailed: 'feedbackSaveFailedError'|trans,
         tooMany: 'feedbackTooManyElementsError'|trans,
     } %}
-    {% set audienceLocked = frozen %}
-    {% set programLocked = frozen and document.audience == 'program' %}
+    {# The name and the class are the author's: a colleague reads them, and without a class has none to
+       reserve the feedback to. #}
+    {% set audienceLocked = frozen or (not canManage and document.program is null) %}
+    {% set programLocked = not canManage or (frozen and document.audience == 'program') %}
 
     <form class="cm-fbk-editor" novalidate
           data-controller="feedback-editor"
@@ -94,7 +96,7 @@
                 <div class="cm-fbk-pair">
                     <div>
                         <label class="cm-fbk-field"><span>{{ 'feedbackNameField'|trans }}</span>
-                            <input class="cm-input" name="name" value="{{ document.name }}" maxlength="180" placeholder="{{ 'feedbackNamePlaceholder'|trans }}" data-action="input->feedback-editor#field"></label>
+                            <input class="cm-input" name="name" value="{{ document.name }}" maxlength="180" placeholder="{{ 'feedbackNamePlaceholder'|trans }}" data-action="input->feedback-editor#field" {{ canManage ? '' : 'readonly' }}></label>
                         <p class="cm-fbk-problem" data-feedback-editor-target="problem" data-field="name" hidden></p>
                     </div>
                     <div>
@@ -118,6 +120,9 @@
                         <p class="cm-fbk-problem" data-feedback-editor-target="problem" data-field="closesAt" hidden></p>
                     </div>
                 </div>
+                {% if not canManage %}
+                    <p class="cm-fbk-hint">{{ 'feedbackOwnerFieldsHint'|trans }}</p>
+                {% endif %}
                 <div class="cm-fbk-chips" role="group" aria-label="{{ 'feedbackDurationsLabel'|trans }}">
                     {% for days, key in {0: 'feedbackDurationTonight', 1: 'feedbackDurationDay', 2: 'feedbackDurationTwoDays', 7: 'feedbackDurationWeek'} %}
                         <button type="button" class="cm-fbk-chip" data-action="feedback-editor#duration" data-feedback-editor-days-param="{{ days }}">{{ key|trans }}</button>

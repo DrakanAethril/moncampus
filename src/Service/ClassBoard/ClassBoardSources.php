@@ -104,7 +104,8 @@ final class ClassBoardSources
     {
         $feedback = $this->feedbackRepository->find($id);
 
-        return null !== $feedback && $this->isPlaced($board, 'feedbackId', $id) && $board->isOpenTo($feedback->getOwner())
+        // A feedback may be several people's: one of them on the board is enough.
+        return null !== $feedback && $this->isPlaced($board, 'feedbackId', $id) && array_any([$feedback->getOwner(), ...$feedback->getSharedWith()], $board->isOpenTo(...))
             ? $feedback
             : null;
     }
@@ -143,7 +144,7 @@ final class ClassBoardSources
             'seanceId' => null !== ($seance = $this->seanceRepository->find($id)) && $this->mayReadSeance($seance),
             'batchId' => null !== ($lot = $this->lotRepository->find($id)) && $this->mayReadLot($lot, $author),
             'drawId' => $this->drawRepository->find($id)?->getTeacher() === $author,
-            'feedbackId' => true === $this->feedbackRepository->find($id)?->isOwnedBy($author),
+            'feedbackId' => true === $this->feedbackRepository->find($id)?->isOpenTo($author),
             default => false,
         };
     }

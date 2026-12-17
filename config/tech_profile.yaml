@@ -10,7 +10,7 @@
 measured_at: '2026-12-17'
 
 # git rev-list --count HEAD
-commits: 3229
+commits: 3232
 
 # bin/phpunit --list-tests
-tests: 5382
+tests: 5384

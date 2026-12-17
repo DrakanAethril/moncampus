@@ -1,7 +1,7 @@
 {% extends 'layout/app.html.twig' %}
 
 {# One feedback's frame (design/validated/feedback.md §7): the trail, the name with its state, the
-   three tabs. A reader has « Résultats » alone and therefore no tab row. `tab` is the current one. #}
+   three tabs, the colleagues it is shared with having them all. `tab` is the current one. #}
 {% set canManage = canManage ?? is_granted('FEEDBACK_MANAGE', feedback) %}
 
 {% block title %}{{ feedback.name }}{% endblock %}
@@ -27,12 +27,13 @@
 {% endblock %}
 
 {% block main %}
-    {% if canManage %}
-        <twig:Cm:Tabs :tabs="[
-            {label: 'feedbackResultsTab'|trans, url: path('app_feedback_show', {id: feedback.id}), active: tab == 'results'},
-            {label: 'feedbackShareTab'|trans, url: path('app_feedback_share', {id: feedback.id}), active: tab == 'share'},
-            {label: 'feedbackContentTab'|trans, url: path('app_feedback_content', {id: feedback.id}), active: tab == 'content'},
-        ]"/>
+    {% if not canManage %}
+        <p class="cm-fbk-notice"><twig:ux:icon name="users" width="17" height="17"/><span>{{ 'feedbackSharedNotice'|trans({'%name%': feedback.owner.displayName ?? feedback.owner.username}) }}</span></p>
     {% endif %}
+    <twig:Cm:Tabs :tabs="[
+        {label: 'feedbackResultsTab'|trans, url: path('app_feedback_show', {id: feedback.id}), active: tab == 'results'},
+        {label: 'feedbackShareTab'|trans, url: path('app_feedback_share', {id: feedback.id}), active: tab == 'share'},
+        {label: 'feedbackContentTab'|trans, url: path('app_feedback_content', {id: feedback.id}), active: tab == 'content'},
+    ]"/>
     {% block feedback %}{% endblock %}
 {% endblock %}

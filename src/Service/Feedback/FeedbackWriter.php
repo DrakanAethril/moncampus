@@ -22,6 +22,9 @@ use App\Service\JsonRequestPayload;
  * order, X, ceilings, « obligatoire » and who may answer are then read from what is stored, whatever
  * was posted; only wording, dates, theme and messages move. Duplicating is the way out.
  *
+ * **The name and the class are the author's**: written by a colleague it is shared with, they are read
+ * from what is stored too.
+ *
  * Never flushes.
  *
  * @phpstan-import-type FeedbackOption from FeedbackElementSettings
@@ -52,9 +55,10 @@ class FeedbackWriter
     public function write(Feedback $feedback, JsonRequestPayload $document, array $programs, User $by): void
     {
         $frozen = $this->isFrozen($feedback);
+        $isOwner = $feedback->isOwnedBy($by);
         $problems = [];
 
-        $name = $this->line($document->string('name'));
+        $name = $isOwner ? $this->line($document->string('name')) : $feedback->getName();
         if ('' === $name) {
             $problems[] = new FeedbackProblem('name', 'feedbackNameRequiredError');
         }
@@ -72,7 +76,7 @@ class FeedbackWriter
 
         $theme = FeedbackTheme::tryFrom($document->string('theme')) ?? FeedbackTheme::Horizon;
 
-        $program = $this->program($document->int('program'), $programs, $feedback->getProgram());
+        $program = $isOwner ? $this->program($document->int('program'), $programs, $feedback->getProgram()) : $feedback->getProgram();
         $audience = FeedbackAudience::tryFrom($document->string('audience')) ?? FeedbackAudience::Everyone;
         if ($frozen) {
             $audience = $feedback->getAudience();
