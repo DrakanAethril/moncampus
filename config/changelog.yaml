@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.17'
+      date: '2026-12-17'
+      summary: "Sur les murs collaboratifs, toujours en essai, le fond choisi recouvre désormais tout l'écran quand on présente un mur, et l'étiquette d'une carte peut prendre la couleur de son choix."
+      entries:
+          - type: modification
+            title: "Murs collaboratifs, en essai : le fond d'un mur, couleur ou image, occupe tout l'écran en plein écran comme en projection"
+          - type: nouveaute
+            title: "Murs collaboratifs, en essai : une couleur libre pour l'étiquette d'une carte, en plus des six teintes proposées"
+            detail: "Le texte de l'étiquette passe de lui-même en noir ou en blanc pour rester lisible."
     - version: '2026.12.16.2'
       date: '2026-12-16'
       summary: "Les feedbacks, en essai auprès de l'administration, n'affichent plus que les mots de leur auteur et gagnent six thèmes de saison. La création d'un mur collaboratif, en essai elle aussi, se fait désormais sur une page entière."
