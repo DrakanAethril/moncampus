@@ -1,9 +1,8 @@
 {% extends 'feedback/_layout.html.twig' %}
 
-{# « Partage »: the address and its QR code, the dates, the colleagues who read the results, and the
-   deletion (design/validated/feedback.md §7). The author's alone. #}
+{# « Partage »: the address and its QR code, the dates; then, for its author alone, the colleagues
+   it is shared with and the deletion (design/validated/feedback.md §7). #}
 {% set tab = 'share' %}
-{% set canManage = true %}
 
 {% block feedback %}
     {% set csrf = csrf_token('feedback') %}
@@ -51,30 +50,32 @@
         </div>
     </section>
 
-    <section class="cm-fbk-card" aria-labelledby="fbk-readers-title">
-        <div>
-            <h2 class="cm-fbk-title" id="fbk-readers-title">{{ 'feedbackReadersHeading'|trans }}</h2>
-            <p class="cm-fbk-hint">{{ 'feedbackReadersHint'|trans }}</p>
-        </div>
-        <form method="post" action="{{ path('app_feedback_readers', {id: feedback.id}) }}" class="cm-fbk-readers">
-            <input type="hidden" name="_token" value="{{ csrf }}">
+    {% if canManage %}
+        <section class="cm-fbk-card" aria-labelledby="fbk-colleagues-title" id="colleagues">
             <div>
-                <label class="visually-hidden" for="fbk-readers">{{ 'feedbackReadersHeading'|trans }}</label>
-                <select id="fbk-readers" class="form-select" name="readers[]" multiple data-controller="tom-select"
-                        data-tom-select-url-value="{{ path('app_feedback_colleagues') }}"
-                        data-tom-select-placeholder-value="{{ 'feedbackReadersPlaceholder'|trans }}">
-                    {% for reader in feedback.readers %}
-                        <option value="{{ reader.id }}" selected>{{ reader.displayName ?? reader.username }}</option>
-                    {% endfor %}
-                </select>
+                <h2 class="cm-fbk-title" id="fbk-colleagues-title">{{ 'feedbackShareWithHeading'|trans }}</h2>
+                <p class="cm-fbk-hint">{{ 'feedbackShareWithHint'|trans }}</p>
             </div>
-            <twig:Cm:Button variant="outline" type="submit">{{ 'feedbackSaveAction'|trans }}</twig:Cm:Button>
-        </form>
-    </section>
+            <form method="post" action="{{ path('app_feedback_share_with', {id: feedback.id}) }}" class="cm-fbk-colleagues">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <div>
+                    <label class="visually-hidden" for="fbk-colleagues">{{ 'feedbackShareWithHeading'|trans }}</label>
+                    <select id="fbk-colleagues" class="form-select" name="colleagues[]" multiple data-controller="tom-select"
+                            data-tom-select-url-value="{{ path('app_feedback_colleagues') }}"
+                            data-tom-select-placeholder-value="{{ 'feedbackShareWithPlaceholder'|trans }}">
+                        {% for colleague in feedback.sharedWith %}
+                            <option value="{{ colleague.id }}" selected>{{ colleague.displayName ?? colleague.username }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <twig:Cm:Button variant="outline" type="submit">{{ 'feedbackShareWithSubmitAction'|trans }}</twig:Cm:Button>
+            </form>
+        </section>
 
-    <form method="post" action="{{ path('app_feedback_delete', {id: feedback.id}) }}" class="cm-fbk-delete">
-        <input type="hidden" name="_token" value="{{ csrf }}">
-        <span class="cm-fbk-hint">{{ 'feedbackDeleteHint'|trans }}</span>
-        <twig:Cm:Button variant="danger" size="sm" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'feedbackDeleteConfirmAction'|trans }}" data-action="click->confirm-click#arm">{{ 'feedbackDeleteAction'|trans }}</twig:Cm:Button>
-    </form>
+        <form method="post" action="{{ path('app_feedback_delete', {id: feedback.id}) }}" class="cm-fbk-delete">
+            <input type="hidden" name="_token" value="{{ csrf }}">
+            <span class="cm-fbk-hint">{{ 'feedbackDeleteHint'|trans }}</span>
+            <twig:Cm:Button variant="danger" size="sm" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'feedbackDeleteConfirmAction'|trans }}" data-action="click->confirm-click#arm">{{ 'feedbackDeleteAction'|trans }}</twig:Cm:Button>
+        </form>
+    {% endif %}
 {% endblock %}

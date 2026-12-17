@@ -83,13 +83,14 @@ class Feedback
     private Collection $elements;
 
     /**
-     * The colleagues the author lets read the results - and nothing else.
+     * The colleagues who work on it like its author. The table keeps its first name, from when they
+     * only read the results.
      *
      * @var Collection<int, User>
      */
     #[ORM\ManyToMany(targetEntity: User::class)]
     #[ORM\JoinTable(name: 'feedback_reader')]
-    private Collection $readers;
+    private Collection $sharedWith;
 
     /** @param string $publicCode of /feedback/{code}: given at creation (FeedbackPublicCodes), kept for good */
     public function __construct(
@@ -103,7 +104,7 @@ class Feedback
         $this->opensAt = new \DateTimeImmutable();
         $this->closesAt = $this->opensAt->modify('+1 day');
         $this->elements = new ArrayCollection();
-        $this->readers = new ArrayCollection();
+        $this->sharedWith = new ArrayCollection();
     }
 
     public function getId(): ?int
@@ -288,26 +289,32 @@ class Feedback
     }
 
     /** @return list<User> */
-    public function getReaders(): array
+    public function getSharedWith(): array
     {
-        return array_values($this->readers->toArray());
+        return array_values($this->sharedWith->toArray());
     }
 
-    /** @param iterable<User> $readers */
-    public function setReaders(iterable $readers): static
+    /**
+     * The whole list of colleagues, in place of the one before: an empty one stops the sharing.
+     *
+     * @param iterable<User> $colleagues
+     */
+    public function shareWith(iterable $colleagues): static
     {
-        $this->readers->clear();
-        foreach ($readers as $reader) {
-            if (!$this->isOwnedBy($reader) && !$this->readers->contains($reader)) {
-                $this->readers->add($reader);
+        $this->sharedWith->clear();
+        foreach ($colleagues as $colleague) {
+            if (!$this->isOpenTo($colleague)) {
+                $this->sharedWith->add($colleague);
             }
         }
 
         return $this;
     }
 
-    public function isReadBy(User $user): bool
+    /** Whether this person works on it: its author, or a colleague it is shared with. */
+    public function isOpenTo(User $user): bool
     {
-        return $this->readers->exists(static fn (int $key, User $reader): bool => $reader === $user || (null !== $user->getId() && $reader->getId() === $user->getId()));
+        return $this->isOwnedBy($user)
+            || $this->sharedWith->exists(static fn (int $key, User $colleague): bool => $colleague === $user || (null !== $user->getId() && $colleague->getId() === $user->getId()));
     }
 }
