@@ -82,6 +82,7 @@ final class ClassBoardWidgetData
         private readonly TranslatorInterface $translator,
         private readonly ClockInterface $clock,
         private readonly ClassBoardLiveData $liveData,
+        private readonly ClassBoardFeedbacks $feedbacks,
     ) {
     }
 
@@ -119,6 +120,8 @@ final class ClassBoardWidgetData
             ClassBoardWidgetType::Video => $this->video($board, $config),
             ClassBoardWidgetType::QuizLive => $this->liveData->quizLive($board),
             ClassBoardWidgetType::WordCloud => $this->liveData->wordCloud($board, $config),
+            ClassBoardWidgetType::Feedback => $this->feedbacks->forBoard($board, $config, false),
+            ClassBoardWidgetType::ClassFeedback => $this->feedbacks->forBoard($board, $config, true),
             default => ['state' => self::OK],
         };
     }

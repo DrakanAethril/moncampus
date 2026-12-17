@@ -21,10 +21,17 @@ const MIN_HEIGHT = 10;
 const PANEL_ROOM = 24;
 // The surface is 16:9: one percent of its height, in percent of its width.
 const HEIGHT_TO_WIDTH = 9 / 16;
+// In full screen a widget's head shows above it on hover, unless the widget starts higher than
+// this, in percent of the surface's height: the head would leave the surface or sit under the bar.
+const HEAD_ROOM = 11;
+// The bar of a « Texte » widget, under it: its height in percent of the surface's, its width in
+// percent of the surface's.
+const BAR_ROOM = 6;
+const BAR_WIDTH = 33;
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['surface', 'inner', 'widget', 'chrome', 'dock', 'name', 'status', 'backgrounds', 'backgroundButton', 'notice', 'blackout'];
+    static targets = ['surface', 'inner', 'widget', 'chrome', 'dock', 'name', 'status', 'backgrounds', 'backgroundButton', 'notice', 'blackout', 'reserve', 'reserveItem'];
 
     static values = {
         revision: Number,
@@ -177,13 +184,30 @@ export default class extends Controller {
             width: `${widget.dataset.w}%`,
             height: `${widget.dataset.h}%`,
         });
-        this.showPreset(widget);
+        this.boxChanged(widget);
     }
 
     // ------------------------------------------------------------------ whole, half, quarter of the surface
 
     widgetTargetConnected(widget) {
+        this.boxChanged(widget);
+        this.drawReserve();
+    }
+
+    widgetTargetDisconnected() {
+        if (this.hasReserveTarget) {
+            this.drawReserve();
+        }
+    }
+
+    // What the frame shows of its own box: the size it has, and the side its head comes out on in
+    // full screen, and where the bar of a text has room (app.css).
+    boxChanged(widget) {
         this.showPreset(widget);
+        const box = this.box(widget);
+        widget.classList.toggle('is-head-above', box.y >= HEAD_ROOM);
+        widget.classList.toggle('is-low', box.y + box.h > 100 - BAR_ROOM);
+        widget.classList.toggle('is-far-right', box.x > 100 - BAR_WIDTH);
     }
 
     // The head's three size buttons. A half is the left or the right one, a quarter one of the four
@@ -245,6 +269,96 @@ export default class extends Controller {
         widget.querySelectorAll('.cm-cb-w__sizes [data-size]').forEach((button) => {
             button.setAttribute('aria-pressed', String(button.dataset.size === preset));
         });
+    }
+
+    // ------------------------------------------------------------------ the reserve
+
+    // A widget put away leaves the surface but not the page: a timer goes on counting. It keeps its
+    // place, and the first free number of the reserve, until it is taken out of it - shown again or
+    // not, its button and its key (1 to 9) stay the same.
+    stow(event) {
+        this.setStowed(event.currentTarget.closest('[data-widget-id]'), true);
+    }
+
+    toggleStowed(event) {
+        const widget = this.widgetOfReserve(event.currentTarget);
+        if (widget) {
+            this.setStowed(widget, !widget.classList.contains('is-stowed'));
+        }
+    }
+
+    leaveReserve(event) {
+        const widget = this.widgetOfReserve(event.currentTarget);
+        if (widget) {
+            widget.dataset.reserve = '';
+            this.setStowed(widget, false);
+        }
+    }
+
+    setStowed(widget, stowed) {
+        if (stowed) {
+            if (this.openPanel?.widget === widget) {
+                this.closeSettings();
+            }
+            if (!widget.dataset.reserve) {
+                widget.dataset.reserve = String(this.freeReserveNumber());
+            }
+            // Nobody is left to watch it, and its controls are out of reach.
+            widget.querySelectorAll('video').forEach((video) => video.pause());
+        }
+        widget.classList.toggle('is-stowed', stowed);
+        if (stowed) {
+            widget.classList.remove('is-front');
+        } else {
+            this.bringToFront(widget);
+        }
+        this.markDirty();
+    }
+
+    freeReserveNumber() {
+        const taken = new Set(this.widgetTargets.map((widget) => widget.dataset.reserve));
+        let number = 1;
+        while (taken.has(String(number))) {
+            number += 1;
+        }
+        return number;
+    }
+
+    widgetOfReserve(button) {
+        const id = button.closest('[data-reserve-of]').dataset.reserveOf;
+        return this.widgetTargets.find((widget) => widget.dataset.widgetId === id);
+    }
+
+    drawReserve() {
+        const stowable = this.widgetTargets.filter((widget) => widget.dataset.reserve);
+        stowable.sort((a, b) => parseInt(a.dataset.reserve, 10) - parseInt(b.dataset.reserve, 10));
+        const focused = this.reserveTarget.contains(document.activeElement)
+            ? document.activeElement.closest('[data-reserve-of]')?.dataset.reserveOf
+            : null;
+        this.reserveTarget.replaceChildren(...stowable.map((widget) => {
+            const item = this.reserveItemTarget.content.firstElementChild.cloneNode(true);
+            const button = item.querySelector('button');
+            const label = this.reserveLabel(widget);
+            item.dataset.reserveOf = widget.dataset.widgetId;
+            item.querySelector('b').textContent = widget.dataset.reserve;
+            item.querySelector('i').replaceWith(widget.querySelector('.cm-cb-w__icon').cloneNode(true));
+            item.querySelector('span').textContent = label;
+            button.title = label;
+            button.setAttribute('aria-label', `${widget.dataset.reserve} - ${label}`);
+            button.setAttribute('aria-pressed', String(!widget.classList.contains('is-stowed')));
+            return item;
+        }));
+        this.reserveTarget.hidden = stowable.length === 0;
+        if (focused) {
+            this.reserveTarget.querySelector(`[data-reserve-of="${focused}"] button`)?.focus();
+        }
+    }
+
+    // What tells two texts or two QR codes apart: what the teacher wrote on them, else the type.
+    reserveLabel(widget) {
+        const config = readConfig(widget);
+        const own = config.title || config.label || widget.querySelector('[data-class-board-caption]')?.textContent || '';
+        return own.replace(/\s+/g, ' ').trim().slice(0, 60) || widget.querySelector('.cm-cb-w__title').textContent;
     }
 
     topZ() {
@@ -390,7 +504,7 @@ export default class extends Controller {
         }
         // A text field writes as it is typed; a select, a box, a radio - and a field the server has
         // to redraw from, such as a video's address - answers its change.
-        const live = field.tagName === 'INPUT' && ['text', 'url', 'time', 'number'].includes(field.type) && !('rerender' in field.dataset);
+        const live = field.tagName === 'INPUT' && ['text', 'url', 'time', 'number', 'color', 'range'].includes(field.type) && !('rerender' in field.dataset);
         if ((event.type === 'input') !== live) {
             return;
         }
@@ -456,6 +570,7 @@ export default class extends Controller {
     // ------------------------------------------------------------------ saving
 
     markDirty() {
+        this.drawReserve();
         if (this.stale) {
             return;
         }
@@ -480,6 +595,8 @@ export default class extends Controller {
             w: box.w,
             h: box.h,
             z: parseInt(widget.dataset.z, 10) || 0,
+            reserve: parseInt(widget.dataset.reserve, 10) || null,
+            hidden: widget.classList.contains('is-stowed'),
             config: readConfig(widget),
         };
     }
@@ -670,7 +787,15 @@ export default class extends Controller {
             return;
         }
         const key = event.key;
-        if (key === 'b' || key === 'B') {
+        // The key's place, not its character: a French keyboard types « & » where a 1 is printed.
+        const digit = /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1];
+        if (digit && (event.code.startsWith('Digit') || key === digit)) {
+            const widget = this.widgetTargets.find((candidate) => candidate.dataset.reserve === digit);
+            if (widget) {
+                event.preventDefault();
+                this.setStowed(widget, !widget.classList.contains('is-stowed'));
+            }
+        } else if (key === 'b' || key === 'B') {
             event.preventDefault();
             this.toggleBlackout();
         } else if (key === 'f' || key === 'F') {
@@ -694,7 +819,7 @@ export default class extends Controller {
 
     // With several widgets of one type, a shortcut acts on the last one touched - the one on top.
     shortcut(type, key) {
-        const candidates = this.widgetTargets.filter((widget) => widget.dataset.widgetType === type && widget.hasAttribute('data-controller'));
+        const candidates = this.widgetTargets.filter((widget) => widget.dataset.widgetType === type && widget.hasAttribute('data-controller') && !widget.classList.contains('is-stowed'));
         if (candidates.length === 0) {
             return false;
         }

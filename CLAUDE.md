@@ -197,7 +197,15 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   is ever written from the board, and the layout keeps the panel's settings, never the groups, the
   absentees or the pairs. Every widget's head carries three sizes (whole surface, half, quarter):
   they only write `x`/`y`/`w`/`h`, and the widget in hand (`.is-front`) is drawn over the two bars
-  so that a head taken to the top edge stays in reach.
+  so that a head taken to the top edge stays in reach. **In full screen a widget is its card alone**:
+  head, its room and resize corner come back on hover, above the card so that nothing projected moves
+  (inside it near the top edge, `is-head-above`). The head's eye puts any widget in the **reserve**
+  (`reserve` + `hidden` in the layout): a numbered button at the left edge and the keys 1 to 9 - read by
+  `event.code`, a French keyboard's digits being shifted - show it and put it away again; a hidden
+  widget with no number shows. « Feedback » (Contenu, the owner's public ones, any board) and « Feedback
+  de la classe » (Classe, those reserved to the board's class) read `ClassBoardFeedbacks`: how to
+  answer, never an answer. A « Texte » keeps its typeface, size and colour beside its HTML; a word's own
+  look is plain tags in it (`<b>`, `<font size color>`…, sanitizer `app.class_board_text`), never a `style`.
 - **Plans de classe** (Outils › Animer la classe) — `SeatingPlan`, `SeatingRoomLayout`,
   `App\Controller\SeatingPlan\*`, `src/Service/SeatingPlan/`, spec `design/validated/plans-de-classe.md`.
   **`Feature::SeatingPlans` is off for every role: administrators only, until Gestion ›

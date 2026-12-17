@@ -1,6 +1,8 @@
 {# QR code: the code of an address typed under it, drawn by the platform (WidgetController::qrCode)
-   - the address goes to no third party. #}
+   - the address goes to no third party. An optional title above it; the address may be hidden (gear
+   panel), and comes back as long as there is none to draw a code from. #}
 <div class="cm-cb-qr">
+    <div class="cm-cb-qr__title" data-class-board-qr-code-target="title" hidden></div>
     <div class="cm-cb-qr__box">
         <img alt="" data-class-board-qr-code-target="image" data-url="{{ path('app_class_board_qr_code') }}"
              {% if widget.config.url %}src="{{ path('app_class_board_qr_code', {text: widget.config.url}) }}"{% else %}hidden{% endif %}>
@@ -8,5 +10,6 @@
     </div>
     <input type="url" class="cm-cb-input" value="{{ widget.config.url }}" maxlength="2000"
            placeholder="https://…" aria-label="{{ 'classBoardQrUrlLabel'|trans }}"
+           {{ widget.config.url and not (widget.config.showLink ?? true) ? 'hidden' }}
            data-class-board-qr-code-target="input" data-action="change->class-board-qr-code#change">
 </div>

@@ -11,6 +11,7 @@ use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\AssignmentNature;
 use App\Repository\AssignmentRepository;
+use App\Repository\FeedbackRepository;
 use App\Repository\FileLibraryNodeRepository;
 use App\Repository\GroupBatchRepository;
 use App\Repository\LessonSessionRepository;
@@ -23,15 +24,18 @@ use App\Security\FeatureAccess;
 use App\Security\LessonLogEditors;
 use App\Security\ProgramTimetableAccess;
 use App\Security\StructureAccessChecker;
+use App\Service\ClassBoard\ClassBoardFeedbacks;
 use App\Service\ClassBoard\ClassBoardLiveData;
 use App\Service\ClassBoard\ClassBoardWidgetData;
 use App\Service\ClassBoard\TodaySlots;
 use App\Service\ClassBoard\VideoEmbed;
+use App\Service\Feedback\FeedbackPublicAddress;
 use App\Service\FileUploadService;
 use App\Service\HtmlPlainText;
 use Doctrine\Common\Collections\ArrayCollection;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Clock\MockClock;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
@@ -174,6 +178,7 @@ class ClassBoardWidgetDataTest extends TestCase
             $translator,
             new MockClock($now),
             $this->createStub(ClassBoardLiveData::class),
+            new ClassBoardFeedbacks($this->createStub(FeedbackRepository::class), new FeedbackPublicAddress($this->createStub(UrlGeneratorInterface::class)), new MockClock($now)),
         );
     }
 
