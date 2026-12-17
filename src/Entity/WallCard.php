@@ -51,8 +51,9 @@ class WallCard
     #[ORM\Column(length: 40, nullable: true)]
     private ?string $label = null;
 
-    #[ORM\Column(length: 10, nullable: true, enumType: WallLabelTone::class)]
-    private ?WallLabelTone $labelTone = null;
+    /** The label's colour: the name of a WallLabelTone, or one picked freely, `#rrggbb`. */
+    #[ORM\Column(name: 'label_tone', length: 10, nullable: true)]
+    private ?string $labelShade = null;
 
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $text = null;
@@ -161,16 +162,33 @@ class WallCard
         return $this->label;
     }
 
-    public function getLabelTone(): ?WallLabelTone
+    /** The label's colour as it is kept, for a copy, a snapshot or the history. */
+    public function getLabelShade(): ?string
     {
-        return $this->labelTone;
+        return $this->labelShade;
     }
 
-    /** A label is its text and its colour together; removing it removes both. */
-    public function setLabel(?string $label, ?WallLabelTone $tone = null): static
+    /** One of the six tones, or null when the colour was picked freely. */
+    public function getLabelTone(): ?WallLabelTone
+    {
+        return WallLabelTone::tryFrom($this->labelShade ?? '');
+    }
+
+    /** The colour picked freely, `#rrggbb`, or null when it is one of the six tones. */
+    public function getLabelColor(): ?string
+    {
+        return null === $this->getLabelTone() ? $this->labelShade : null;
+    }
+
+    /**
+     * A label is its text and its colour together; removing it removes both.
+     *
+     * @param ?string $shade a WallLabelTone's value or a colour WallWriter::color() let through
+     */
+    public function setLabel(?string $label, ?string $shade = null): static
     {
         $this->label = $label;
-        $this->labelTone = null === $label ? null : ($tone ?? WallLabelTone::Grey);
+        $this->labelShade = null === $label ? null : ($shade ?? WallLabelTone::Grey->value);
 
         return $this;
     }

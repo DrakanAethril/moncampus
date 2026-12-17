@@ -254,9 +254,11 @@ final class WallHistoryView
 
     private function tag(JsonRequestPayload $label): string
     {
-        $tone = WallLabelTone::tryFrom($label->string('tone'));
+        $text = $label->string('text');
+        $shade = $label->string('tone');
+        $tone = WallLabelTone::tryFrom($shade);
 
-        return '' === $label->string('text') || null === $tone ? $label->string('text') : $label->string('text').' · '.$this->translator->trans($tone->labelKey());
+        return '' === $text || '' === $shade ? $text : $text.' · '.(null === $tone ? $shade : $this->translator->trans($tone->labelKey()));
     }
 
     private static function moment(string $value): string

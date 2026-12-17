@@ -18,7 +18,7 @@
         {% set card = slide.card %}
         <article class="cm-wall-slide" hidden data-wall-target="slide" data-list="{{ slide.list.title }}">
             {% if card.imageKey %}<img class="cm-wall-slide__image" src="{{ file_url(card.imageKey) }}" alt="">{% endif %}
-            {% if card.label and wall.areLabelsShown %}<span class="cm-wall-tag cm-wall-tag--{{ card.labelTone.value }}">{{ card.label }}</span>{% endif %}
+            {% if card.label and wall.areLabelsShown %}{{ include('wall/_label.html.twig', {card: card}, with_context: false) }}{% endif %}
             <span class="cm-wall-slide__title">{{ card.title }}</span>
             {% if card.text %}<p class="cm-wall-slide__text">{{ card.text|nl2br }}</p>{% endif %}
             {% if card.linkUrl %}
