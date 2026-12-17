@@ -26,6 +26,7 @@ use App\Security\ProgramTimetableAccess;
 use App\Security\StructureAccessChecker;
 use App\Service\ClassBoard\ClassBoardFeedbacks;
 use App\Service\ClassBoard\ClassBoardLiveData;
+use App\Service\ClassBoard\ClassBoardSources;
 use App\Service\ClassBoard\ClassBoardWidgetData;
 use App\Service\ClassBoard\TodaySlots;
 use App\Service\ClassBoard\VideoEmbed;
@@ -42,7 +43,7 @@ use Symfony\Contracts\Translation\TranslatorInterface;
 /**
  * What the board reads of the class (design/validated/tableau-virtuel.md, §6): which slot of the
  * day it shows, the one conversion between the timetable's hours and the séance's minutes, and the
- * rule that « Travail à faire » lists the owner's own work and nothing else.
+ * rule that « Travail à faire » lists the work of whoever looks at the board and nothing else.
  */
 class ClassBoardWidgetDataTest extends TestCase
 {
@@ -83,7 +84,7 @@ class ClassBoardWidgetDataTest extends TestCase
         self::assertSame(1, TodaySlots::phaseMinutes(null));
     }
 
-    public function testTheWorkWidgetListsOnlyTheOwnersVisibleUpcomingWork(): void
+    public function testTheWorkWidgetListsOnlyTheViewersVisibleUpcomingWork(): void
     {
         $owner = new User('owner');
         $colleague = new User('colleague');
@@ -104,14 +105,19 @@ class ClassBoardWidgetDataTest extends TestCase
         $checker = $this->createStub(StructureAccessChecker::class);
         $checker->method('isProgramTeacher')->willReturn(true);
 
-        $data = $this->widgetData($repository, $checker, $now)->forWidget(
-            new ClassBoard($owner, 'Tableau', $program),
-            ['id' => 'w1', 'type' => 'work', 'config' => ['rows' => 5]],
-        );
+        $widgetData = $this->widgetData($repository, $checker, $now);
+        $board = (new ClassBoard($owner, 'Tableau', $program))->shareWith([$colleague]);
+        $widget = ['id' => 'w1', 'type' => 'work', 'config' => ['rows' => 5]];
+        $data = $widgetData->forWidget($board, $widget, $owner);
 
         self::assertSame('ok', $data['state']);
         self::assertIsArray($data['items']);
         self::assertSame(['Le mien, plus tôt', 'Le mien'], array_column($data['items'], 'title'));
+
+        // The same board, opened by the colleague it is shared with.
+        $theirs = $widgetData->forWidget($board, $widget, $colleague);
+        self::assertIsArray($theirs['items']);
+        self::assertSame(['Celui d’un collègue'], array_column($theirs['items'], 'title'));
     }
 
     /**
@@ -126,19 +132,20 @@ class ClassBoardWidgetDataTest extends TestCase
         $program = $this->createStub(Program::class);
         $program->method('getStudents')->willReturn(new ArrayCollection());
         $program->method('getOptions')->willReturn(new ArrayCollection());
-        $board = new ClassBoard(new User('owner'), 'Tableau', $program);
+        $owner = new User('owner');
+        $board = new ClassBoard($owner, 'Tableau', $program);
 
-        $free = $data->forWidget($board, ['id' => 'w1', 'type' => 'groups', 'config' => ['batchId' => null]]);
+        $free = $data->forWidget($board, ['id' => 'w1', 'type' => 'groups', 'config' => ['batchId' => null]], $owner);
         self::assertSame(ClassBoardWidgetData::OK, $free['state']);
         self::assertNull($free['lot']);
         self::assertSame([], $free['students']);
         self::assertSame([], $free['options']);
 
-        $gone = $data->forWidget($board, ['id' => 'w1', 'type' => 'groups', 'config' => ['batchId' => 9]]);
+        $gone = $data->forWidget($board, ['id' => 'w1', 'type' => 'groups', 'config' => ['batchId' => 9]], $owner);
         self::assertSame(ClassBoardWidgetData::SOURCE_MISSING, $gone['state']);
     }
 
-    public function testAClassWidgetOfABoardWhoseClassIsNoLongerTaughtSaysSo(): void
+    public function testAClassWidgetOfABoardWhoseClassTheViewerDoesNotTeachSaysSo(): void
     {
         $checker = $this->createStub(StructureAccessChecker::class);
         $checker->method('isProgramTeacher')->willReturn(false);
@@ -146,9 +153,22 @@ class ClassBoardWidgetDataTest extends TestCase
         $data = $this->widgetData($this->createStub(AssignmentRepository::class), $checker, new \DateTimeImmutable())->forWidget(
             new ClassBoard(new User('owner'), 'Tableau', $this->createStub(Program::class)),
             ['id' => 'w1', 'type' => 'work', 'config' => []],
+            new User('colleague'),
         );
 
         self::assertSame(ClassBoardWidgetData::NOT_TEACHING, $data['state']);
+    }
+
+    private function sources(): ClassBoardSources
+    {
+        return new ClassBoardSources(
+            $this->createStub(FileLibraryNodeRepository::class),
+            $this->createStub(SeanceTemplateRepository::class),
+            $this->createStub(GroupBatchRepository::class),
+            $this->createStub(RandomDrawRepository::class),
+            $this->createStub(FeedbackRepository::class),
+            $this->createStub(AuthorizationCheckerInterface::class),
+        );
     }
 
     private function widgetData(AssignmentRepository $assignments, StructureAccessChecker $checker, \DateTimeImmutable $now): ClassBoardWidgetData
@@ -164,21 +184,20 @@ class ClassBoardWidgetDataTest extends TestCase
             $this->createStub(ProgramStudentOptionRepository::class),
             $this->createStub(LessonSessionRepository::class),
             $this->createStub(SeanceInstanceRepository::class),
-            $this->createStub(SeanceTemplateRepository::class),
             $this->createStub(SequenceTemplateRepository::class),
             $assignments,
             $this->createStub(FileLibraryNodeRepository::class),
             $this->createStub(LessonLogEditors::class),
             $this->createStub(ProgramTimetableAccess::class),
             $this->createStub(FeatureAccess::class),
-            $this->createStub(AuthorizationCheckerInterface::class),
             $this->createStub(FileUploadService::class),
             $this->createStub(HtmlPlainText::class),
             new VideoEmbed(),
             $translator,
             new MockClock($now),
             $this->createStub(ClassBoardLiveData::class),
-            new ClassBoardFeedbacks($this->createStub(FeedbackRepository::class), new FeedbackPublicAddress($this->createStub(UrlGeneratorInterface::class)), new MockClock($now)),
+            new ClassBoardFeedbacks($this->createStub(FeedbackRepository::class), new FeedbackPublicAddress($this->createStub(UrlGeneratorInterface::class)), new MockClock($now), $this->sources()),
+            $this->sources(),
         );
     }
 

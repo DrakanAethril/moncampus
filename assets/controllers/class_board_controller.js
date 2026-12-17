@@ -31,7 +31,7 @@ const BAR_WIDTH = 33;
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['surface', 'inner', 'widget', 'chrome', 'dock', 'name', 'status', 'backgrounds', 'backgroundButton', 'notice', 'blackout', 'reserve', 'reserveItem'];
+    static targets = ['surface', 'inner', 'widget', 'chrome', 'dock', 'name', 'status', 'backgrounds', 'backgroundButton', 'notice', 'noticeMessage', 'blackout', 'reserve', 'reserveItem'];
 
     static values = {
         revision: Number,
@@ -626,6 +626,11 @@ export default class extends Controller {
             });
             if (response.status === 409) {
                 this.stale = true;
+                // Who saved it since: this very person in another tab, or a colleague.
+                const refusal = await response.json().catch(() => ({}));
+                if (refusal.message) {
+                    this.noticeMessageTarget.textContent = refusal.message;
+                }
                 this.noticeTarget.hidden = false;
                 this.setStatus(this.labels.failed);
                 return false;

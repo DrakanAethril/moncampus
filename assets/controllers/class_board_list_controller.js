@@ -1,11 +1,12 @@
 import { Controller } from '@hotwired/stimulus';
 
 // « Tableau virtuel », the list (design/validated/tableau-virtuel.md, §2): the panels that open
-// inside the page - « Nouveau tableau », the rename row under a board, the delete confirmation.
+// inside the page - « Nouveau tableau », the rename row under a board, its sharing, the delete
+// confirmation.
 // One open at a time; every form inside them is a plain POST answered by a redirect.
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['newPanel', 'newName', 'newProgram', 'newButton', 'renameRow', 'deleteRow'];
+    static targets = ['newPanel', 'newName', 'newProgram', 'newButton', 'renameRow', 'deleteRow', 'sharePanel'];
 
     openNew() {
         this.closeInline();
@@ -38,8 +39,12 @@ export default class extends Controller {
         this.openRow(this.deleteRowTargets, event.currentTarget.dataset.boardId);
     }
 
+    openShare(event) {
+        this.openRow(this.sharePanelTargets, event.currentTarget.dataset.boardId);
+    }
+
     closeInline() {
-        [...this.renameRowTargets, ...this.deleteRowTargets].forEach((row) => { row.hidden = true; });
+        [...this.renameRowTargets, ...this.deleteRowTargets, ...this.sharePanelTargets].forEach((row) => { row.hidden = true; });
     }
 
     openRow(rows, boardId) {
@@ -50,6 +55,8 @@ export default class extends Controller {
             return;
         }
         row.hidden = false;
-        row.querySelector('input[type="text"], button[type="submit"]')?.focus();
+        // The sharing panel stands above the table, which may be a long way up.
+        row.scrollIntoView({ block: 'nearest' });
+        row.querySelector('.ts-control input, input[type="text"], button[type="submit"]')?.focus();
     }
 }
