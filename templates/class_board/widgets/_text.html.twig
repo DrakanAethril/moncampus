@@ -1,6 +1,11 @@
 {# Texte: rich text in large type, written on the board itself. Stored through the same sanitizer
-   as the library's HugeRTE contents; printed back from that stored, sanitized copy. #}
+   as the library's HugeRTE contents; printed back from that stored, sanitized copy. The typeface
+   and the colour (gear panel) are the whole text's, kept beside the HTML and never inside it; a
+   widget saved before they existed has neither key. #}
+{% set color = widget.config.color|default('') %}
 <div class="cm-cb-text" contenteditable="true" spellcheck="true"
      aria-label="{{ 'classBoardWidgetTextLabel'|trans }}"
      data-placeholder="{{ 'classBoardTextPlaceholder'|trans }}"
-     data-class-board-text-target="editor" data-action="input->class-board-text#edit">{{ widget.config.html|raw }}</div>
+     data-font="{{ widget.config.font|default('source-sans') }}"
+     {% if color %}style="--cb-text-color: {{ color }}"{% endif %}
+     data-class-board-caption data-class-board-text-target="editor" data-action="input->class-board-text#edit">{{ widget.config.html|raw }}</div>

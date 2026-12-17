@@ -1,0 +1,17 @@
+{# Feedback: how to answer one of the owner's feedbacks - its public title, its QR code, its address,
+   each the author's own words or the platform's address, nothing added. The title and the address are
+   shown unless the gear panel says otherwise. A feedback that takes no answer today says so: the
+   code would open on a closed door. Shared by « Feedback » and « Feedback de la classe ». #}
+{% set feedback = data.feedback ?? null %}
+{% if feedback %}
+    <div class="cm-cb-qr">
+        {% if widget.config.showTitle ?? true %}<div class="cm-cb-qr__title" data-class-board-caption>{{ feedback.title }}</div>{% endif %}
+        {% if feedback.status.value != 'open' %}<span class="cm-cb-tag">{{ feedback.status.labelKey|trans }}</span>{% endif %}
+        <div class="cm-cb-qr__box">
+            <img src="{{ path('app_class_board_qr_code', {text: feedback.url}) }}" alt="{{ 'classBoardFeedbackQrLabel'|trans({'%title%': feedback.title}) }}">
+        </div>
+        {% if widget.config.showLink ?? true %}<div class="cm-cb-qr__link">{{ feedback.address }}</div>{% endif %}
+    </div>
+{% else %}
+    <div class="cm-cb-w__locked">{{ (data.feedbacks is empty ? 'classBoardFeedbackNoneMessage' : 'classBoardFeedbackChooseMessage')|trans }}</div>
+{% endif %}

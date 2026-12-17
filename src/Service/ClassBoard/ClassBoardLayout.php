@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service\ClassBoard;
 
+use App\Enum\ClassBoardTextFont;
 use App\Enum\ClassBoardWidgetType;
 use App\Enum\GroupCreationMode;
 use App\Enum\GroupMixite;
@@ -37,8 +38,23 @@ final class ClassBoardLayout
     public const int TEAM_NAME_MAX = 40;
     public const int URL_MAX = 2_000;
     public const int TEXT_MAX = 50_000;
+    public const int QR_TITLE_MAX = 120;
     public const int MAX_PHASES = 30;
     public const int PHASE_NAME_MAX = 160;
+
+    /**
+     * The colours proposed for a « Texte » widget, by the translation key of their name - readable
+     * on the white card of a widget. Empty is the board's own ink; any other colour may be picked.
+     */
+    public const array TEXT_COLORS = [
+        'classBoardTextColorDefaultLabel' => '',
+        'classBoardTextColorBlueLabel' => '#1b6ba8',
+        'classBoardTextColorGreenLabel' => '#23744a',
+        'classBoardTextColorRedLabel' => '#c0392b',
+        'classBoardTextColorOrangeLabel' => '#b45309',
+        'classBoardTextColorPurpleLabel' => '#7b3fa0',
+        'classBoardTextColorPinkLabel' => '#b83280',
+    ];
 
     /** The pictograms of the « Consignes » widget, in display order. */
     public const array INSTRUCTIONS = ['silence', 'whisper', 'alone', 'pair', 'group', 'hand', 'screens_off', 'screens_on'];
@@ -155,7 +171,7 @@ final class ClassBoardLayout
      * @param array<array-key, mixed>              $widget
      * @param array<string, array<string, mixed>> $previousById
      *
-     * @return array{id: string, type: string, x: float, y: float, w: float, h: float, z: int, config: array<string, mixed>}
+     * @return array{id: string, type: string, x: float, y: float, w: float, h: float, z: int, reserve: int|null, hidden: bool, config: array<string, mixed>}
      */
     private function widget(array $widget, array $previousById, ?int $boardId = null): array
     {
@@ -179,6 +195,14 @@ final class ClassBoardLayout
             throw new InvalidClassBoardLayoutException(\sprintf('Invalid z on "%s".', $id));
         }
 
+        // Its number in the reserve, and whether it is put away there. Hidden without a number, a
+        // widget would have no way back onto the board: it then shows.
+        $reserve = $widget['reserve'] ?? null;
+        $hidden = $widget['hidden'] ?? false;
+        if ((null !== $reserve && !\is_int($reserve)) || !\is_bool($hidden)) {
+            throw new InvalidClassBoardLayoutException(\sprintf('Invalid reserve on "%s".', $id));
+        }
+
         $config = $widget['config'] ?? [];
         if (!\is_array($config) || ([] !== $config && array_is_list($config))) {
             throw new InvalidClassBoardLayoutException(\sprintf('Config of "%s" is not an object.', $id));
@@ -194,6 +218,8 @@ final class ClassBoardLayout
             'w' => round($width, 2),
             'h' => round($height, 2),
             'z' => max(0, min(100_000, $z)),
+            'reserve' => null === $reserve ? null : max(1, min(self::MAX_WIDGETS, $reserve)),
+            'hidden' => $hidden && null !== $reserve,
             'config' => $this->config($type, new ConfigReader($config, $id), \is_array($previousConfig) ? $previousConfig : [], $id, $boardId),
         ];
     }
@@ -245,9 +271,13 @@ final class ClassBoardLayout
             ],
             ClassBoardWidgetType::Text => [
                 'html' => $this->sanitizer->sanitize($config->string('html', self::TEXT_MAX, '')),
+                'font' => $config->choice('font', array_column(ClassBoardTextFont::cases(), 'value'), ClassBoardTextFont::SourceSans->value),
+                'color' => $this->color($config),
             ],
             ClassBoardWidgetType::QrCode => [
                 'url' => trim($config->string('url', self::URL_MAX, '')),
+                'title' => $this->line($config, 'title', self::QR_TITLE_MAX),
+                'showLink' => $config->bool('showLink', true),
             ],
             // Today's slot is found again at every opening - nothing of it is kept.
             ClassBoardWidgetType::Session => [],
@@ -284,15 +314,36 @@ final class ClassBoardLayout
             ClassBoardWidgetType::WordCloud => [
                 'cloudId' => $config->id('cloudId'),
             ],
+            ClassBoardWidgetType::Feedback, ClassBoardWidgetType::ClassFeedback => [
+                'feedbackId' => $config->id('feedbackId'),
+                'showTitle' => $config->bool('showTitle', true),
+                'showLink' => $config->bool('showLink', true),
+            ],
         };
+    }
+
+    /** A colour as the page's picker writes it, or nothing for the board's own ink. */
+    private function color(ConfigReader $config): string
+    {
+        $color = strtolower($config->string('color', 7, ''));
+        if ('' !== $color && 1 !== preg_match('/^#[0-9a-f]{6}$/D', $color)) {
+            throw new InvalidClassBoardLayoutException('Invalid colour on a text.');
+        }
+
+        return $color;
+    }
+
+    /** Plain text on one line, typed to sit above what a widget shows; escaped at display. */
+    private function line(ConfigReader $config, string $key, int $maxLength): string
+    {
+        return trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', $config->string($key, $maxLength, '')));
     }
 
     /** @return array{label: string, mode: string, time: string, details: bool} */
     private function clockConfig(ConfigReader $config): array
     {
-        // Plain text, on one line: the label sits above the hour and is escaped at display. The
-        // platform never fills it itself (§8) - it is whatever the teacher typed, or nothing.
-        $label = trim((string) preg_replace('/[\p{Cc}\p{Cf}]+/u', ' ', $config->string('label', self::CLOCK_LABEL_MAX, '')));
+        // The platform never fills the label itself (§8): it is whatever the teacher typed, or nothing.
+        $label = $this->line($config, 'label', self::CLOCK_LABEL_MAX);
 
         $time = $config->string('time', 5, '');
         if ('' !== $time && 1 !== preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {

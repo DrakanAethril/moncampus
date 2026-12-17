@@ -1,0 +1,8 @@
+{# A widget saved before these two settings existed has neither key. #}
+{% set config = widget.config %}
+<label class="cm-cb-field">{{ 'classBoardQrTitleField'|trans }} <span>{{ 'classBoardOptionalLabel'|trans }}</span>
+    <input type="text" class="cm-cb-input" name="title" maxlength="{{ constant('App\\Service\\ClassBoard\\ClassBoardLayout::QR_TITLE_MAX') }}" value="{{ config.title|default('') }}">
+</label>
+<div class="cm-cb-field-row">
+    <label><input type="checkbox" name="showLink" {{ config.showLink ?? true ? 'checked' }}> {{ 'classBoardShowLinkLabel'|trans }}</label>
+</div>
