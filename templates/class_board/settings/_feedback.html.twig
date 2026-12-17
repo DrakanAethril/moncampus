@@ -1,0 +1,14 @@
+{% set config = widget.config %}
+<label class="cm-cb-field">{{ 'classBoardWidgetFeedbackLabel'|trans }}
+    <select class="cm-cb-input" name="feedbackId" data-kind="id" data-rerender>
+        <option value="">{{ 'classBoardChooseOption'|trans }}</option>
+        {% for feedback in data.feedbacks ?? [] %}
+            <option value="{{ feedback.id }}" {{ config.feedbackId == feedback.id ? 'selected' }}>{{ feedback.label }}{% if feedback.status.value != 'open' %} ({{ feedback.status.labelKey|trans|lower }}){% endif %}</option>
+        {% endfor %}
+    </select>
+</label>
+<div class="cm-cb-field-row">
+    <label><input type="checkbox" name="showTitle" data-rerender {{ config.showTitle ?? true ? 'checked' }}> {{ 'classBoardShowTitleLabel'|trans }}</label>
+    <label><input type="checkbox" name="showLink" data-rerender {{ config.showLink ?? true ? 'checked' }}> {{ 'classBoardShowLinkLabel'|trans }}</label>
+</div>
+<div class="cm-cb-hint">{{ (type.value == 'feedback' ? 'classBoardFeedbackHint' : 'classBoardClassFeedbackHint')|trans }}</div>

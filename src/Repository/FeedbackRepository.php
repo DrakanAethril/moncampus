@@ -7,6 +7,7 @@ namespace App\Repository;
 use App\Entity\Feedback;
 use App\Entity\Program;
 use App\Entity\User;
+use App\Enum\FeedbackAudience;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -52,6 +53,21 @@ class FeedbackRepository extends ServiceEntityRepository
         $feedbacks = $builder->getQuery()->getResult();
 
         return $feedbacks;
+    }
+
+    /**
+     * Somebody's own feedbacks by who may answer them, the latest period first: the ones reserved
+     * to that class, or - without one - the ones open to whoever holds the link.
+     *
+     * @return list<Feedback>
+     */
+    public function findOwnedByReach(User $owner, ?Program $reservedTo): array
+    {
+        $criteria = null === $reservedTo
+            ? ['owner' => $owner, 'audience' => FeedbackAudience::Everyone]
+            : ['owner' => $owner, 'audience' => FeedbackAudience::Program, 'program' => $reservedTo];
+
+        return $this->findBy($criteria, ['opensAt' => 'DESC', 'id' => 'DESC']);
     }
 
     /**

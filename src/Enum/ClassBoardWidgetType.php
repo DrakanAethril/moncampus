@@ -21,9 +21,9 @@ enum ClassBoardWidgetType: string
     /** The order of the dock, within each family - the mockup's, not the order of the cases. */
     private const array DOCK_ORDER = [
         'timer', 'stopwatch', 'clock',
-        'random_draw', 'groups', 'session', 'session_plan', 'work', 'quiz_live', 'word_cloud', 'team_counter',
+        'random_draw', 'groups', 'session', 'session_plan', 'work', 'quiz_live', 'word_cloud', 'class_feedback', 'team_counter',
         'traffic_light', 'sound_level', 'instructions',
-        'text', 'drawing', 'media', 'video', 'visualizer', 'qr_code', 'dice',
+        'text', 'drawing', 'media', 'video', 'visualizer', 'qr_code', 'feedback', 'dice',
     ];
 
     case Timer = 'timer';
@@ -47,6 +47,10 @@ enum ClassBoardWidgetType: string
     case Drawing = 'drawing';
     case QuizLive = 'quiz_live';
     case WordCloud = 'word_cloud';
+    /** A feedback anybody holding the link answers: offered on any board. */
+    case Feedback = 'feedback';
+    /** A feedback reserved to the board's own class. */
+    case ClassFeedback = 'class_feedback';
 
     public function labelKey(): string
     {
@@ -72,6 +76,8 @@ enum ClassBoardWidgetType: string
             self::Drawing => 'classBoardWidgetDrawingLabel',
             self::QuizLive => 'classBoardWidgetQuizLiveLabel',
             self::WordCloud => 'classBoardWidgetWordCloudLabel',
+            self::Feedback => 'classBoardWidgetFeedbackLabel',
+            self::ClassFeedback => 'classBoardWidgetClassFeedbackLabel',
         };
     }
 
@@ -79,9 +85,9 @@ enum ClassBoardWidgetType: string
     {
         return match ($this) {
             self::Timer, self::Stopwatch, self::Clock => ClassBoardWidgetFamily::Time,
-            self::RandomDraw, self::Groups, self::Session, self::SessionPlan, self::Work, self::QuizLive, self::WordCloud, self::TeamCounter => ClassBoardWidgetFamily::ClassGroup,
+            self::RandomDraw, self::Groups, self::Session, self::SessionPlan, self::Work, self::QuizLive, self::WordCloud, self::ClassFeedback, self::TeamCounter => ClassBoardWidgetFamily::ClassGroup,
             self::TrafficLight, self::SoundLevel, self::Instructions => ClassBoardWidgetFamily::Ambiance,
-            self::Text, self::Drawing, self::Media, self::Video, self::Visualizer, self::QrCode, self::Dice => ClassBoardWidgetFamily::Content,
+            self::Text, self::Drawing, self::Media, self::Video, self::Visualizer, self::QrCode, self::Feedback, self::Dice => ClassBoardWidgetFamily::Content,
         };
     }
 
@@ -99,6 +105,7 @@ enum ClassBoardWidgetType: string
             self::Media => [Feature::FileLibrary],
             self::QuizLive => [Feature::QuizLive],
             self::WordCloud => [Feature::WordCloud],
+            self::Feedback, self::ClassFeedback => [Feature::Feedback],
             default => [],
         };
     }
@@ -111,7 +118,7 @@ enum ClassBoardWidgetType: string
     public function readsClass(): bool
     {
         return match ($this) {
-            self::RandomDraw, self::Groups, self::Session, self::SessionPlan, self::Work, self::QuizLive, self::WordCloud => true,
+            self::RandomDraw, self::Groups, self::Session, self::SessionPlan, self::Work, self::QuizLive, self::WordCloud, self::ClassFeedback => true,
             default => false,
         };
     }
@@ -122,7 +129,7 @@ enum ClassBoardWidgetType: string
     public function hasSettings(): bool
     {
         return match ($this) {
-            self::Clock, self::RandomDraw, self::Groups, self::TeamCounter, self::SessionPlan, self::Work, self::Media, self::Video, self::QuizLive, self::WordCloud => true,
+            self::Clock, self::RandomDraw, self::Groups, self::TeamCounter, self::SessionPlan, self::Work, self::Text, self::Media, self::Video, self::QrCode, self::QuizLive, self::WordCloud, self::Feedback, self::ClassFeedback => true,
             default => false,
         };
     }
@@ -154,6 +161,7 @@ enum ClassBoardWidgetType: string
             self::Drawing => 'pen',
             self::QuizLive => 'bolt',
             self::WordCloud => 'cloud',
+            self::Feedback, self::ClassFeedback => 'message-circle',
         };
     }
 
@@ -186,6 +194,7 @@ enum ClassBoardWidgetType: string
             self::Drawing => [34, 46],
             self::QuizLive => [28, 30],
             self::WordCloud => [30, 36],
+            self::Feedback, self::ClassFeedback => [20, 52],
         };
 
         return ['w' => (float) $width, 'h' => (float) $height];

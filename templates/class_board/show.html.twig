@@ -12,6 +12,13 @@
 
 {% block title %}{{ board.name }}{% endblock %}
 
+{# The typefaces of the « Texte » widget that the platform does not load everywhere
+   (App\Enum\ClassBoardTextFont) are the live contest's; a face is fetched only once used. #}
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/quiz_live/fonts.css') }}">
+{% endblock %}
+
 {% block body %}
 {# « Photo » is the photograph of the day (App\Service\ClassBoard\ClassBoardPhotoOfTheDay), stored
    with the uploads; without one yet, app.css falls back to the photograph shipped with the app. #}
@@ -92,6 +99,19 @@
                     </div>
                 {% endfor %}
             </div>
+
+            {# The reserve: one numbered button per widget put away at least once (the eye of its
+               head), which shows it and puts it away again. The page draws them, from the widgets. #}
+            <div class="cm-cb__reserve" role="group" aria-label="{{ 'classBoardReserveLabel'|trans }}" data-class-board-target="reserve" hidden></div>
+            <template data-class-board-target="reserveItem">
+                <div class="cm-cb__reserve-item">
+                    <button type="button" class="cm-cb__reserve-btn" data-action="class-board#toggleStowed">
+                        <b></b><i></i><span></span>
+                    </button>
+                    <button type="button" class="cm-cb__reserve-out" title="{{ 'classBoardReserveOutAction'|trans }}" aria-label="{{ 'classBoardReserveOutAction'|trans }}"
+                            data-action="class-board#leaveReserve">{{ ux_icon('x') }}</button>
+                </div>
+            </template>
 
             <div class="cm-cb__dock" data-class-board-target="chrome dock">
                 {% for group in dock %}

@@ -12681,7 +12681,31 @@ form.cm-cs-lookup__item { border: 0; padding: 0; }
     white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .12s;
 }
 .cm-cb__dock-btn:hover .cm-cb__tip, .cm-cb__dock-btn:focus-visible .cm-cb__tip { opacity: 1; }
-.cm-cb.is-idle .cm-cb__bar, .cm-cb.is-idle .cm-cb__dock { opacity: 0; pointer-events: none; }
+/* The reserve: the widgets put away, at the left edge. Number and pictogram only until the mouse is
+   on it - it lies over the widgets, the one in hand included, or a widget taken to the whole surface
+   would keep the others out of reach. */
+.cm-cb__reserve {
+    position: absolute; left: .4em; top: 50%; transform: translateY(-50%); z-index: 100003; max-height: 78%; overflow: hidden auto; scrollbar-width: none;
+    display: grid; gap: .2em; padding: .35em; background: var(--cb-chrome-bg); border-radius: .8em; transition: opacity .25s;
+}
+.cm-cb__reserve[hidden] { display: none; }
+.cm-cb__reserve-item { display: flex; align-items: center; }
+.cm-cb__reserve-btn {
+    flex: 1; display: flex; align-items: center; gap: .45em; border: 0; cursor: pointer; font: inherit; font-size: .95em; text-align: left;
+    background: transparent; color: var(--cb-chrome-text); border-radius: .5em; padding: .35em .5em;
+}
+.cm-cb__reserve-btn:hover { background: rgba(255, 255, 255, .12); }
+.cm-cb__reserve-btn b { min-width: 1.5em; text-align: center; border-radius: .35em; background: rgba(255, 255, 255, .14); font-variant-numeric: tabular-nums; }
+.cm-cb__reserve-btn[aria-pressed="true"] b { background: var(--cb-gold); color: #2b210c; }
+.cm-cb__reserve-btn span { display: none; max-width: 14em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cm-cb__reserve-out { display: none; border: 0; background: transparent; color: var(--cb-chrome-dim); cursor: pointer; border-radius: .35em; padding: .2em; }
+.cm-cb__reserve-out:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.cm-cb__reserve-out svg { width: 1em; height: 1em; }
+.cm-cb__reserve:is(:hover, :has(:focus-visible)) :is(.cm-cb__reserve-btn span, .cm-cb__reserve-out) { display: inline-flex; }
+.cm-cb__reserve:is(:hover, :has(:focus-visible)) .cm-cb__reserve-btn span { display: block; }
+.cm-cb__reserve button:focus-visible { outline: .15em solid var(--cb-gold); outline-offset: -.1em; }
+.cm-cb-w.is-stowed { display: none; }
+.cm-cb.is-idle .cm-cb__reserve, .cm-cb.is-idle .cm-cb__bar, .cm-cb.is-idle .cm-cb__dock { opacity: 0; pointer-events: none; }
 .cm-cb.is-idle { cursor: none; }
 .cm-cb__notice {
     position: absolute; top: 8%; left: 50%; transform: translateX(-50%); z-index: 100002;
@@ -12716,18 +12740,37 @@ form.cm-cs-lookup__item { border: 0; padding: 0; }
 .cm-cb-w__head-btn:hover { background: var(--cb-soft); color: var(--cb-ink); }
 .cm-cb-w__head-btn[aria-expanded="true"], .cm-cb-w__head-btn[aria-pressed="true"] { background: var(--cb-blue-bg); color: var(--cb-blue-text); }
 /* The whole surface, a half, a quarter. A head too narrow for everything gives up the widget's
-   pictogram and its name first, then these three - sooner when there is a gear to keep, later when
-   there is none: the gear and the cross are the last to go. Every widget shows them at the size
+   pictogram and its name first, draws these three closer, then gives them up - sooner when there is
+   a gear to keep, later when there is none: the gear, the eye and the cross are the last to go. Every widget shows them at the size
    the dock gives it, the 9 % of the traffic light included. */
 .cm-cb-w__sizes { display: inline-flex; flex: none; margin-left: auto; }
-@container cm-cb-head (max-width: 13em) { .cm-cb-w__head .cm-cb-w__icon, .cm-cb-w__title { display: none; } }
-@container cm-cb-head (max-width: 10.4em) { .cm-cb-w__sizes:has(+ [aria-expanded]) { display: none; } }
-@container cm-cb-head (max-width: 8.4em) { .cm-cb-w__sizes { display: none; } }
+@container cm-cb-head (max-width: 14.5em) { .cm-cb-w__head .cm-cb-w__icon, .cm-cb-w__title { display: none; } }
+@container cm-cb-head (max-width: 10.6em) { .cm-cb-w__sizes .cm-cb-w__head-btn { padding-inline: .05em; } }
+@container cm-cb-head (max-width: 10em) { .cm-cb-w__sizes:has(+ [aria-expanded]) { display: none; } }
+@container cm-cb-head (max-width: 7.9em) { .cm-cb-w__sizes { display: none; } }
 .cm-cb-w__body { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; padding: .8em 1em; gap: .6em; overflow: hidden; border-radius: 0 0 .9em .9em; }
 .cm-cb-w__resize {
     position: absolute; right: 0; bottom: 0; width: 1.5em; height: 1.5em; cursor: nwse-resize; touch-action: none;
     background: linear-gradient(135deg, transparent 50%, rgba(27, 107, 168, .35) 50%, rgba(27, 107, 168, .35) 58%, transparent 58%, transparent 70%, rgba(27, 107, 168, .35) 70%, rgba(27, 107, 168, .35) 78%, transparent 78%);
 }
+/* Projected, a widget is its card and nothing else: in full screen the head - and the room it takes -
+   and the resize corner leave, and come back while the mouse is on the widget, its settings are open
+   or the keyboard is on one of its buttons. The head comes out above the card, so that what is
+   projected does not move; a widget too close to the top edge has no room there and gets it back
+   inside. Like the two bars, it goes again once the mouse has been still for 3 s. Out of sight it
+   stays focusable: the keyboard still reaches it. */
+.cm-cb.is-fullscreen .cm-cb-w__head { position: absolute; left: 0; right: 0; top: 0; z-index: 4; background: var(--cb-card); opacity: 0; pointer-events: none; }
+.cm-cb.is-fullscreen .cm-cb-w.is-head-above .cm-cb-w__head { top: auto; bottom: calc(100% - 1px); box-shadow: 0 -.3em .8em rgba(0, 0, 0, .18); }
+.cm-cb.is-fullscreen .cm-cb-w__resize { opacity: 0; }
+.cm-cb.is-fullscreen .cm-cb-w__body { border-radius: .9em; }
+.cm-cb.is-fullscreen:not(.is-idle) .cm-cb-w:hover .cm-cb-w__head,
+.cm-cb.is-fullscreen .cm-cb-w.has-panel .cm-cb-w__head,
+.cm-cb.is-fullscreen .cm-cb-w__head:has(:focus-visible) { opacity: 1; pointer-events: auto; }
+.cm-cb.is-fullscreen:not(.is-idle) .cm-cb-w:not(.is-head-above):hover .cm-cb-w__head,
+.cm-cb.is-fullscreen .cm-cb-w.has-panel:not(.is-head-above) .cm-cb-w__head,
+.cm-cb.is-fullscreen .cm-cb-w:not(.is-head-above) .cm-cb-w__head:has(:focus-visible) { position: static; }
+.cm-cb.is-fullscreen:not(.is-idle) .cm-cb-w:hover .cm-cb-w__resize { opacity: 1; }
+.cm-cb.is-fullscreen:not(.is-idle) .cm-cb-w.is-head-above:hover, .cm-cb.is-fullscreen .cm-cb-w.is-head-above.has-panel { border-top-left-radius: 0; border-top-right-radius: 0; }
 .cm-cb-w.is-ringing { animation: cm-cb-ring .6s ease-in-out infinite alternate; }
 @keyframes cm-cb-ring { from { box-shadow: 0 0 0 .2em rgba(201, 69, 47, .9); } to { box-shadow: 0 0 0 .7em rgba(201, 69, 47, .25); } }
 .cm-cb-w__locked { margin: auto; text-align: center; color: var(--cb-muted); font-size: 1.05em; max-width: 22em; }
@@ -12894,14 +12937,38 @@ form.cm-cs-lookup__item { border: 0; padding: 0; }
 .cm-cb-rules__item[aria-pressed="true"] svg { color: var(--cb-gold); }
 
 /* text */
-.cm-cb-text { flex: 1; overflow: auto; outline: none; font-size: 1.45em; line-height: 1.35; color: var(--cb-ink); user-select: text; cursor: text; }
+.cm-cb-text { flex: 1; overflow: auto; outline: none; font-size: 1.45em; line-height: 1.35; color: var(--cb-text-color, var(--cb-ink)); font-family: var(--cb-text-font, inherit); user-select: text; cursor: text; }
 .cm-cb-text:empty::before { content: attr(data-placeholder); color: var(--cb-muted); }
-.cm-cb-text h1, .cm-cb-text h2, .cm-cb-text h3 { font-family: var(--cm-font-title); font-size: 1.35em; margin: 0 0 .3em; color: var(--cb-navy); }
+.cm-cb-text h1, .cm-cb-text h2, .cm-cb-text h3 { font-family: var(--cb-text-font, var(--cm-font-title)); font-size: 1.35em; margin: 0 0 .3em; color: var(--cb-text-color, var(--cb-navy)); }
 .cm-cb-text p { margin: 0 0 .3em; }
 .cm-cb-text ol, .cm-cb-text ul { margin: .2em 0; padding-left: 1.3em; }
+/* The typefaces of App\Enum\ClassBoardTextFont, on the text and on its own line of the gear panel.
+   « Source Sans » is the board's face and sets nothing: its headings keep the title face. */
+.cm-cb [data-font="spectral"] { --cb-text-font: 'Spectral', serif; }
+.cm-cb [data-font="nunito"] { --cb-text-font: 'Nunito', sans-serif; }
+.cm-cb [data-font="quicksand"] { --cb-text-font: 'Quicksand', sans-serif; }
+.cm-cb [data-font="fredoka"] { --cb-text-font: 'Fredoka', sans-serif; }
+.cm-cb [data-font="comic-neue"] { --cb-text-font: 'Comic Neue', cursive; }
+.cm-cb [data-font="pacifico"] { --cb-text-font: 'Pacifico', cursive; }
+.cm-cb [data-font="bangers"] { --cb-text-font: 'Bangers', cursive; }
+.cm-cb [data-font="anton"] { --cb-text-font: 'Anton', sans-serif; }
+.cm-cb [data-font="monospace"] { --cb-text-font: var(--cm-font-mono); }
+.cm-cb-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: .25em; font-weight: 400; }
+.cm-cb-fonts__item { position: relative; display: flex; align-items: center; margin: 0; min-height: 2.2em; padding: .2em .6em; border: 1px solid var(--cb-line); border-radius: .45em; cursor: pointer; font-family: var(--cb-text-font, inherit); font-size: 1.1em; line-height: 1.2; }
+.cm-cb-fonts__item:hover { background: var(--cb-soft); }
+.cm-cb-fonts__item input, .cm-cb-colors__item input { position: absolute; inset: 0; width: 100% !important; height: 100% !important; opacity: 0; cursor: pointer; }
+.cm-cb-fonts__item:has(:checked) { background: var(--cb-blue-bg); border-color: var(--cb-brand); color: var(--cb-blue-text); }
+.cm-cb-colors { display: flex; flex-wrap: wrap; gap: .4em; }
+.cm-cb-colors__item { position: relative; width: 1.9em; height: 1.9em; margin: 0; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); cursor: pointer; }
+.cm-cb-colors__item--free { background: conic-gradient(#c9452f, #e09a2b, #2e8b57, #1b6ba8, #7b3fa0, #c9452f); }
+.cm-cb-colors__item:has(:checked), .cm-cb-colors__item.is-current { box-shadow: 0 0 0 .15em var(--cb-card), 0 0 0 .32em var(--cb-brand); }
+.cm-cb-fonts__item:has(:focus-visible), .cm-cb-colors__item:has(:focus-visible) { outline: .15em solid var(--cb-gold); outline-offset: .2em; }
 
-/* QR code */
-.cm-cb-qr { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; min-height: 0; }
+/* QR code - a feedback's too. The title and the address grow with the room the widget gives them. */
+.cm-cb-qr { container-type: inline-size; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5em; min-height: 0; }
+.cm-cb-qr__title { flex: none; max-width: 100%; text-align: center; font-family: var(--cm-font-title); font-weight: 600; font-size: clamp(1.5em, 5cqw, 3.4em); line-height: 1.2; color: var(--cb-navy); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-cb-qr__title[hidden], .cm-cb-qr .cm-cb-input[hidden] { display: none; }
+.cm-cb-qr__link { flex: none; max-width: 100%; text-align: center; font-weight: 600; font-size: clamp(1em, 3cqw, 2.2em); color: var(--cb-brand); overflow-wrap: anywhere; user-select: text; }
 .cm-cb-qr__box { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; background: #fff; }
 .cm-cb-qr__box img { max-width: 100%; max-height: 100%; aspect-ratio: 1; display: block; }
 .cm-cb-qr__box img[hidden], .cm-cb-qr__box span[hidden] { display: none; }

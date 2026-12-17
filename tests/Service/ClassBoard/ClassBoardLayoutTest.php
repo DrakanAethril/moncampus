@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service\ClassBoard;
 
+use App\Enum\ClassBoardTextFont;
 use App\Enum\ClassBoardWidgetType;
 use App\Service\ClassBoard\ClassBoardLayout;
 use App\Service\ClassBoard\InvalidClassBoardLayoutException;
@@ -84,6 +85,83 @@ class ClassBoardLayoutTest extends TestCase
         self::assertStringContainsString('<p>Bonjour</p>', $html);
         self::assertStringNotContainsString('script', $html);
         self::assertStringNotContainsString('onerror', $html);
+    }
+
+    public function testATextKeepsItsFontAndItsColour(): void
+    {
+        $config = $this->config($this->layout->normalize([$this->widget('text', 'a', ['html' => '', 'font' => 'pacifico', 'color' => '#1B6BA8'])])[0]);
+
+        self::assertSame('pacifico', $config['font']);
+        self::assertSame('#1b6ba8', $config['color']);
+    }
+
+    /** A text saved before the two settings existed keeps the look it had. */
+    public function testATextWithoutFontNorColourTakesTheBoardsOwn(): void
+    {
+        $config = $this->config($this->layout->normalize([$this->widget('text', 'a', ['html' => '<p>Bonjour</p>'])])[0]);
+
+        self::assertSame('source-sans', $config['font']);
+        self::assertSame('', $config['color']);
+    }
+
+    public function testAnUnknownFontIsRefused(): void
+    {
+        $this->expectException(InvalidClassBoardLayoutException::class);
+
+        $this->layout->normalize([$this->widget('text', 'a', ['font' => 'wingdings'])]);
+    }
+
+    public function testAColourThatIsNotOneIsRefused(): void
+    {
+        $this->expectException(InvalidClassBoardLayoutException::class);
+
+        $this->layout->normalize([$this->widget('text', 'a', ['color' => 'red;x:'])]);
+    }
+
+    public function testEveryFontButTheDefaultIsDrawnByTheStylesheet(): void
+    {
+        $css = (string) file_get_contents(\dirname(__DIR__, 3).'/assets/styles/app.css');
+
+        foreach (ClassBoardTextFont::cases() as $font) {
+            if (ClassBoardTextFont::SourceSans !== $font) {
+                self::assertStringContainsString('.cm-cb [data-font="'.$font->value.'"]', $css);
+            }
+        }
+    }
+
+    public function testAWidgetPutAwayKeepsItsNumber(): void
+    {
+        $widget = $this->layout->normalize([['reserve' => 2, 'hidden' => true] + $this->widget('timer', 'a')])[0];
+
+        self::assertSame(2, $widget['reserve']);
+        self::assertTrue($widget['hidden']);
+    }
+
+    /** Without a number nothing could show it again. */
+    public function testAWidgetHiddenWithoutANumberShows(): void
+    {
+        $widget = $this->layout->normalize([['hidden' => true] + $this->widget('timer', 'a')])[0];
+
+        self::assertNull($widget['reserve']);
+        self::assertFalse($widget['hidden']);
+    }
+
+    public function testAReserveOfTheWrongTypeIsRefused(): void
+    {
+        $this->expectException(InvalidClassBoardLayoutException::class);
+
+        $this->layout->normalize([['reserve' => 'deux'] + $this->widget('timer', 'a')]);
+    }
+
+    public function testAQrCodeShowsItsAddressUnlessToldOtherwise(): void
+    {
+        $saved = $this->config($this->layout->normalize([$this->widget('qr_code', 'a', ['url' => 'https://example.test'])])[0]);
+        self::assertTrue($saved['showLink']);
+        self::assertSame('', $saved['title']);
+
+        $set = $this->config($this->layout->normalize([$this->widget('qr_code', 'a', ['title' => " Le\nsite ", 'showLink' => false])])[0]);
+        self::assertFalse($set['showLink']);
+        self::assertSame('Le site', $set['title']);
     }
 
     public function testAClockLabelLongerThanSixtyCharactersIsRefused(): void
