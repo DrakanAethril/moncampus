@@ -33,13 +33,16 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Contracts\Translation\TranslatorInterface;
 
 /**
- * Outils › Feedbacks: one's own feedbacks and the ones colleagues let one read, and the editor -
+ * Outils › Feedbacks: one's own feedbacks and the ones colleagues share, and the editor -
  * « Nouveau feedback » and the « Contenu » tab of an existing one, the same page
  * (design/validated/feedback.md §7).
  *
  * The editor sends its whole document as JSON; FeedbackWriter refuses it whole and says why, or the
  * answer is where to go next. A new feedback exists only once it is saved: starting from a starter
  * or from an older feedback fills the page, nothing more.
+ *
+ * An existing one is saved from the version its page was opened on: if its author or a colleague has
+ * saved it since, the save is refused (409) rather than erasing their work in silence.
  */
 #[IsGranted(new Expression('is_granted("ROLE_TEACHER") or is_granted("ROLE_ADMIN") or is_granted("ROLE_STAFF") or is_granted("ROLE_STAFF-LEAD")'))]
 #[RequiresFeature(Feature::Feedback)]
@@ -132,9 +135,9 @@ class ListController extends AbstractController
     #[Route(path: '/feedbacks/{id}/content', name: 'app_feedback_content', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function content(int $id): Response
     {
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
 
-        return $this->renderEditor($feedback, $this->documents->forEditor($feedback));
+        return $this->renderEditor($feedback, ['version' => $this->documents->version($feedback)] + $this->documents->forEditor($feedback));
     }
 
     #[Route(path: '/feedbacks/{id}/content', name: 'app_feedback_save', requirements: ['id' => '\d+'], methods: ['POST'])]
@@ -142,7 +145,10 @@ class ListController extends AbstractController
     {
         $this->assertToken($request->headers->get('X-CSRF-Token'));
 
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
+        if (JsonRequestPayload::fromRequest($request)->string('version') !== $this->documents->version($feedback)) {
+            return $this->json(['problems' => [['field' => 'save', 'message' => $this->staleMessage($feedback)]]], Response::HTTP_CONFLICT);
+        }
         $refusal = $this->write($feedback, $request);
         if (null !== $refusal) {
             return $refusal;
@@ -168,10 +174,26 @@ class ListController extends AbstractController
         return null;
     }
 
+    /** Who saved it since the page was opened: this very person in another tab, or somebody else. */
+    private function staleMessage(Feedback $feedback): string
+    {
+        $by = $feedback->getLastUpdatedBy();
+        if (null === $by || $by === $this->currentUser()) {
+            return $this->translator->trans('feedbackStaleError');
+        }
+
+        return $this->translator->trans('feedbackStaleByColleagueError', [
+            '%name%' => $by->getDisplayName() ?? $by->getUsername(),
+            '%time%' => $feedback->getLastUpdatedDate()?->format('H:i') ?? '',
+        ]);
+    }
+
     /** @param array<string, mixed> $document */
     private function renderEditor(?Feedback $feedback, array $document, string $starter = ''): Response
     {
-        $programs = $this->programs->linkable($this->currentUser());
+        $canManage = null === $feedback || $this->isGranted(FeedbackVoter::MANAGE, $feedback);
+        // The class is its author's to change: a colleague reads it, and chooses among none of theirs.
+        $programs = $canManage ? $this->programs->linkable($this->currentUser()) : [];
         // A class one no longer teaches stays the one this feedback is filed under.
         $current = $feedback?->getProgram();
         if (null !== $current && !\in_array($current, $programs, true)) {
@@ -180,6 +202,7 @@ class ListController extends AbstractController
 
         return $this->render('feedback/editor.html.twig', [
             'feedback' => $feedback,
+            'canManage' => $canManage,
             'status' => $feedback?->statusAt(new \DateTimeImmutable()),
             'document' => $document,
             'frozen' => null !== $feedback && $this->writer->isFrozen($feedback),

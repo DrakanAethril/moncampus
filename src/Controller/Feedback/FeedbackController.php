@@ -37,9 +37,10 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
 /**
- * One feedback once it exists (design/validated/feedback.md §7): « Résultats », which its readers open
- * too, and « Partage » - the address, the QR code, the poster, the projected screen, the dates, the
- * readers - which is the author's. « Contenu » is ListController's editor.
+ * One feedback once it exists (design/validated/feedback.md §7): « Résultats » and « Partage » - the
+ * address, the QR code, the poster, the projected screen, the dates - which the colleagues it is
+ * shared with open like its author. Naming those colleagues and deleting it are the author's alone.
+ * « Contenu » is ListController's editor.
  *
  * Below FeedbackResults::MIN_RESPONSES answers, the results show how many there are and the two
  * exports do not exist.
@@ -54,8 +55,8 @@ class FeedbackController extends AbstractController
     /** What « Prolonger » offers, in hours. */
     private const array EXTENSIONS = [1, 24, 168];
 
-    /** Who may be named a reader: whoever may have feedbacks of their own. */
-    private const array READER_ROLES = ['ROLE_TEACHER', 'ROLE_STAFF', 'ROLE_STAFF-LEAD', 'ROLE_ADMIN'];
+    /** Who it may be shared with: whoever may have feedbacks of their own. */
+    private const array COLLEAGUE_ROLES = ['ROLE_TEACHER', 'ROLE_STAFF', 'ROLE_STAFF-LEAD', 'ROLE_ADMIN'];
 
     public function __construct(
         private readonly FeedbackRepository $feedbacks,
@@ -91,7 +92,7 @@ class FeedbackController extends AbstractController
     #[Route(path: '/feedbacks/{id}/share', name: 'app_feedback_share', methods: ['GET'])]
     public function share(int $id): Response
     {
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
 
         return $this->render('feedback/share.html.twig', [
             'feedback' => $feedback,
@@ -109,7 +110,7 @@ class FeedbackController extends AbstractController
     #[Route(path: '/feedbacks/{id}/qr', name: 'app_feedback_qr', methods: ['GET'])]
     public function qr(int $id, Request $request, HubInterface $hub, Authorization $mercureAuthorization): Response
     {
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
         $live = $this->grantLiveSubscription($request, $mercureAuthorization, $this->notifier, $feedback);
 
         return $this->render('feedback/qr.html.twig', [
@@ -126,7 +127,7 @@ class FeedbackController extends AbstractController
     #[Route(path: '/feedbacks/{id}/qr.{format}', name: 'app_feedback_qr_file', requirements: ['format' => 'png|svg'], methods: ['GET'])]
     public function qrFile(int $id, string $format): Response
     {
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
 
         return $this->download($this->address->qrFile($feedback, $format), 'svg' === $format ? 'image/svg+xml' : 'image/png', FeedbackFilename::of($feedback, 'qr', $format));
     }
@@ -134,7 +135,7 @@ class FeedbackController extends AbstractController
     #[Route(path: '/feedbacks/{id}/poster.pdf', name: 'app_feedback_poster', methods: ['GET'])]
     public function poster(int $id, GotenbergClient $gotenberg): Response
     {
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
 
         return $this->pdf($gotenberg, $feedback, 'feedback/poster_pdf.html.twig', [
             'feedback' => $feedback,
@@ -168,7 +169,7 @@ class FeedbackController extends AbstractController
     public function toggleMessage(int $id, int $answerId, Request $request): Response
     {
         $this->assertToken($request->request->getString('_token'));
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
 
         $answer = $this->entityManager->find(FeedbackAnswer::class, $answerId);
         if (null === $answer || null === $answer->getText() || $answer->getResponse()->getFeedback() !== $feedback) {
@@ -186,7 +187,7 @@ class FeedbackController extends AbstractController
     public function period(int $id, Request $request): Response
     {
         $this->assertToken($request->request->getString('_token'));
-        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
+        $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::EDIT);
         $now = new \DateTimeImmutable();
         $gesture = $request->request->getString('gesture');
         $hours = (int) $request->request->getString('extend');
@@ -203,19 +204,20 @@ class FeedbackController extends AbstractController
         return $this->redirectToRoute('app_feedback_share', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
 
-    #[Route(path: '/feedbacks/{id}/readers', name: 'app_feedback_readers', methods: ['POST'])]
-    public function readers(int $id, Request $request, UserRepository $users): Response
+    /** The whole list at once; an empty one stops the sharing. */
+    #[Route(path: '/feedbacks/{id}/colleagues', name: 'app_feedback_share_with', methods: ['POST'])]
+    public function shareWith(int $id, Request $request, UserRepository $users): Response
     {
         $this->assertToken($request->request->getString('_token'));
         $feedback = $this->findFeedback($id, $this->feedbacks, FeedbackVoter::MANAGE);
 
-        $ids = array_values(array_filter(array_map('intval', $request->request->all('readers')), static fn (int $userId): bool => $userId > 0));
-        $feedback->setReaders(array_filter(
+        $ids = array_values(array_filter(array_map('intval', $request->request->all('colleagues')), static fn (int $userId): bool => $userId > 0));
+        $feedback->shareWith(array_filter(
             [] === $ids ? [] : $users->findByIds($ids),
-            static fn (User $user): bool => [] !== array_intersect(self::READER_ROLES, $user->getRoles()),
+            static fn (User $user): bool => [] !== array_intersect(self::COLLEAGUE_ROLES, $user->getRoles()),
         ));
         $this->entityManager->flush();
-        $this->addFlash('success', 'feedbackReadersSavedFlashMessage');
+        $this->addFlash('success', [] === $feedback->getSharedWith() ? 'feedbackUnsharedFlashMessage' : 'feedbackSharedFlashMessage');
 
         return $this->redirectToRoute('app_feedback_share', ['id' => $id], Response::HTTP_SEE_OTHER);
     }
@@ -228,7 +230,7 @@ class FeedbackController extends AbstractController
             'results' => array_map(static fn (User $user): array => [
                 'id' => $user->getId(),
                 'text' => $user->getDisplayName() ?? $user->getUsername(),
-            ], \array_slice($users->findActiveMatchingAnyRole(self::READER_ROLES, [(int) $this->currentUser()->getId()], QueryValue::trimmed($request, 'q')), 0, 20)),
+            ], \array_slice($users->findActiveMatchingAnyRole(self::COLLEAGUE_ROLES, [(int) $this->currentUser()->getId()], QueryValue::trimmed($request, 'q')), 0, 20)),
             'pagination' => ['more' => false],
         ]);
     }
@@ -267,7 +269,6 @@ class FeedbackController extends AbstractController
         return [
             'feedback' => $feedback,
             'status' => $feedback->statusAt(new \DateTimeImmutable()),
-            'canManage' => $feedback->isOwnedBy($this->currentUser()),
             'responses' => $count,
             'minimum' => FeedbackResults::MIN_RESPONSES,
             'results' => $enough ? $this->results->of($feedback->getElements(), $this->responses->findAnswerRows($feedback)) : [],

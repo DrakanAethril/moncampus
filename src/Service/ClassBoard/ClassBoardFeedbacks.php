@@ -17,9 +17,9 @@ use Symfony\Component\Clock\ClockInterface;
  * its title, its QR code, its address - and never anything of the answers.
  *
  * « Feedback » offers the ones open to whoever holds the link, on any board; « Feedback de la
- * classe » the ones reserved to the board's own class. Both offer the viewer's own feedbacks only:
- * sharing one is its author's (FeedbackVoter::MANAGE), a colleague who reads the results included.
- * On a shared board, the one a colleague placed shows like the rest of the board.
+ * classe » the ones reserved to the board's own class. Both offer the feedbacks the viewer works on:
+ * their own, and the ones shared with them (FeedbackVoter::EDIT). On a shared board, the one a
+ * colleague placed shows like the rest of the board.
  */
 final class ClassBoardFeedbacks
 {
@@ -43,7 +43,7 @@ final class ClassBoardFeedbacks
 
         $chosen = null;
         $choices = [];
-        foreach ($this->repository->findOwnedByReach($viewer, $ofTheClass ? $board->getProgram() : null) as $feedback) {
+        foreach ($this->repository->findByReach($viewer, $ofTheClass ? $board->getProgram() : null) as $feedback) {
             $status = $feedback->statusAt($now);
             if ($feedback->getId() === $feedbackId) {
                 $chosen = $feedback;

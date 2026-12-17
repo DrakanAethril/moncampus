@@ -1,6 +1,6 @@
 {% extends 'feedback/_layout.html.twig' %}
 
-{# « Résultats »: the author's, and the only tab of the colleagues they let read. Followed live. #}
+{# « Résultats », followed live. #}
 {% set tab = 'results' %}
 
 {% block feedback_actions %}
@@ -15,9 +15,6 @@
          data-feedback-live-mercure-url-value="{{ mercurePublicUrl }}"
          data-feedback-live-topic-value="{{ topic }}"
          data-feedback-live-results-url-value="{{ path('app_feedback_results', {id: feedback.id}) }}">
-        {% if not canManage %}
-            <p class="cm-fbk-notice"><twig:ux:icon name="users" width="17" height="17"/><span>{{ 'feedbackReaderNotice'|trans({'%name%': feedback.owner.displayName ?? feedback.owner.username}) }}</span></p>
-        {% endif %}
         <div data-feedback-live-target="results">{{ include('feedback/_results.html.twig') }}</div>
     </div>
 {% endblock %}

@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mercure\Authorization;
 
 /**
- * What the author's screens share. A feedback one may not open answers 404, never 403: for whoever
+ * What the screens of whoever works on a feedback share. A feedback one may not open answers 404, never 403: for whoever
  * it is not theirs to read, it does not exist (App\Security\Voter\FeedbackVoter).
  */
 trait FeedbackControllerTrait

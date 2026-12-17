@@ -45,6 +45,15 @@ final class FeedbackDocument
     }
 
     /**
+     * What the document is now, in one word: the editor opens on it and sends it back, and another one
+     * by then means somebody has saved in between. An answer does not move it.
+     */
+    public function version(Feedback $feedback): string
+    {
+        return hash('xxh128', json_encode($this->forEditor($feedback), \JSON_THROW_ON_ERROR));
+    }
+
+    /**
      * « Dupliquer »: the same questionnaire and the same theme, as a new one nobody has saved yet -
      * without dates, without an id anywhere, and so without a single answer.
      *

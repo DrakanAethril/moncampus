@@ -90,7 +90,7 @@ fieldset:disabled .cm-fbk-chip input { cursor: default; }
 .cm-fbk-share__url { font: 600 19px/1.3 var(--cm-font-ui); color: var(--cm-ink); overflow-wrap: anywhere; }
 .cm-fbk-share__code { letter-spacing: .08em; color: var(--cm-ink); }
 .cm-fbk-share__block { display: grid; gap: 10px; padding-top: 15px; border-top: 1px solid var(--cm-border-soft); }
-.cm-fbk-readers { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
+.cm-fbk-colleagues { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; align-items: start; }
 .cm-fbk-delete { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 18px; }
 
 /* « Résultats » */
@@ -131,7 +131,7 @@ fieldset:disabled .cm-fbk-chip input { cursor: default; }
     .cm-fbk-results { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-    .cm-fbk-pair, .cm-fbk-share, .cm-fbk-readers { grid-template-columns: minmax(0, 1fr); }
+    .cm-fbk-pair, .cm-fbk-share, .cm-fbk-colleagues { grid-template-columns: minmax(0, 1fr); }
     .cm-fbk-share__qr { max-width: 230px; }
     .cm-fbk-bars__label { max-width: 130px; }
 }

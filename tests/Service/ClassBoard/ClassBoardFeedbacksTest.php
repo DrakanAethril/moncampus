@@ -83,7 +83,7 @@ class ClassBoardFeedbacksTest extends TestCase
         $board = $this->board($program);
         $asked = [];
         $repository = $this->createStub(FeedbackRepository::class);
-        $repository->method('findOwnedByReach')->willReturnCallback(static function (User $owner, ?Program $reservedTo) use (&$asked): array {
+        $repository->method('findByReach')->willReturnCallback(static function (User $owner, ?Program $reservedTo) use (&$asked): array {
             $asked[] = $reservedTo;
 
             return [];
@@ -101,7 +101,7 @@ class ClassBoardFeedbacksTest extends TestCase
     {
         $colleague = new User('colleague');
         $repository = $this->createStub(FeedbackRepository::class);
-        $repository->method('findOwnedByReach')->willReturn([]);
+        $repository->method('findByReach')->willReturn([]);
         $repository->method('find')->willReturn($this->feedback(7, 'Le sien', '2026-12-17 08:00', '2026-12-18', $colleague));
         $feedbacks = new ClassBoardFeedbacks($repository, $this->address(), new MockClock(self::NOW), $this->sources($repository));
 
@@ -116,6 +116,22 @@ class ClassBoardFeedbacksTest extends TestCase
 
         $board->shareWith([]);
         self::assertSame(ClassBoardWidgetData::SOURCE_MISSING, $this->stateOf($feedbacks, $board, 7));
+    }
+
+    /** Placed by somebody it is shared with: its author need not work on the board. */
+    public function testAFeedbackSharedWithSomebodyOfTheBoardShowsWithIt(): void
+    {
+        $colleague = new User('colleague');
+        $feedback = $this->feedback(7, 'Partagé', '2026-12-17 08:00', '2026-12-18', new User('author'));
+        $repository = $this->createStub(FeedbackRepository::class);
+        $repository->method('findByReach')->willReturn([]);
+        $repository->method('find')->willReturn($feedback);
+        $feedbacks = new ClassBoardFeedbacks($repository, $this->address(), new MockClock(self::NOW), $this->sources($repository));
+        $board = $this->board()->shareWith([$colleague])->setLayout([['id' => 'w1', 'type' => 'feedback', 'config' => ['feedbackId' => 7]]]);
+
+        self::assertSame(ClassBoardWidgetData::SOURCE_MISSING, $this->stateOf($feedbacks, $board, 7));
+        $feedback->shareWith([$colleague]);
+        self::assertSame(ClassBoardWidgetData::OK, $this->stateOf($feedbacks, $board, 7));
     }
 
     private function stateOf(ClassBoardFeedbacks $feedbacks, ClassBoard $board, int $feedbackId): mixed
@@ -139,7 +155,7 @@ class ClassBoardFeedbacksTest extends TestCase
     private function feedbacks(array $owned): ClassBoardFeedbacks
     {
         $repository = $this->createStub(FeedbackRepository::class);
-        $repository->method('findOwnedByReach')->willReturn($owned);
+        $repository->method('findByReach')->willReturn($owned);
 
         return new ClassBoardFeedbacks($repository, $this->address(), new MockClock(self::NOW), $this->sources($repository));
     }

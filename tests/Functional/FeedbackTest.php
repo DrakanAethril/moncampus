@@ -24,7 +24,7 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * Feedbacks (design/validated/feedback.md), end to end: made in the editor, answered at /feedback/{code}
  * without an account or by the students of a class, frozen by the first answer, read from the third
- * on by its author and the colleagues they name - and by nobody else.
+ * on by its author and the colleagues it is shared with - and by nobody else.
  */
 class FeedbackTest extends FunctionalTestCase
 {
@@ -233,23 +233,54 @@ class FeedbackTest extends FunctionalTestCase
         self::assertStringContainsString('Trop long.', $this->body());
         self::assertStringNotContainsString('Monsieur X', $this->body());
 
-        // A colleague named as a reader reads and exports; they do not run it.
+        $this->assertScreens($this->colleague, ["/feedbacks/$id" => 404, "/feedbacks/$id/content" => 404]);
+        $this->assertScreens($this->createUser(['ROLE_USER', 'ROLE_ADMIN'], 'feedback.admin'), ["/feedbacks/$id" => 404, "/feedbacks/$id/export.csv" => 404]);
+    }
+
+    /** The rule of the virtual boards: a colleague works on it, its name, class, sharing and deletion stay the author's. */
+    public function testAColleagueWorksOnTheFeedbackSharedWithThem(): void
+    {
+        $feedback = $this->openFeedback()->setProgram($this->program);
+        $this->entityManager()->flush();
+        $id = $feedback->getId();
+
         $this->client->loginUser($this->teacher);
         $this->client->request('GET', "/feedbacks/$id/share");
-        $this->client->request('POST', "/feedbacks/$id/readers", ['_token' => $this->csrfToken('feedback'), 'readers' => [(string) $this->colleague->getId(), (string) $this->student->getId()]]);
-        self::assertCount(1, $this->feedbackNamed('Nom interne')->getReaders(), 'a student is nobody’s reader');
+        $this->client->request('POST', "/feedbacks/$id/colleagues", ['_token' => $this->csrfToken('feedback'), 'colleagues' => [(string) $this->colleague->getId(), (string) $this->student->getId()]]);
+        self::assertResponseRedirects("/feedbacks/$id/share");
+        self::assertCount(1, $this->feedbackNamed('Nom interne')->getSharedWith(), 'it is never shared with a student');
+        $authorsDocument = $this->editorDocument((int) $id);
 
         $this->assertScreens($this->colleague, [
-            '/feedbacks' => 200, "/feedbacks/$id/export.csv" => 200, "/feedbacks/new?from=$id" => 200,
-            "/feedbacks/$id/share" => 404, "/feedbacks/$id/content" => 404, "/feedbacks/$id/qr" => 404, "/feedbacks/$id/poster.pdf" => 404, "/feedbacks/$id" => 200,
+            '/feedbacks' => 200, "/feedbacks/new?from=$id" => 200, "/feedbacks/$id" => 200, "/feedbacks/$id/results" => 200, "/feedbacks/$id/qr" => 200, "/feedbacks/$id/qr.png" => 200,
         ]);
-        self::assertStringContainsString('1 message masqué', $this->body());
-        self::assertStringNotContainsString('Monsieur X', $this->body());
-        self::assertStringNotContainsString('Réafficher', $this->body());
-        $this->client->request('POST', $toggle, ['_token' => $this->csrfToken('feedback'), 'hidden' => '0']);
-        self::assertResponseStatusCodeSame(404);
+        $share = $this->client->request('GET', "/feedbacks/$id/share");
+        self::assertResponseIsSuccessful();
+        self::assertCount(0, $share->filter('#colleagues, .cm-fbk-delete'));
 
-        $this->assertScreens($this->createUser(['ROLE_USER', 'ROLE_ADMIN'], 'feedback.admin'), ["/feedbacks/$id" => 404, "/feedbacks/$id/export.csv" => 404]);
+        // Their wording and dates are taken, the name and the class are not theirs.
+        $document = ['name' => 'Renommé', 'program' => null, 'publicTitle' => 'Titre du collègue'] + $this->editorDocument((int) $id);
+        self::assertSame(200, $this->sendJson("/feedbacks/$id/content", $document, $this->csrfToken('feedback'))[0]);
+        $saved = $this->feedbackNamed('Nom interne');
+        self::assertSame(['Titre du collègue', $this->program->getId()], [$saved->getPublicTitle(), $saved->getProgram()?->getId()]);
+
+        foreach (['colleagues', 'delete'] as $gesture) {
+            $this->client->request('POST', "/feedbacks/$id/$gesture", ['_token' => $this->csrfToken('feedback')]);
+            self::assertResponseStatusCodeSame(404);
+        }
+        $this->client->request('POST', "/feedbacks/$id/period", ['_token' => $this->csrfToken('feedback'), 'gesture' => 'close']);
+        self::assertResponseRedirects("/feedbacks/$id/share");
+
+        // The author's page was opened before all that: it does not write over it.
+        $this->client->loginUser($this->teacher);
+        $this->client->request('GET', "/feedbacks/$id/share");
+        [$status, $answer] = $this->sendJson("/feedbacks/$id/content", $authorsDocument, $this->csrfToken('feedback'));
+        self::assertSame(409, $status);
+        self::assertStringContainsString($this->colleague->getDisplayName() ?? $this->colleague->getUsername(), (string) json_encode($answer, \JSON_UNESCAPED_UNICODE));
+        self::assertSame('Titre du collègue', $this->feedbackNamed('Nom interne')->getPublicTitle());
+
+        $this->client->request('POST', "/feedbacks/$id/colleagues", ['_token' => $this->csrfToken('feedback')]);
+        $this->assertScreens($this->colleague, ["/feedbacks/$id" => 404, "/feedbacks/$id/content" => 404]);
     }
 
     public function testTheAuthorMovesThePeriodAndDeletesEverything(): void
@@ -275,6 +306,15 @@ class FeedbackTest extends FunctionalTestCase
         foreach ([Feedback::class, FeedbackElement::class, FeedbackResponse::class, FeedbackAnswer::class, FeedbackGuestPass::class] as $entity) {
             self::assertSame(0, $this->rowsOf($entity), $entity);
         }
+    }
+
+    /** @return array<string, mixed> as the editor opens on it */
+    private function editorDocument(int $id): array
+    {
+        /** @var array<string, mixed> $document */
+        $document = json_decode((string) $this->client->request('GET', "/feedbacks/$id/content")->filter('.cm-fbk-editor')->attr('data-feedback-editor-document-value'), true);
+
+        return $document;
     }
 
     private function openFeedback(): Feedback
