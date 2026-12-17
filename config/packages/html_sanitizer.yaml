@@ -242,6 +242,18 @@ framework:
                 allow_safe_elements: true
                 max_input_length: -1
 
+            # The « Texte » widget of the virtual board (App\Service\ClassBoard\ClassBoardLayout). Its
+            # bar writes plain tags - <b>, <i>, <u>, <strike>, <font size color> - rather than
+            # inline styles, so `style` stays out and the one attribute missing from the safe set
+            # is a font's color. Its face is dropped: the typeface is the whole text's.
+            app.class_board_text:
+                allow_safe_elements: true
+                max_input_length: -1
+                allow_attributes:
+                    color: [font]
+                drop_attributes:
+                    face: [font]
+
             # User::$signature - a deliberately narrower toolbar than message_body's (see
             # assets/controllers/hugerte_editor_controller.js's signatureValue): bold/italic/
             # underline/link/color only, no lists/blockquote/headings/tables. allow_safe_elements

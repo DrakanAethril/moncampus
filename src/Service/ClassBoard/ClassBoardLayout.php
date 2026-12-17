@@ -39,6 +39,9 @@ final class ClassBoardLayout
     public const int URL_MAX = 2_000;
     public const int TEXT_MAX = 50_000;
     public const int QR_TITLE_MAX = 120;
+    /** The size of a whole text, in percent of the board's own. */
+    public const int TEXT_SIZE_MIN = 50;
+    public const int TEXT_SIZE_MAX = 500;
     public const int MAX_PHASES = 30;
     public const int PHASE_NAME_MAX = 160;
 
@@ -60,7 +63,7 @@ final class ClassBoardLayout
     public const array INSTRUCTIONS = ['silence', 'whisper', 'alone', 'pair', 'group', 'hand', 'screens_off', 'screens_on'];
 
     public function __construct(
-        #[Target('app.library_content')] private readonly HtmlSanitizerInterface $sanitizer,
+        #[Target('app.class_board_text')] private readonly HtmlSanitizerInterface $sanitizer,
     ) {
     }
 
@@ -273,6 +276,7 @@ final class ClassBoardLayout
                 'html' => $this->sanitizer->sanitize($config->string('html', self::TEXT_MAX, '')),
                 'font' => $config->choice('font', array_column(ClassBoardTextFont::cases(), 'value'), ClassBoardTextFont::SourceSans->value),
                 'color' => $this->color($config),
+                'size' => $config->int('size', self::TEXT_SIZE_MIN, self::TEXT_SIZE_MAX, 100),
             ],
             ClassBoardWidgetType::QrCode => [
                 'url' => trim($config->string('url', self::URL_MAX, '')),

@@ -13,10 +13,12 @@
 {% block title %}{{ board.name }}{% endblock %}
 
 {# The typefaces of the « Texte » widget that the platform does not load everywhere
-   (App\Enum\ClassBoardTextFont) are the live contest's; a face is fetched only once used. #}
+   (App\Enum\ClassBoardTextFont) are the live contest's, and the regular
+   weights it has no use for; a face is fetched only once used. #}
 {% block stylesheets %}
     {{ parent() }}
     <link rel="stylesheet" href="{{ asset('styles/quiz_live/fonts.css') }}">
+    <link rel="stylesheet" href="{{ asset('styles/class_board_fonts.css') }}">
 {% endblock %}
 
 {% block body %}

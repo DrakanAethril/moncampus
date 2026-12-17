@@ -18,6 +18,11 @@ and Shrikhand under the SIL Open Font License 1.1 reproduced below, and Chewy un
 License 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Neither licence imposes a condition on
 this application's own licensing.
 
+The board/ subdirectory holds the regular weight (400) of Comic Neue, Fredoka, Nunito, Quicksand and
+Spectral, the `latin` subset only, for the virtual board's text widget
+(assets/styles/class_board_fonts.css), from the same css2 API (downloaded 2026-12-17); all five are
+SIL Open Font License 1.1.
+
 Provenance: downloaded from the Google Fonts css2 API (Source Sans 3 v19, Spectral v15), which is
 also what the removed <link> pointed at, so the rendering is byte-for-byte the same files the app
 was already serving to visitors.

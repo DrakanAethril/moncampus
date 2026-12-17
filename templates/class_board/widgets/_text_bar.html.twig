@@ -1,0 +1,34 @@
+{# The bar of the « Texte » widget: bold, italic, underlined, struck through, the size and the colour of
+   what is selected - or, with nothing selected, of what is typed next; the two size buttons then
+   change the whole text. Shown under the widget while one writes in it. A press on it never takes
+   the selection away from the text (mousedown). #}
+<div class="cm-cb-text-bar" role="toolbar" aria-label="{{ 'classBoardTextBarLabel'|trans }}"
+     data-class-board-text-target="bar" data-action="mousedown->class-board-text#keepSelection">
+    {% for command, format in {
+        bold: ['B', 'classBoardTextBoldAction'],
+        italic: ['I', 'classBoardTextItalicAction'],
+        underline: ['U', 'classBoardTextUnderlineAction'],
+        strikeThrough: ['S', 'classBoardTextStrikeAction'],
+    } %}
+        <button type="button" class="cm-cb-text-bar__btn cm-cb-text-bar__btn--{{ command|lower }}" aria-pressed="false"
+                title="{{ format[1]|trans }}" aria-label="{{ format[1]|trans }}"
+                data-class-board-text-target="format" data-command="{{ command }}" data-action="class-board-text#format">{{ format[0] }}</button>
+    {% endfor %}
+    <span class="cm-cb-text-bar__rule"></span>
+    <button type="button" class="cm-cb-text-bar__btn" title="{{ 'classBoardTextSmallerAction'|trans }}" aria-label="{{ 'classBoardTextSmallerAction'|trans }}"
+            data-class-board-text-step-param="-1" data-action="class-board-text#resize"><small>A</small></button>
+    <button type="button" class="cm-cb-text-bar__btn" title="{{ 'classBoardTextLargerAction'|trans }}" aria-label="{{ 'classBoardTextLargerAction'|trans }}"
+            data-class-board-text-step-param="1" data-action="class-board-text#resize"><big>A</big></button>
+    <span class="cm-cb-text-bar__rule"></span>
+    {% for labelKey, value in constant('App\\Service\\ClassBoard\\ClassBoardLayout::TEXT_COLORS') %}
+        <button type="button" class="cm-cb-text-bar__color" style="background-color: {{ value ?: '#1c2b36' }}"
+                title="{{ labelKey|trans }}" aria-label="{{ labelKey|trans }}"
+                data-class-board-text-color-param="{{ value ?: '#1c2b36' }}" data-action="class-board-text#colour"></button>
+    {% endfor %}
+    <label class="cm-cb-text-bar__color cm-cb-colors__item--free" title="{{ 'classBoardTextColorOtherLabel'|trans }}">
+        <input type="color" value="#1b6ba8" aria-label="{{ 'classBoardTextColorOtherLabel'|trans }}" data-action="change->class-board-text#colour">
+    </label>
+    <span class="cm-cb-text-bar__rule"></span>
+    <button type="button" class="cm-cb-text-bar__btn" title="{{ 'classBoardTextClearAction'|trans }}" aria-label="{{ 'classBoardTextClearAction'|trans }}"
+            data-action="class-board-text#clear">{{ ux_icon('clear-formatting') }}</button>
+</div>
