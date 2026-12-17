@@ -148,7 +148,7 @@ final class WallCopier
     {
         $copy = new WallCard($target, $card->getTitle(), $card->getAuthor());
         $copy->copyWrittenByFrom($card);
-        $copy->setLabel($card->getLabel(), $card->getLabelTone());
+        $copy->setLabel($card->getLabel(), $card->getLabelShade());
         $copy->setText($card->getText());
         $copy->setLink($card->getLinkUrl(), $card->getLinkTitle());
         $copy->setChecklist($card->getChecklist());

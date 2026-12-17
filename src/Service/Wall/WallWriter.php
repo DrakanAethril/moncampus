@@ -46,6 +46,9 @@ final class WallWriter
     /** The list colour that means « none »: stored as null so the default follows the theme. */
     public const string DEFAULT_LIST_COLOR = '#e7edf2';
 
+    /** Where a label's colour picker opens when none was picked yet. */
+    public const string DEFAULT_LABEL_COLOR = '#1b6ba8';
+
     /**
      * The swatches of a list's « Couleur » menu, in the order they are drawn. A free colour from
      * the picker is accepted too - these are only the ones offered by name.
@@ -241,7 +244,7 @@ final class WallWriter
 
         if ($fields->has('label')) {
             $label = $this->clean($fields->string('label'), self::LABEL_MAX);
-            $card->setLabel('' === $label ? null : $label, WallLabelTone::tryFrom($fields->string('labelTone')) ?? $card->getLabelTone());
+            $card->setLabel('' === $label ? null : $label, self::labelShade($fields->string('labelTone')) ?? $card->getLabelShade());
         }
 
         if ($fields->has('text')) {
@@ -466,6 +469,12 @@ final class WallWriter
         return $value;
     }
 
+    /** A label's colour: one of the six tones by name, any other as the picker sends it, null when none is named. */
+    private static function labelShade(string $value): ?string
+    {
+        return '' === $value ? null : WallLabelTone::tryFrom($value)->value ?? self::color($value);
+    }
+
     /**
      * A link somebody typed: `ovhcloud.com/fr/vps` is what people write, so a missing scheme is
      * https. Anything that is then not a plain web address - `javascript:`, a file path - is refused.
@@ -491,7 +500,7 @@ final class WallWriter
     {
         return [
             'title' => $card->getTitle(),
-            'label' => null === $card->getLabel() ? null : ['text' => $card->getLabel(), 'tone' => $card->getLabelTone()?->value],
+            'label' => null === $card->getLabel() ? null : ['text' => $card->getLabel(), 'tone' => $card->getLabelShade()],
             'text' => $card->getText(),
             'link' => null === $card->getLinkUrl() ? null : ['url' => $card->getLinkUrl(), 'title' => $card->getLinkTitle()],
             'image' => $card->getImageKey(),

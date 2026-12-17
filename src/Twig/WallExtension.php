@@ -7,6 +7,7 @@ namespace App\Twig;
 use App\Entity\User;
 use App\Entity\WallCard;
 use App\Entity\WallComment;
+use App\Service\Wall\WallLabelInk;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
@@ -20,7 +21,8 @@ use Twig\TwigFunction;
  * - `wall_path()` - a gesture's address: `app_wall_card_update` inside, its twin
  *   `app_public_wall_card_update` there. A gesture with no twin is one the page must not draw;
  * - `wall_author_name()` / `wall_person_name()` - a full name inside, « Prénom N. » for whoever passes by, like a
- *   public live contest.
+ *   public live contest;
+ * - `wall_label_ink()` - the ink that reads on a label's colour, wherever the label is drawn.
  */
 final class WallExtension extends AbstractExtension
 {
@@ -40,6 +42,7 @@ final class WallExtension extends AbstractExtension
             new TwigFunction('wall_path', $this->path(...)),
             new TwigFunction('wall_author_name', $this->authorName(...)),
             new TwigFunction('wall_person_name', $this->personName(...)),
+            new TwigFunction('wall_label_ink', WallLabelInk::on(...)),
         ];
     }
 

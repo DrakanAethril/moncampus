@@ -365,6 +365,9 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   - A list's colour is `null` for the default grey (it then follows the theme); a chosen colour is
     drawn as chosen whatever the theme, with the light theme's ink on it. A link without a scheme
     is https, and anything that is not http(s) is refused (`WallWriter::url()`).
+  - A card's label is one of the six `WallLabelTone`s or a colour picked freely, both kept in
+    `WallCard::$labelShade`; on a picked colour the ink is black or white, whichever reads better
+    (`WallLabelInk`, always 4.5:1). `wall/_label.html.twig` is its one drawing.
   - **The wall's ground covers the whole screen in both « Présenter » modes** (the user's decision of
     2026-12-17): « Plein écran » and « Mode projection » draw the colour or the picture as chosen,
     never darkened - the handoff's veil is gone. Two custom properties carry it

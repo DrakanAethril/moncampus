@@ -9,7 +9,6 @@ use App\Entity\Wall;
 use App\Entity\WallCard;
 use App\Entity\WallComment;
 use App\Entity\WallList;
-use App\Enum\WallLabelTone;
 use App\Service\JsonRequestPayload;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -35,7 +34,7 @@ final class WallSnapshots
         return [
             'title' => $card->getTitle(),
             'label' => $card->getLabel(),
-            'labelTone' => $card->getLabelTone()?->value,
+            'labelTone' => $card->getLabelShade(),
             'text' => $card->getText(),
             'linkUrl' => $card->getLinkUrl(),
             'linkTitle' => $card->getLinkTitle(),
@@ -85,7 +84,7 @@ final class WallSnapshots
         $data = JsonRequestPayload::fromArray($snapshot);
         $card = new WallCard($list, $data->string('title'), null);
         $card->setWrittenBy($this->actorOf($data));
-        $card->setLabel(self::nullable($data->string('label')), WallLabelTone::tryFrom($data->string('labelTone')));
+        $card->setLabel(self::nullable($data->string('label')), self::nullable($data->string('labelTone')));
         $card->setText(self::nullable($data->string('text')));
         $card->setLink(self::nullable($data->string('linkUrl')), self::nullable($data->string('linkTitle')));
         $card->setImageKey(self::nullable($data->string('imageKey')));

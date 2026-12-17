@@ -589,6 +589,41 @@ class WallTest extends FunctionalTestCase
         self::assertStringNotContainsString('Les enseignants de votre classe', $this->client->request('GET', '/walls/new')->html());
     }
 
+    public function testALabelTakesAnyColorAndItsInkFollows(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $card = $this->card($wall, $this->teacher);
+        $this->open($this->teacher, $wall);
+        $url = '/walls/cards/'.$card->getId();
+
+        $state = $this->post($url, ['label' => 'Urgent', 'labelTone' => '#12344D']);
+        self::assertStringContainsString('style="background: #12344d; color: #ffffff"', $state['board']);
+
+        $state = $this->post($url, ['label' => 'Urgent', 'labelTone' => '#ffe600']);
+        self::assertStringContainsString('style="background: #ffe600; color: #000000"', $state['board']);
+
+        // The text alone keeps the colour; what is neither a tone nor a colour is refused.
+        $this->post($url, ['label' => 'Très urgent']);
+        $this->post($url, ['label' => 'Urgent', 'labelTone' => 'red;}'], 422);
+        self::assertSame('#ffe600', $this->fresh($card)->getLabelColor());
+
+        // A copy and the projection wear it too.
+        $this->post($url.'/duplicate');
+        $copy = $this->em()->getRepository(WallCard::class)->findOneBy(['title' => 'Carte (copie)']);
+        self::assertSame('#ffe600', $copy?->getLabelColor());
+        $this->client->request('GET', '/walls/'.$wall->getId().'/projection');
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('background: #ffe600; color: #000000', (string) $this->client->getResponse()->getContent());
+
+        // The history names the colour.
+        $this->client->request('GET', '/walls/'.$wall->getId().'/history');
+        self::assertStringContainsString('Très urgent · #ffe600', (string) $this->client->getResponse()->getContent());
+
+        $state = $this->post($url, ['label' => 'Analyse', 'labelTone' => 'blue']);
+        self::assertStringContainsString('cm-wall-tag--blue', $state['board']);
+        self::assertNull($this->fresh($card)->getLabelColor());
+    }
+
     public function testTheGroundIsHandedToTheCanvasAndToTheProjection(): void
     {
         $wall = $this->wall($this->teacher);

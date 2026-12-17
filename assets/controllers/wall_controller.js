@@ -363,6 +363,15 @@ export default class extends Controller {
         this.request(event.params.url, { body: { color: event.currentTarget.value } });
     }
 
+    // The colour picked becomes the form's choice; nothing is sent before « Enregistrer ».
+    pickLabelColor(event) {
+        const swatch = event.currentTarget.closest('.cm-wall-tone');
+        const choice = swatch.querySelector('input[type="radio"]');
+        choice.value = event.currentTarget.value;
+        choice.checked = true;
+        swatch.style.background = event.currentTarget.value;
+    }
+
     // --- Lists ---------------------------------------------------------------------------------
 
     startRename(event) {
