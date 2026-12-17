@@ -26,6 +26,22 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.17.2'
+      date: '2026-12-17'
+      summary: "Le tableau virtuel gagne une réserve pour préparer ses widgets et ne les montrer qu'au bon moment, une vraie mise en forme du texte, mot par mot, et un affichage épuré en projection."
+      entries:
+          - type: nouveaute
+            title: "Tableau virtuel : une réserve pour masquer n'importe quel widget et le faire réapparaître d'un clic"
+            detail: "Chaque widget en réserve porte un numéro : les touches 1 à 9 l'affichent et le rangent."
+          - type: nouveaute
+            title: "Tableau virtuel : le texte se met en forme mot par mot, en gras, italique, souligné ou barré, avec sa taille et sa couleur"
+            detail: "La police, la taille et la couleur se choisissent aussi pour tout le texte."
+          - type: modification
+            title: "Tableau virtuel : en plein écran, seul le contenu des widgets reste visible ; leurs commandes reviennent au survol"
+          - type: modification
+            title: "Tableau virtuel : le QR code peut porter un titre, et son lien peut être masqué"
+          - type: nouveaute
+            title: "Tableau virtuel, en essai par l'administration : un widget pour projeter le QR code, le titre et le lien d'un feedback"
     - version: '2026.12.17'
       date: '2026-12-17'
       summary: "Sur les murs collaboratifs, toujours en essai, le fond choisi recouvre désormais tout l'écran quand on présente un mur, et l'étiquette d'une carte peut prendre la couleur de son choix."
