@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * The rule itself is App\Service\Wall\WallAccess and has its own table of tests; these pin that
  * every door asks it.
  *
- * @phpstan-type WallState array{revision: int, board: string, card: ?string, toast: array{message: string, url: string}}
+ * @phpstan-type WallState array{revision: int, board: string, settings: array{backgroundColor: ?string}, card: ?string, toast: array{message: string, url: string}}
  */
 class WallTest extends FunctionalTestCase
 {
@@ -587,6 +587,23 @@ class WallTest extends FunctionalTestCase
         self::assertStringContainsString('Les enseignants de votre classe peuvent consulter vos murs.', $this->client->request('GET', '/walls/new')->html());
         $this->client->loginUser($this->teacher);
         self::assertStringNotContainsString('Les enseignants de votre classe', $this->client->request('GET', '/walls/new')->html());
+    }
+
+    public function testTheGroundIsHandedToTheCanvasAndToTheProjection(): void
+    {
+        $wall = $this->wall($this->teacher);
+        $this->open($this->teacher, $wall);
+
+        $state = $this->post('/walls/'.$wall->getId().'/settings', ['backgroundColor' => '#f1e6cc']);
+
+        // The stylesheet draws it from this property: on the canvas, or on the whole screen.
+        self::assertStringContainsString('--cm-wall-ground-color: #f1e6cc', $state['board']);
+        self::assertStringContainsString('has-ground', $state['board']);
+        // The projection is outside the canvas and reads the settings.
+        self::assertSame('#f1e6cc', $state['settings']['backgroundColor']);
+
+        $state = $this->post('/walls/'.$wall->getId().'/settings', ['backgroundColor' => '']);
+        self::assertStringNotContainsString('has-ground', $state['board']);
     }
 
     public function testAPictureAndAFileReachACardThroughTheStagingEndpoint(): void
