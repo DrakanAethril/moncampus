@@ -58,6 +58,8 @@
             {% include 'class_board/widgets/_' ~ type.value ~ '.html.twig' %}
         {% endif %}
     </div>
+    {# Outside the body, which clips what it holds. #}
+    {% if type.value == 'text' %}{{ include('class_board/widgets/_text_bar.html.twig') }}{% endif %}
     {% if type.hasSettings and not locked %}
         <div class="cm-cb-w__panel" data-class-board-panel hidden>
             <div class="cm-cb-w__panel-title">{{ 'classBoardWidgetSettingsHeading'|trans({'%widget%': type.labelKey|trans}) }}</div>

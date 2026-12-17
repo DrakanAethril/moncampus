@@ -24,6 +24,10 @@ const HEIGHT_TO_WIDTH = 9 / 16;
 // In full screen a widget's head shows above it on hover, unless the widget starts higher than
 // this, in percent of the surface's height: the head would leave the surface or sit under the bar.
 const HEAD_ROOM = 11;
+// The bar of a « Texte » widget, under it: its height in percent of the surface's, its width in
+// percent of the surface's.
+const BAR_ROOM = 6;
+const BAR_WIDTH = 33;
 
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
@@ -197,10 +201,13 @@ export default class extends Controller {
     }
 
     // What the frame shows of its own box: the size it has, and the side its head comes out on in
-    // full screen (app.css).
+    // full screen, and where the bar of a text has room (app.css).
     boxChanged(widget) {
         this.showPreset(widget);
-        widget.classList.toggle('is-head-above', this.box(widget).y >= HEAD_ROOM);
+        const box = this.box(widget);
+        widget.classList.toggle('is-head-above', box.y >= HEAD_ROOM);
+        widget.classList.toggle('is-low', box.y + box.h > 100 - BAR_ROOM);
+        widget.classList.toggle('is-far-right', box.x > 100 - BAR_WIDTH);
     }
 
     // The head's three size buttons. A half is the left or the right one, a quarter one of the four
@@ -497,7 +504,7 @@ export default class extends Controller {
         }
         // A text field writes as it is typed; a select, a box, a radio - and a field the server has
         // to redraw from, such as a video's address - answers its change.
-        const live = field.tagName === 'INPUT' && ['text', 'url', 'time', 'number', 'color'].includes(field.type) && !('rerender' in field.dataset);
+        const live = field.tagName === 'INPUT' && ['text', 'url', 'time', 'number', 'color', 'range'].includes(field.type) && !('rerender' in field.dataset);
         if ((event.type === 'input') !== live) {
             return;
         }

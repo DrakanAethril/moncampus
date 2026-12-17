@@ -104,6 +104,12 @@ class ClassBoardLayoutTest extends TestCase
         self::assertSame('', $config['color']);
     }
 
+    public function testTheSizeOfATextStaysReadable(): void
+    {
+        self::assertSame(100, $this->config($this->layout->normalize([$this->widget('text', 'a')])[0])['size']);
+        self::assertSame(ClassBoardLayout::TEXT_SIZE_MAX, $this->config($this->layout->normalize([$this->widget('text', 'a', ['size' => 9000])])[0])['size']);
+    }
+
     public function testAnUnknownFontIsRefused(): void
     {
         $this->expectException(InvalidClassBoardLayoutException::class);

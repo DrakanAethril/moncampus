@@ -12937,11 +12937,44 @@ form.cm-cs-lookup__item { border: 0; padding: 0; }
 .cm-cb-rules__item[aria-pressed="true"] svg { color: var(--cb-gold); }
 
 /* text */
-.cm-cb-text { flex: 1; overflow: auto; outline: none; font-size: 1.45em; line-height: 1.35; color: var(--cb-text-color, var(--cb-ink)); font-family: var(--cb-text-font, inherit); user-select: text; cursor: text; }
+.cm-cb-text { flex: 1; overflow: auto; outline: none; font-size: calc(1.45em * var(--cb-text-size, 1)); line-height: 1.35; color: var(--cb-text-color, var(--cb-ink)); font-family: var(--cb-text-font, inherit); user-select: text; cursor: text; }
 .cm-cb-text:empty::before { content: attr(data-placeholder); color: var(--cb-muted); }
 .cm-cb-text h1, .cm-cb-text h2, .cm-cb-text h3 { font-family: var(--cb-text-font, var(--cm-font-title)); font-size: 1.35em; margin: 0 0 .3em; color: var(--cb-text-color, var(--cb-navy)); }
 .cm-cb-text p { margin: 0 0 .3em; }
 .cm-cb-text ol, .cm-cb-text ul { margin: .2em 0; padding-left: 1.3em; }
+/* A word's own size: the seven levels of <font size>, relative to the whole text's. 3 is none. */
+.cm-cb-text font[size="1"] { font-size: .6em; }
+.cm-cb-text font[size="2"] { font-size: .8em; }
+.cm-cb-text font[size="3"] { font-size: 1em; }
+.cm-cb-text font[size="4"] { font-size: 1.3em; }
+.cm-cb-text font[size="5"] { font-size: 1.7em; }
+.cm-cb-text font[size="6"] { font-size: 2.3em; }
+.cm-cb-text font[size="7"] { font-size: 3.2em; }
+.cm-cb-text font { line-height: 1.2; }
+.cm-cb-text :is(b, strong) { font-weight: 700; }
+/* The bar, under the widget while one writes - inside it, at its foot, when nothing is left below. */
+.cm-cb-text-bar {
+    position: absolute; top: calc(100% + .5em); left: 0; z-index: 4; display: none; align-items: center; gap: .25em; padding: .35em .5em; width: max-content;
+    background: var(--cb-chrome-bg); color: var(--cb-chrome-text); border-radius: .7em; box-shadow: 0 .4em 1.2em rgba(0, 0, 0, .3); transition: opacity .25s;
+}
+.cm-cb-w.is-editing .cm-cb-text-bar { display: flex; }
+.cm-cb-w.is-far-right .cm-cb-text-bar { left: auto; right: 0; }
+.cm-cb-w.is-low .cm-cb-text-bar { top: auto; bottom: .5em; }
+.cm-cb-w.is-low.is-editing .cm-cb-text { padding-bottom: 2.6em; }
+.cm-cb.is-idle .cm-cb-text-bar { opacity: 0; pointer-events: none; }
+.cm-cb-text-bar__btn { min-width: 1.9em; height: 1.9em; border: 0; border-radius: .4em; background: transparent; color: inherit; cursor: pointer; font: 600 1.05em/1 var(--cm-font-ui); padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+.cm-cb-text-bar__btn:hover { background: rgba(255, 255, 255, .14); }
+.cm-cb-text-bar__btn[aria-pressed="true"] { background: var(--cb-gold); color: #2b210c; }
+.cm-cb-text-bar__btn--bold { font-weight: 800; }
+.cm-cb-text-bar__btn--italic { font-style: italic; }
+.cm-cb-text-bar__btn--underline { text-decoration: underline; }
+.cm-cb-text-bar__btn--strikethrough { text-decoration: line-through; }
+.cm-cb-text-bar__btn small { font-size: .8em; }
+.cm-cb-text-bar__btn big { font-size: 1.3em; }
+.cm-cb-text-bar__rule { width: 1px; height: 1.4em; background: rgba(255, 255, 255, .2); margin: 0 .2em; }
+.cm-cb-text-bar__color { position: relative; width: 1.45em; height: 1.45em; margin: 0; padding: 0; border: .12em solid rgba(255, 255, 255, .85); border-radius: 50%; cursor: pointer; overflow: hidden; }
+.cm-cb-text-bar__color input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.cm-cb-text-bar :is(button, label):is(:focus-visible, :has(:focus-visible)) { outline: .15em solid var(--cb-gold); outline-offset: .1em; }
 /* The typefaces of App\Enum\ClassBoardTextFont, on the text and on its own line of the gear panel.
    « Source Sans » is the board's face and sets nothing: its headings keep the title face. */
 .cm-cb [data-font="spectral"] { --cb-text-font: 'Spectral', serif; }
@@ -12953,6 +12986,7 @@ form.cm-cs-lookup__item { border: 0; padding: 0; }
 .cm-cb [data-font="bangers"] { --cb-text-font: 'Bangers', cursive; }
 .cm-cb [data-font="anton"] { --cb-text-font: 'Anton', sans-serif; }
 .cm-cb [data-font="monospace"] { --cb-text-font: var(--cm-font-mono); }
+.cm-cb-field input[type="range"] { width: 100%; margin: 0; accent-color: var(--cb-brand); }
 .cm-cb-fonts { display: grid; grid-template-columns: 1fr 1fr; gap: .25em; font-weight: 400; }
 .cm-cb-fonts__item { position: relative; display: flex; align-items: center; margin: 0; min-height: 2.2em; padding: .2em .6em; border: 1px solid var(--cb-line); border-radius: .45em; cursor: pointer; font-family: var(--cb-text-font, inherit); font-size: 1.1em; line-height: 1.2; }
 .cm-cb-fonts__item:hover { background: var(--cb-soft); }

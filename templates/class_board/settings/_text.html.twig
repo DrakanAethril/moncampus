@@ -1,7 +1,8 @@
-{# The typeface and the colour of the whole text. Both are radios the board controller writes into
+{# The typeface, the size and the colour of the whole text - a word's own are the bar's, under the
+   widget while one writes. Typeface and colour are radios the board controller writes into
    the configuration like any setting; the free colour is one more field of the same name, and the
    widget's own controller then says which of them is the current one. A widget saved before these
-   two settings existed has neither key. #}
+   two settings existed has none of these keys. #}
 {% set config = widget.config %}
 {% set font = config.font|default('source-sans') %}
 {% set color = config.color|default('') %}
@@ -16,6 +17,10 @@
         {% endfor %}
     </div>
 </div>
+<label class="cm-cb-field">{{ 'classBoardTextSizeLabel'|trans }}
+    <input type="range" name="size" data-kind="int" step="10" value="{{ config.size|default(100) }}"
+           min="{{ constant('App\\Service\\ClassBoard\\ClassBoardLayout::TEXT_SIZE_MIN') }}" max="{{ constant('App\\Service\\ClassBoard\\ClassBoardLayout::TEXT_SIZE_MAX') }}">
+</label>
 <div class="cm-cb-field" role="radiogroup" aria-label="{{ 'classBoardTextColorLabel'|trans }}">{{ 'classBoardTextColorLabel'|trans }}
     <div class="cm-cb-colors">
         {% for labelKey, value in palette %}
@@ -28,3 +33,4 @@
         </label>
     </div>
 </div>
+<div class="cm-cb-hint">{{ 'classBoardTextHint'|trans }}</div>

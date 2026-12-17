@@ -204,7 +204,8 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   `event.code`, a French keyboard's digits being shifted - show it and put it away again; a hidden
   widget with no number shows. « Feedback » (Contenu, the owner's public ones, any board) and « Feedback
   de la classe » (Classe, those reserved to the board's class) read `ClassBoardFeedbacks`: how to
-  answer, never an answer.
+  answer, never an answer. A « Texte » keeps its typeface, size and colour beside its HTML; a word's own
+  look is plain tags in it (`<b>`, `<font size color>`…, sanitizer `app.class_board_text`), never a `style`.
 - **Plans de classe** (Outils › Animer la classe) — `SeatingPlan`, `SeatingRoomLayout`,
   `App\Controller\SeatingPlan\*`, `src/Service/SeatingPlan/`, spec `design/validated/plans-de-classe.md`.
   **`Feature::SeatingPlans` is off for every role: administrators only, until Gestion ›
