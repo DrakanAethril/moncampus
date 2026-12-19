@@ -1,17 +1,17 @@
 import { Controller } from '@hotwired/stimulus';
 
-// The sequence library's screen: creating and renaming a folder, and filing a séquence or a folder
-// through « Déplacer vers… ».
+// The sequence library's screen: creating and renaming a folder, filing a séquence or a folder
+// through « Déplacer vers… », and deleting séquences - one row's « Supprimer », or the ticked rows'
+// « Supprimer la sélection », both posted to the same route.
 //
-// It is quiz_library_controller.js minus the two acts that library carries on a quiz (duplicate,
-// delete) - those live on the séquence's own screen here - and minus nothing else, so the two
-// classements answer the same gestures.
+// It is quiz_library_controller.js minus duplicating, which lives on the séquence's own screen here,
+// so the two classements answer the same gestures.
 //
 // The listing is never repainted: a save reloads the screen. A move changes the rail, the listing and
 // the breadcrumb at once, and rebuilding three things from one answer is how they come to disagree.
 /* stimulusFetch: 'lazy' */
 export default class extends Controller {
-    static targets = ['move', 'moveTitle'];
+    static targets = ['move', 'moveTitle', 'pick', 'pickAll', 'removeSelected'];
 
     static values = {
         folderId: String,
@@ -20,6 +20,8 @@ export default class extends Controller {
         folderMoveUrlTemplate: String,
         sequenceMoveUrlTemplate: String,
         token: String,
+        removeUrl: String,
+        removeToken: String,
         labels: Object,
     };
 
@@ -96,20 +98,79 @@ export default class extends Controller {
         window.location.reload();
     }
 
+    // ---- Deleting ---------------------------------------------------------------------------------
+
+    remove(event) {
+        const row = event.currentTarget.closest('[data-sequence-id]');
+
+        if (!window.confirm(this.labels.removeConfirm.replace('%name%', row.dataset.name))) return;
+
+        this.postRemoval([row.dataset.sequenceId]);
+    }
+
+    removeSelected() {
+        const ids = this.pickedIds();
+
+        if (ids.length === 0) return;
+        if (!window.confirm(this.labels.removeSelectedConfirm.replace('%count%', String(ids.length)))) return;
+
+        this.postRemoval(ids);
+    }
+
+    pick() {
+        this.refreshSelection();
+    }
+
+    pickAll() {
+        const checked = this.pickAllTarget.checked;
+
+        this.pickTargets.forEach((box) => {
+            box.checked = checked;
+        });
+        this.refreshSelection();
+    }
+
+    pickedIds() {
+        return this.pickTargets.filter((box) => box.checked).map((box) => box.value);
+    }
+
+    refreshSelection() {
+        if (!this.hasRemoveSelectedTarget) return;
+
+        const count = this.pickedIds().length;
+
+        this.removeSelectedTarget.disabled = count === 0;
+        this.removeSelectedTarget.textContent = count === 0
+            ? this.labels.removeSelected
+            : this.labels.removeSelectedCount.replace('%count%', String(count));
+
+        if (this.hasPickAllTarget) {
+            this.pickAllTarget.checked = count > 0 && count === this.pickTargets.length;
+            this.pickAllTarget.indeterminate = count > 0 && count < this.pickTargets.length;
+        }
+    }
+
+    postRemoval(ids) {
+        this.post(this.removeUrlValue, { ids, folder: this.folderIdValue }, this.removeTokenValue);
+    }
+
     // A real form submission rather than a fetch: these POSTs redirect, which is the rule in this
-    // repository, and a redirect is what refreshes the rail and the listing together.
-    post(action, fields) {
+    // repository, and a redirect is what refreshes the rail and the listing together. An array value
+    // is posted as `name[]`, one input per entry.
+    post(action, fields, token = this.tokenValue) {
         const form = document.createElement('form');
         form.method = 'post';
         form.action = action;
         form.hidden = true;
 
-        Object.entries({ ...fields, _token: this.tokenValue }).forEach(([name, value]) => {
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = name;
-            input.value = value;
-            form.appendChild(input);
+        Object.entries({ ...fields, _token: token }).forEach(([name, value]) => {
+            (Array.isArray(value) ? value : [value]).forEach((entry) => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = Array.isArray(value) ? `${name}[]` : name;
+                input.value = entry;
+                form.appendChild(input);
+            });
         });
 
         document.body.appendChild(form);

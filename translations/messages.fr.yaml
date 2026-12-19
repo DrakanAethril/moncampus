@@ -2440,10 +2440,11 @@ sequenceImportExampleActionLabel: 'Charger un exemple'
 seanceTemplateNewButtonLabel: 'Nouvelle séance'
 librarySeancesEmptyMessage: "Aucune séance pour le moment."
 seanceTemplateIsOptionalBadge: 'Facultatif'
-removeSequenceTemplateConfirmMessage: 'Retirer cette séquence et toutes ses séances ?'
+removeSequenceTemplateConfirmMessage: 'Supprimer définitivement cette séquence et toutes ses séances ? Les copies déjà faites pour vos classes ne sont pas touchées.'
 sequenceTemplateUpdatedFlashMessage: 'La séquence a été mise à jour avec succès.'
 sequenceTemplateCreatedFlashMessage: 'La séquence a été créée avec succès.'
-sequenceTemplateRemovedFlashMessage: 'La séquence a été retirée avec succès.'
+sequenceTemplateRemovedFlashMessage: 'La séquence a été supprimée définitivement.'
+sequenceTemplateRemoveDefinitelyAction: 'Supprimer définitivement'
 sequenceInstantiateAction: 'Instancier pour une classe'
 sequenceInstantiateShortAction: 'Instancier'
 sequenceInstantiateHelpText: "Une copie figée de cette séquence sera créée pour la classe choisie. Modifier la séquence plus tard ne changera jamais cette copie."
@@ -8685,6 +8686,14 @@ librarySequencesSearchResultsHeading: 'Résultats de recherche'
 librarySequencesSearchPromptText: 'Saisissez un titre de séquence pour lancer la recherche.'
 librarySequencesSearchEmptyText: 'Aucune séquence ne correspond à « %terms% ».'
 librarySequencesBackToLibraryAction: 'Retour à la bibliothèque'
+librarySequencesRemoveAction: 'Supprimer'
+librarySequencesRemoveSelectedAction: 'Supprimer la sélection'
+librarySequencesRemoveSelectedCountAction: 'Supprimer la sélection (%count%)'
+librarySequencesPickLabel: 'Sélectionner « %name% »'
+librarySequencesPickAllLabel: 'Sélectionner toutes les séquences du dossier'
+librarySequencesRemoveConfirm: "Supprimer définitivement « %name% » et toutes ses séances ? Les copies déjà faites pour vos classes ne sont pas touchées."
+librarySequencesRemoveSelectedConfirm: "Supprimer définitivement %count% séquence(s) et toutes leurs séances ? Les copies déjà faites pour vos classes ne sont pas touchées."
+librarySequencesRemovedFlashMessage: '{1}1 séquence supprimée définitivement.|]1,Inf[%count% séquences supprimées définitivement.'
 
 # --- Import d'un sondage par IA (4 étapes, le parcours de l'assistant de quiz) -------------------
 surveyImportButtonLabel: 'Importer'
