@@ -110,18 +110,33 @@
          data-sequence-library-folder-move-url-template-value="{{ path('app_library_sequences_folder_move', {folderId: '__FOLDER_ID__'}) }}"
          data-sequence-library-sequence-move-url-template-value="{{ path('app_library_sequences_move', {id: '__ID__'}) }}"
          data-sequence-library-token-value="{{ csrf_token('sequence_folder') }}"
+         data-sequence-library-remove-url-value="{{ path('app_library_sequences_remove_many') }}"
+         data-sequence-library-remove-token-value="{{ csrf_token('library_sequences_remove') }}"
          data-sequence-library-labels-value="{{ {
              folderPrompt: 'sequenceFolderNamePrompt'|trans,
              renamePrompt: 'sequenceFolderRenamePrompt'|trans,
              movePrompt: 'librarySequencesMovePromptTitle'|trans,
              moveRefused: 'sequenceFolderMoveRefusedMessage'|trans,
+             removeConfirm: 'librarySequencesRemoveConfirm'|trans,
+             removeSelectedConfirm: 'librarySequencesRemoveSelectedConfirm'|trans,
+             removeSelected: 'librarySequencesRemoveSelectedAction'|trans,
+             removeSelectedCount: 'librarySequencesRemoveSelectedCountAction'|trans,
          }|json_encode|e('html_attr') }}">
 
         {% include 'library/_sequence_rail.html.twig' with {rail: rail, currentFolder: currentFolder} %}
 
         <div class="cm-seqlib__content">
             <div class="card">
+                {% set canRemoveAny = sequenceTemplates|filter(sequenceTemplate => is_granted('SEQUENCE_TEMPLATE_EDIT', sequenceTemplate))|length > 0 %}
                 <div class="card-header d-flex justify-content-end gap-2">
+                    {% if canRemoveAny %}
+                        {# On the left, away from « Nouvelle séquence »: the one destructive button of
+                           the bar should never sit where the hand goes to create. Disabled until a
+                           row is ticked. #}
+                        <button type="button" class="btn btn-ghost-danger me-auto" disabled
+                                data-sequence-library-target="removeSelected"
+                                data-action="sequence-library#removeSelected">{{ 'librarySequencesRemoveSelectedAction'|trans }}</button>
+                    {% endif %}
                     {# The assistant asks "que voulez-vous faire ?" and offers the manual form as its
                        second answer, so both ways in stay reachable from here rather than one hiding
                        behind the other. #}
@@ -134,6 +149,14 @@
                     <table class="table table-vcenter card-table table-hover">
                         <thead>
                             <tr>
+                                {% if canRemoveAny %}
+                                    <th class="w-1">
+                                        <input type="checkbox" class="form-check-input m-0 align-middle"
+                                               aria-label="{{ 'librarySequencesPickAllLabel'|trans }}"
+                                               data-sequence-library-target="pickAll"
+                                               data-action="sequence-library#pickAll">
+                                    </th>
+                                {% endif %}
                                 <th>{{ 'librarySequencesTitreColumnLabel'|trans }}</th>
                                 <th>{{ 'sequenceTemplateNiveauFieldLabel'|trans }}</th>
                                 <th>{{ 'sequenceTemplateOptionFieldLabel'|trans }}</th>
@@ -146,12 +169,23 @@
                            a row dropped into it can never land between two folders. #}
                         <tbody>
                             {% for row in folderRows %}
-                                {% include 'library/_sequence_folder_row.html.twig' with {row: row} only %}
+                                {% include 'library/_sequence_folder_row.html.twig' with {row: row, pickColumn: canRemoveAny} only %}
                             {% endfor %}
                         </tbody>
                         <tbody{% if canReorder %} data-controller="sortable-reorder" data-sortable-reorder-url-value="{{ path('app_library_sequences_reorder') }}" data-sortable-reorder-token-value="{{ csrf_token('library_sequences_reorder') }}"{% endif %}>
                             {% for sequenceTemplate in sequenceTemplates %}
+                                {% set canEditRow = is_granted('SEQUENCE_TEMPLATE_EDIT', sequenceTemplate) %}
                                 <tr{% if canReorder %} data-sortable-reorder-id-param="{{ sequenceTemplate.id }}"{% endif %} data-sequence-id="{{ sequenceTemplate.id }}" data-name="{{ sequenceTemplate.titre }}">
+                                    {% if canRemoveAny %}
+                                        <td>
+                                            {% if canEditRow %}
+                                                <input type="checkbox" class="form-check-input m-0 align-middle" value="{{ sequenceTemplate.id }}"
+                                                       aria-label="{{ 'librarySequencesPickLabel'|trans({'%name%': sequenceTemplate.titre}) }}"
+                                                       data-sequence-library-target="pick"
+                                                       data-action="sequence-library#pick">
+                                            {% endif %}
+                                        </td>
+                                    {% endif %}
                                     <td>
                                         {% if canReorder %}<span class="sortable-reorder-handle" style="cursor: grab; color: var(--cm-faint, #8a99a6); margin-right: 6px;">⠿</span>{% endif %}<a href="{{ path('app_library_sequences_show', {id: sequenceTemplate.id}) }}" class="fw-bold">{{ sequenceTemplate.titre }}</a>
                                     </td>
@@ -159,17 +193,18 @@
                                     <td>{{ sequenceTemplate.option ? sequenceTemplate.option.label : '—' }}</td>
                                     <td>{{ sequenceTemplate.seanceTemplates|length }}</td>
                                     <td class="cm-actions">
-                                        {% if is_granted('SEQUENCE_TEMPLATE_EDIT', sequenceTemplate) %}
+                                        {% if canEditRow %}
                                             <a href="{{ path('app_library_sequences_edit', {id: sequenceTemplate.id}) }}" class="cm-action--warning">{{ 'editActionLabel'|trans }}</a>
                                             <a href="{{ path('app_library_sequences_instantiate', {id: sequenceTemplate.id}) }}" class="cm-action--positive">{{ 'sequenceInstantiateShortAction'|trans }}</a>
                                             <button type="button" class="cm-action--neutral" data-action="sequence-library#openMove">{{ 'librarySequencesMoveAction'|trans }}</button>
+                                            <button type="button" class="cm-action--danger" data-action="sequence-library#remove">{{ 'librarySequencesRemoveAction'|trans }}</button>
                                         {% endif %}
                                     </td>
                                 </tr>
                             {% else %}
                                 {% if folderRows is empty %}
                                     <tr>
-                                        <td colspan="5" class="text-secondary">{{ currentFolder ? 'sequenceFolderEmptyText'|trans : 'librarySequencesEmptyMessage'|trans }}</td>
+                                        <td colspan="{{ canRemoveAny ? 6 : 5 }}" class="text-secondary">{{ currentFolder ? 'sequenceFolderEmptyText'|trans : 'librarySequencesEmptyMessage'|trans }}</td>
                                     </tr>
                                 {% endif %}
                             {% endfor %}

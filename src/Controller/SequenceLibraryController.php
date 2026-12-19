@@ -344,6 +344,52 @@ class SequenceLibraryController extends AbstractController
         return $this->redirectToRoute('app_library_sequences');
     }
 
+    /**
+     * Deleting from the listing: one row's « Supprimer » or the ticked rows' « Supprimer la
+     * sélection », both through this one door.
+     *
+     * The call is checked whole before anything is deleted: an id that is not there, or a séquence
+     * this person may not edit, refuses the whole selection - half a selection deleted would leave
+     * the teacher guessing which half. What goes with a séquence is what remove() takes: its séances,
+     * their phases and resources, its shares. The copies already made for a class are independent
+     * (`SequenceInstance::$sourceTemplate` is SET NULL) and stay.
+     */
+    #[Route(path: '/library/sequences/remove', name: 'app_library_sequences_remove_many', methods: ['POST'])]
+    public function removeMany(Request $request, EntityManagerInterface $entityManager, SequenceTemplateRepository $repository, SequenceFolderRepository $folders, TranslatorInterface $translator): Response
+    {
+        if (!$this->isCsrfTokenValid('library_sequences_remove', PostValue::string($request, '_token'))) {
+            throw $this->createAccessDeniedException('Invalid CSRF token.');
+        }
+
+        $templates = [];
+        foreach (array_unique(PostValue::intList($request, 'ids')) as $id) {
+            $template = $this->findSequenceOrNotFound($repository, $id);
+            $this->denyAccessUnlessGranted(SequenceTemplateVoter::EDIT, $template);
+            $templates[] = $template;
+        }
+
+        // Back to the folder the page was showing, read from the request rather than from a deleted
+        // row; a folder that is not this teacher's is simply ignored.
+        $folderId = PostValue::nullableInt($request, 'folder');
+        $folder = null !== $folderId ? $folders->find($folderId) : null;
+        $back = null !== $folder && $folder->getOwner() === $this->currentUser()
+            ? $this->redirectToRoute('app_library_sequences_folder', ['folderId' => $folder->getId()])
+            : $this->redirectToRoute('app_library_sequences');
+
+        if ([] === $templates) {
+            return $back;
+        }
+
+        foreach ($templates as $template) {
+            $entityManager->remove($template);
+        }
+        $entityManager->flush();
+
+        $this->addFlash('success', $translator->trans('librarySequencesRemovedFlashMessage', ['%count%' => \count($templates)]));
+
+        return $back;
+    }
+
     #[Route(path: '/library/sequences/{id}/resources', name: 'app_library_sequences_resources_new', methods: ['POST'])]
     public function sequenceResourceAdd(int $id, Request $request, EntityManagerInterface $entityManager, SequenceTemplateRepository $repository, UploadIntake $uploadIntake, LibraryTagResolver $tagResolver, LibraryNiveauTagRepository $niveauTagRepository, LibraryOptionTagRepository $optionTagRepository, LibraryBlocTagRepository $blocTagRepository): Response
     {
