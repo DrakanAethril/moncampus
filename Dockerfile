@@ -118,8 +118,10 @@ RUN <<-EOF
 	# before the final image copies app.conf.d/) - the runtime container needs headroom too though:
 	# opcache.preload (frankenphp/conf.d/20-app.prod.ini) reruns essentially this same eager
 	# compilation at the start of every worker process, so that file carries its own persistent
-	# memory_limit bump rather than relying on php.ini-production's default.
-	echo 'memory_limit = 512M' > "$PHP_INI_DIR/app.conf.d/99-build-only-memory-limit.ini"
+	# memory_limit bump rather than relying on php.ini-production's default. 1G since 2026-12-21: the
+	# Twig warmup outgrew 512M (a deploy died on it, reproduced with `cache:clear --env=prod`), the
+	# same headroom the dev image was given on 2026-11-05.
+	echo 'memory_limit = 1G' > "$PHP_INI_DIR/app.conf.d/99-build-only-memory-limit.ini"
 	composer run-script --no-dev post-install-cmd
 	if [ -f importmap.php ]; then
 		php bin/console asset-map:compile
