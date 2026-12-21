@@ -406,6 +406,15 @@ final class UploadPolicy
         return self::platform()->restrictTo('xlsx', 'csv');
     }
 
+    /**
+     * The model of a collaborative document (design/validated/collaborative-office-documents.md §9):
+     * what OnlyOffice edits natively, a text document or a spreadsheet, and nothing else.
+     */
+    public static function officeModels(): self
+    {
+        return self::platform()->restrictTo('docx', 'xlsx');
+    }
+
     /** Audio recordings and video resources - the one narrowing that keeps the full ceiling. */
     public static function media(): self
     {
@@ -429,6 +438,7 @@ final class UploadPolicy
             'pdf' => self::pdf(),
             'administrativePapers' => self::administrativePapers(),
             'spreadsheets' => self::spreadsheets(),
+            'officeModels' => self::officeModels(),
             'media' => self::media(),
         ];
     }

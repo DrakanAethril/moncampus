@@ -22,6 +22,7 @@ use App\Repository\AssignmentCompletionRepository;
 use App\Repository\AssignmentDismissalRepository;
 use App\Repository\AssignmentRepository;
 use App\Repository\AssignmentSubmissionRepository;
+use App\Repository\CollaborativeDocumentCopyRepository;
 use App\Repository\ProgramRepository;
 use App\Repository\QuizAttemptRepository;
 use App\Repository\SelfAssessmentRepository;
@@ -424,6 +425,9 @@ class StudentWorkBoardTest extends TestCase
         // the assignments below is a survey, so the stub answers with nothing.
         $surveyTargets = $this->createStub(SurveyTargetRepository::class);
         $surveyTargets->method('findRespondedDatesForUser')->willReturn([]);
+        // Nor is any a collaborative document, whose hand-in is the frozen copy.
+        $collaborativeCopies = $this->createStub(CollaborativeDocumentCopyRepository::class);
+        $collaborativeCopies->method('findFrozenDatesForStudent')->willReturn([]);
 
         return new StudentWorkBoard(
             $programRepository,
@@ -438,6 +442,7 @@ class StudentWorkBoardTest extends TestCase
             $watchTracker,
             $accessGate,
             $surveyTargets,
+            $collaborativeCopies,
         );
     }
 }

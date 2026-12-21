@@ -12,6 +12,7 @@ use App\Repository\AssignmentCompletionRepository;
 use App\Repository\AssignmentSubmissionRepository;
 use App\Repository\AssignmentViewRepository;
 use App\Repository\AudioListenProgressRepository;
+use App\Repository\CollaborativeDocumentCopyRepository;
 use App\Repository\QuizAttemptRepository;
 use App\Repository\SelfAssessmentRepository;
 use App\Repository\SurveyTargetRepository;
@@ -39,6 +40,7 @@ class AssignmentFollowUpBoard
         private readonly SelfAssessmentRepository $selfAssessmentRepository,
         private readonly AssignmentCompletionRepository $completionRepository,
         private readonly SurveyTargetRepository $surveyTargetRepository,
+        private readonly CollaborativeDocumentCopyRepository $collaborativeDocumentCopyRepository,
         private readonly AudioListenProgressRepository $listenProgressRepository,
         private readonly VideoWatchStandings $watchStandings,
     ) {
@@ -90,6 +92,12 @@ class AssignmentFollowUpBoard
             }
 
             return $this->datedRows($assignment, $audience, $dates);
+        }
+
+        // A collaborative document: handed in when the student's copy is frozen, read rather than
+        // written (design/validated/collaborative-office-documents.md §7).
+        if (null !== $assignment->getCollaborativeDocumentShare()) {
+            return $this->datedRows($assignment, $audience, $this->collaborativeDocumentCopyRepository->findFrozenDatesByStudent($assignment->getCollaborativeDocumentShare()));
         }
 
         // The « À lire » whose read tracking is on: its proof is the opening, which is what the

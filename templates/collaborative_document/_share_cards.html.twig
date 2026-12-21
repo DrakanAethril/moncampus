@@ -1,0 +1,52 @@
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+{# The copies' cards (§9), drawn again when the hub signals a change: members, who is in the file
+   now, the last save, each person's contribution. #}
+{% set short = 'collabShortMomentPattern'|trans %}
+<div class="cm-cd-copies">
+    {% for copy in copies %}
+        {% set file = copy.officeFile %}
+        {% set online = presence[file.id]|default([]) %}
+        <article class="cm-cd-copy{{ online is empty ? ' is-idle' }}">
+            <div class="cm-cd-copy__head">
+                <h3>{{ copy.label }}</h3>
+                {% if file.frozen %}
+                    <twig:Cm:Badge tone="gray">{{ 'collabFrozenOnLabel'|trans({'%moment%': file.frozenAt|localized_date(short)}) }}</twig:Cm:Badge>
+                {% elseif file.freezing %}
+                    <twig:Cm:Badge tone="gold">{{ 'collabFreezingLabel'|trans }}</twig:Cm:Badge>
+                {% elseif online is not empty %}
+                    <twig:Cm:Badge tone="green">{{ 'collabOnlineCount'|trans({'%count%': online|length}) }}</twig:Cm:Badge>
+                {% endif %}
+            </div>
+            <div class="cm-cd-people">
+                {% for student in copy.students %}{{ cd.person(student, student in online) }}{% endfor %}
+                {% for user in online|filter(u => u not in copy.students) %}{{ cd.person(user, true) }}{% endfor %}
+            </div>
+            <div class="cm-cd-copy__meta">{{ file.lastSavedAt ? 'collabLastSavedLabel'|trans({'%moment%': file.lastSavedAt|localized_date(short)}) : 'collabNeverSaved'|trans }}</div>
+            {% set rows = contributions[copy.id]|default([]) %}
+            {% if rows|filter(r => r.changes > 0) is not empty %}
+                <div class="cm-cd-contrib" aria-label="{{ 'collabContributionsLabel'|trans }}">
+                    {% for row in rows %}
+                        <span>{{ row.user.displayName ?? row.user.username }}{% if not row.member %} *{% endif %}</span>
+                        <span class="cm-cd-contrib__track"><i class="{{ row.member ? '' : 'is-teacher' }}" style="width: {{ row.percent }}%"></i></span>
+                        <span class="cm-cd-contrib__n">{{ row.percent }} %</span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            <div class="cm-cd-copy__actions">
+                <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_copy', {id: copy.id}) }}" data-turbo="false">{{ 'collabOpenAction'|trans }}</twig:Cm:Button>
+                {% if canManage %}
+                    <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_copy_revisions', {id: copy.id}) }}">{{ 'collabRevisionsAction'|trans }}</twig:Cm:Button>
+                    <form method="post" action="{{ path('app_collaborative_document_copy_to_library', {id: copy.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf_token('collaborative-document') }}">
+                        <twig:Cm:Button variant="outline" size="sm" type="submit">{{ 'collabToLibraryAction'|trans }}</twig:Cm:Button>
+                    </form>
+                {% endif %}
+            </div>
+        </article>
+    {% else %}
+        <p class="cm-cd-empty">{{ 'collabNoCopy'|trans }}</p>
+    {% endfor %}
+</div>
+{% if copies|filter(c => (contributions[c.id]|default([]))|filter(r => not r.member) is not empty) is not empty %}
+    <p class="cm-cd-hint">{{ 'collabContributionTeacherNote'|trans }}</p>
+{% endif %}

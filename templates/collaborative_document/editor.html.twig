@@ -1,0 +1,48 @@
+{% extends 'base.html.twig' %}
+
+{# The editor, full page (§9): a thin Formatool bar - back, title, who is in the file, the end of
+   editing or « Figé le … » - then OnlyOffice's whole interface. The configuration is asked at every
+   opening and again after every signal of the hub (the copy may have been frozen or reopened). #}
+{% block title %}{{ title }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/collaborative_documents.css') }}">
+{% endblock %}
+
+{% block body %}
+    {% set moment = 'collabMomentPattern'|trans %}
+    <div class="cm-cd-editor"
+        data-controller="onlyoffice-editor"
+        data-onlyoffice-editor-config-url-value="{{ configUrl }}"
+        data-onlyoffice-editor-api-url-value="{{ apiUrl }}"
+        data-onlyoffice-editor-hub-value="{{ mercureUrl }}"
+        data-onlyoffice-editor-topic-value="{{ topic }}"
+        data-onlyoffice-editor-mode-value="{{ mode ? mode.value : '' }}"
+        data-onlyoffice-editor-unavailable-value="{{ 'collabOfficeUnavailableMessage'|trans }}"
+        data-onlyoffice-editor-online-value="{{ 'collabEditorOnlineLabel'|trans }}">
+        <div class="cm-cd-editor__bar">
+            <a href="{{ back }}"><twig:ux:icon name="arrow-left" width="16" height="16"/>{{ 'collabBackAction'|trans }}</a>
+            <b>{{ title }}{% if subtitle|default(null) %} · {{ subtitle }}{% endif %}</b>
+            {% if teammates|default([]) is not empty %}
+                <span>{{ 'collabTeammatesLabel'|trans({'%names%': teammates|map(s => s.displayName ?? s.username)|join(', ')}) }}</span>
+            {% endif %}
+            <span class="cm-cd-editor__spacer"></span>
+            <span class="cm-cd-editor__online" data-onlyoffice-editor-target="online"></span>
+            {% if frozenAt %}
+                <span class="cm-cd-editor__tag cm-cd-editor__tag--frozen" data-onlyoffice-editor-target="state">{{ 'collabFrozenOnLabel'|trans({'%moment%': frozenAt|localized_date(moment)}) }}</span>
+            {% elseif editableUntil %}
+                <span class="cm-cd-editor__tag" data-onlyoffice-editor-target="state">{{ 'collabEditableUntilShort'|trans({'%moment%': editableUntil|localized_date(moment)}) }}</span>
+            {% elseif mode and mode.value == 'view' %}
+                <span class="cm-cd-editor__tag cm-cd-editor__tag--frozen" data-onlyoffice-editor-target="state">{{ 'collabReadOnlyLabel'|trans }}</span>
+            {% endif %}
+        </div>
+        <div class="cm-cd-editor__frame">
+            <div id="cm-cd-onlyoffice" data-onlyoffice-editor-target="placeholder"></div>
+            <div class="cm-cd-editor__message" data-onlyoffice-editor-target="message"{{ apiUrl ? ' hidden' }}>
+                <p>{{ (apiUrl ? 'collabOfficeUnavailableMessage' : 'collabOfficeNotConfiguredMessage')|trans }}</p>
+                <p><a href="{{ back }}">{{ 'collabBackAction'|trans }}</a></p>
+            </div>
+        </div>
+    </div>
+{% endblock %}

@@ -105,6 +105,8 @@ asked — made the second run throw « A lock is already in place ».
 | `app:rncp:fetch` | **Scheduled every minute.** Serves the « Récupérer chez France compétences » requests of the portfolio's Référentiels tab: finds the day's `export-fiches-rncp-v4-1-*.zip` through the data.gouv.fr API (no URL written down), downloads it once into `var/rncp/`, streams through it (`XMLReader` over `zip://`) and writes the fiche into the `RncpImport`. Nothing requested, nothing downloaded. A network failure is « En échec » on screen, never a non-zero exit. `--file=` reads a local export |
 | `app:rncp:check` | **Scheduled Mondays 05:30.** Rereads each référentiel's RNCP fiche - still active, end of registration, a fiche that now replaces it - into `Referential::$rncpWatch`; the Référentiels screen turns a change into a banner, logged at *warning*. Never rewrites a référentiel: a new fiche is a new version |
 | `app:class-board:photo` | **Scheduled every hour at :07.** The virtual board's photograph of the day (« Photo », the default background): the first pass of the day draws a photograph from Wikimedia Commons' featured nature categories (`App\Service\ClassBoard\CommonsNaturePhotos`; `CommonsPhoto::fromImageInfo()` is the whole rule - camera EXIF, 4:3 to 2:1, CC0/PD/BY/BY-SA), copies it into the uploads bucket and records it (`ClassBoardPhoto`), the others only clean: bytes deleted two days after their day, rows kept so nothing repeats within two years. A Commons that does not answer is a *warning*, never a non-zero exit. `--replace` draws another one for today |
+| `app:collaborative-documents:advance` | **Scheduled every minute.** Moves the collaborative documents' freezes on (a share whose « Modifiable jusqu'au » has passed, a file waiting for its closing save), asks OnlyOffice a checkpoint (`forcesave`) every ten minutes of an open session and clears a presence OnlyOffice no longer knows. Exits quietly when no OnlyOffice is configured; an OnlyOffice that does not answer is a *warning*, retried next minute. Locked (`SharedLockableTrait`) |
+| `app:office-services:check` | **Diagnostic, not scheduled.** Says whether the OnlyOffice server is configured, answers its command service under the shared JWT secret (with its version), reaches Formatool back on `ONLYOFFICE_CALLBACK_BASE_URL`, and serves `api.js` on its public address. Run it after setting the `ONLYOFFICE_*` variables and after any change on the office VM |
 | `app:serious-games:sync` | **Run once after a deploy that adds a serious game, a template or a ticket, never scheduled.** Creates or updates each game of `config/serious_games/*/game.yaml` (unpublished on creation) and installs the templates the database lacks as version 1, validated, after a bench of 200 seeds - a red bench refuses the template. A scenario's tickets are read into the manifest, checked whole by `ScenarioValidator`. Never overwrites a version written in the database; `--refresh` rewrites a shipped version still current and never served. See `docs/production.md` |
 | `app:serious-games:bench` | **Diagnostic, not scheduled.** The bench of a game's question templates (1000 seeds by default): answer accepted typed and displayed, every wrong value recognised as its own typical error, no NaN, determinism, series without duplicates, comets. `--files` reads the repository without a database, `--draft` the latest drafts, `--save` stores the reports - which is what makes a draft validatable |
 | `app:seed-dev-*`, `app:dev:*`, `app:configure-dev-programs` | **Dev-machine only.** Populate/inject into the local database. These must never be relied on in staging or production. |
@@ -392,6 +394,45 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   - Two things the handoff does not draw and a wall cannot do without: the title and « Supprimer
     le mur » are in « Paramètres », and « Étiquette » joins the open card's « Ajouter ». Deleting is
     a two-click button (the label becomes « Confirmer la suppression »), never a `confirm()`.
+- **Documents collaboratifs** (Outils › Animer la classe; « Ressources » for a student) —
+  `CollaborativeDocument` → `CollaborativeDocumentShare` → `CollaborativeDocumentCopy` (+ members),
+  each holding an `OfficeFile` (+ `OfficeFileRevision`s), `App\Controller\CollaborativeDocument\*`,
+  `src/Service/CollaborativeDocument/`, `src/Service/OnlyOffice/`, spec
+  `design/validated/collaborative-office-documents.md`. Word and Excel documents written together in
+  real time in **OnlyOffice Docs CE**, self-hosted on its own VM (no licence, no outside service, no
+  plugin: LanguageTool, draw.io and the modules of the spec's §13 are deferred). **`Feature::
+  CollaborativeDocuments` is off for every role: administrators only, until Gestion ›
+  Fonctionnalités opens it.** Rules the code holds:
+  - **A document is its owner's and its co-authors'** (teachers; the owner alone renames, names
+    co-authors, deletes); **a share** gives one class copies - one for the class, one per group of a
+    saved lot, one per student or for chosen students - with three dates (opens, editable until,
+    closes) and an optional travail à faire; **a copy** is written by its members while the dates
+    allow, read-only once frozen. `CollaborativeDocumentAccess` is the whole rule, pure;
+    `CollaborativeDocumentVoter` asks it. **Administrators and staff are nobody here** (404): these
+    are pupils' writings. A class's teachers follow a share, its author manages it.
+  - **Formatool never edits a file**: OnlyOffice holds the session, keyed `{token}-{series}`; the
+    series moves on a closing save, a freeze, a reopening and a restoration, in the transaction of
+    the revision that closes it (`OfficeFileSaver`, one lock per file). **A save is never thrown
+    away**: a save under an old key is kept as a `stale` revision. OnlyOffice's `history` is
+    **cumulative under one key** (measured 2026-12-21): author counts take a maximum, never a sum.
+  - **OnlyOffice talks to two routes outside every firewall** (`office` firewall, `security:
+    false`, no `#[RequiresFeature]` - switching the feature off must not lose a save):
+    `/office/files/{id}` (HMAC-signed, expiring address from which it fetches a file) and
+    `/office/callback/{id}` (JWT HS256, `OnlyOfficeJwt`, hand-rolled). A download address it hands
+    back is accepted only on its public or internal host and always fetched on the internal one
+    (`OnlyOfficeUrls::internalize()`). The school's reverse proxy must refuse `/office/*` on the web.
+  - **The freeze** (`CollaborativeDocumentFreezer`): nobody in the file → the current version is
+    frozen as is; otherwise `forcesave` + `drop` and the closing save is the freeze, or the current
+    version after five minutes without one. `app:collaborative-documents:advance` moves freezes on,
+    asks a checkpoint (`forcesave`) every ten minutes of session and clears stale presence.
+  - **A travail à faire's hand-in is read, not written**: the copy's freeze date is the student's
+    rendu (`StudentWorkBoard`, `AssignmentFollowUpBoard`), no `AssignmentSubmission` row.
+  - The page never draws state from the hub: Mercure only says « something changed » on
+    `/collaborative-documents/{shares|copies}/{id}`, and the page asks again.
+  - **Deleting only takes off the screens.** A deleted share's copies and files are purged two years
+    after their freeze (after the deletion for a share never frozen), a deleted document once no
+    share of it is left (`CollaborativeDocumentPurger`, in `app:purge-platform-activity`). A share
+    nobody deletes is kept.
 - **Quiz** — `QuizTemplate`/`QuizQuestion` (library, filed in `QuizFolder`s) → `QuizInstance`
   (launched snapshot) → `QuizAttempt` (passation). Live multiplayer (`QuizLiveSession`) runs over
   Mercure/SSE and **follows Kahoot's run of a question** (2026-11-05, `App\Enum\LiveSessionStatus`):
@@ -1129,7 +1170,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     entered included (`CrmJournalKind::filterKinds()`, never offered when writing) - searched and
     paged ten at a time (`CrmJournalPage`, a `<turbo-frame>`). No « every kind »: it opens on the
     notes, and after a line is added on the kind just written.
-- **Accès aux fonctionnalités** — `App\Enum\Feature` (63 cases) + `#[RequiresFeature]` +
+- **Accès aux fonctionnalités** — `App\Enum\Feature` (70 cases) + `#[RequiresFeature]` +
   `App\Security\FeatureAccess`: which features are lit, per role and per formation. Gestion >
   Fonctionnalités is the screen. **The whole Pédagogie family is off by default**, with four
   exceptions named in `Feature::defaultRoles()` (`student_work`, `shared_documents`, `wiki` for
@@ -1473,10 +1514,10 @@ password hash is ever stored locally.
 `ROLE_STUDENT`, `ROLE_TUTOR` (external apprenticeship tutors), `ROLE_SUPPORT-TECH`, `ROLE_ECO`,
 `ROLE_EXTERNAL`. `ROLE_TUTOR` and `ROLE_EXTERNAL` are both excluded from message recipients.
 
-**Fine-grained checks** are Voters (`src/Security/Voter/`, 38 of them: Assignment, AudienceTargetable, ClassBoard,
-DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, Feedback, FileLibrary, GameGesture, GuestAccount,
+**Fine-grained checks** are Voters (`src/Security/Voter/`, 40 of them: Assignment, AudienceTargetable, ClassBoard,
+CollaborativeDocument, DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, Feedback, FileLibrary, GameGesture, GuestAccount,
 GuestConsole, InternshipTutorLink, LearningPath, LessonLog, MessageThread, OnlineCourse, Portfolio, Progression, ProxmoxHost, QuizFolder,
-QuizTemplate, QuizTournament, SeatingPlan, SequenceFolder, SequenceInstance, SequenceTemplate, SeriousGame, SignupList, Survey, SurveyFolder, TeacherDossier, Ticket,
+QuizLiveSession, QuizTemplate, QuizTournament, SeatingPlan, SequenceFolder, SequenceInstance, SequenceTemplate, SeriousGame, SignupList, Survey, SurveyFolder, TeacherDossier, Ticket,
 Wall, Wiki, WordCloud).
 New per-object rules belong in a Voter, not inline in a controller.
 
@@ -1501,6 +1542,7 @@ New per-object rules belong in a Voter, not inline in a controller.
 | IGN Géoplateforme | e-CO: map tiles (browser and phone, WMTS) and terrain readings (server: altimetry, BD TOPO WFS, pedestrian routing, reverse geocoding). « Trouver une entreprise »: forward geocoding of a commune (never an address) and of the school. Open, keyless, Etalab 2.0 - credit the IGN | — |
 | data.gouv.fr (France compétences) | Portfolio: the RNCP fiche of a référentiel, read from the daily open-data export by `app:rncp:fetch` / `app:rncp:check` - never during a request. Open, keyless, Licence Ouverte 2.0 | — |
 | Wikimedia Commons | The virtual board's photograph of the day, fetched by `app:class-board:photo` only and served from the uploads bucket - classroom browsers never call Wikimedia. Open, keyless; CC0/PD/CC BY/CC BY-SA, credited on the board | — |
+| OnlyOffice Docs CE (self-hosted) | Collaborative documents: the editor (browser → public address, `api.js` and the editor frame), the command and conversion services (Formatool → internal address), the callbacks and file fetches (OnlyOffice → Formatool, `/office/*`, never exposed on the web). One shared JWT secret both ways. No licence, nothing outside the establishment | `ONLYOFFICE_*` |
 | claude.ai (Anthropic) | Calls the Claude connector (`/mcp`, OAuth) from `160.79.104.0/21` — inbound only, the app never calls Anthropic | — |
 
 `.env.prod.local` **on the development machine holds decoy values.** Never infer the real production

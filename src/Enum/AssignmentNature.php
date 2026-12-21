@@ -37,6 +37,7 @@ enum AssignmentNature: string implements HasBadge
     case Listening = 'listening';
     case Watching = 'watching';
     case Survey = 'survey';
+    case CollaborativeDocument = 'collaborative_document';
 
     /**
      * The types offered when creating an assignment from a séance, in the mockup's order.
@@ -62,6 +63,7 @@ enum AssignmentNature: string implements HasBadge
             self::Listening => 'assignmentNatureListeningLabel',
             self::Watching => 'assignmentNatureWatchingLabel',
             self::Survey => 'assignmentNatureSurveyLabel',
+            self::CollaborativeDocument => 'assignmentNatureCollaborativeDocumentLabel',
         };
     }
 
@@ -80,6 +82,7 @@ enum AssignmentNature: string implements HasBadge
             self::Listening => 'assignmentNatureListeningHint',
             self::Watching => 'assignmentNatureWatchingHint',
             self::Survey => 'assignmentNatureSurveyHint',
+            self::CollaborativeDocument => 'assignmentNatureCollaborativeDocumentHint',
         };
     }
 
@@ -95,6 +98,7 @@ enum AssignmentNature: string implements HasBadge
             self::Listening => BadgeTone::Teal,
             self::Watching => BadgeTone::Teal,
             self::Survey => BadgeTone::Purple,
+            self::CollaborativeDocument => BadgeTone::Blue,
             self::ToPrepare, self::ToRead, self::Exercices, self::Autre => BadgeTone::Gray,
         };
     }
@@ -107,7 +111,7 @@ enum AssignmentNature: string implements HasBadge
     public function followUpDoneLabelKey(): string
     {
         return match ($this) {
-            self::ToSubmit => 'assignmentSubmissionStatusSubmittedLabel',
+            self::ToSubmit, self::CollaborativeDocument => 'assignmentSubmissionStatusSubmittedLabel',
             self::Quiz, self::Survey => 'assignmentFollowUpAnsweredLabel',
             self::Listening => 'assignmentFollowUpListenedLabel',
             self::Watching => 'assignmentFollowUpWatchedLabel',
@@ -120,7 +124,7 @@ enum AssignmentNature: string implements HasBadge
     public function followUpPendingLabelKey(): string
     {
         return match ($this) {
-            self::ToSubmit => 'assignmentSubmissionStatusMissingLabel',
+            self::ToSubmit, self::CollaborativeDocument => 'assignmentSubmissionStatusMissingLabel',
             self::Quiz, self::Survey => 'assignmentFollowUpNotAnsweredLabel',
             self::Listening => 'assignmentFollowUpNotListenedLabel',
             self::Watching => 'assignmentFollowUpNotWatchedLabel',
@@ -136,7 +140,7 @@ enum AssignmentNature: string implements HasBadge
     public function followUpDateColumnLabelKey(): string
     {
         return match ($this) {
-            self::ToSubmit => 'assignmentSubmittedAtColumnLabel',
+            self::ToSubmit, self::CollaborativeDocument => 'assignmentSubmittedAtColumnLabel',
             self::Quiz, self::Survey => 'assignmentFollowUpAnsweredAtColumnLabel',
             self::Listening => 'assignmentFollowUpListenedAtColumnLabel',
             self::Watching => 'assignmentFollowUpWatchedAtColumnLabel',
@@ -156,7 +160,7 @@ enum AssignmentNature: string implements HasBadge
      */
     public function expectsSelfDeclaration(): bool
     {
-        return !\in_array($this, [self::ToSubmit, self::Quiz, self::SelfAssessment, self::Listening, self::Watching, self::Survey], true);
+        return !\in_array($this, [self::ToSubmit, self::Quiz, self::SelfAssessment, self::Listening, self::Watching, self::Survey, self::CollaborativeDocument], true);
     }
 
     // The self-assessment has its own proof of completion - the submitted estimate - as submissions
@@ -210,5 +214,16 @@ enum AssignmentNature: string implements HasBadge
     public function expectsSurvey(): bool
     {
         return self::Survey === $this;
+    }
+
+    /**
+     * A collaborative document is handed in by its freeze (design/validated/collaborative-office-
+     * documents.md §7): the copy frozen is the hand-in of each of its members, so there is nothing to
+     * declare and nothing to upload - hence its exclusion from expectsSelfDeclaration() above, and
+     * from expectsSubmission(), whose deposit box would offer a second way to hand it in.
+     */
+    public function expectsCollaborativeDocument(): bool
+    {
+        return self::CollaborativeDocument === $this;
     }
 }

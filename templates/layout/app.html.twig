@@ -441,7 +441,7 @@
                            menu: their door is « Jouer » in their bar. The results stay under
                            « Suivre les étudiants ». #}
                         {% set tools_serious_games = feature('serious_games') and serious_games_playable() %}
-                        {% set tools_run = feature('class_tools') or feature('seating_plans') or feature('word_cloud') or feature('feedback') or feature('quiz_live') or feature('walls') or tools_serious_games or tools_tournaments %}
+                        {% set tools_run = feature('class_tools') or feature('seating_plans') or feature('word_cloud') or feature('feedback') or feature('collaborative_documents') or feature('quiz_live') or feature('walls') or tools_serious_games or tools_tournaments %}
                         {# École Directe is tried by administrators only for now, so the entry asks for
                            the role its controllers do (App\Controller\EcoleDirecte\EcoleDirecteControllerTrait). #}
                         {% set tools_ecole_directe = feature('ecole_directe') and is_granted('ROLE_ADMIN') %}
@@ -472,6 +472,7 @@
                             {% set tools_is_active = current_route starts with 'app_tools_'
                                 or current_route starts with 'app_word_cloud'
                                 or current_route starts with 'app_feedback'
+                                or (current_route starts with 'app_collaborative_document' and not is_granted('ROLE_STUDENT'))
                                 or current_route starts with 'app_seating_plan'
                                 or (current_route starts with 'app_wall' and not (current_route starts with 'app_wall_students') and not app.request.attributes.get('wall_supervised'))
                                 or current_route starts with 'app_audio_recording'
@@ -558,6 +559,9 @@
                                     {% endif %}
                                     {% if feature('feedback') %}
                                         <a class="dropdown-item {{ current_route starts with 'app_feedback' ? 'active' }}" href="{{ path('app_feedbacks') }}">{{ 'feedbackNavLabel'|trans }}</a>
+                                    {% endif %}
+                                    {% if feature('collaborative_documents') %}
+                                        <a class="dropdown-item {{ current_route starts with 'app_collaborative_document' ? 'active' }}" href="{{ path('app_collaborative_documents') }}">{{ 'collabNavLabel'|trans }}</a>
                                     {% endif %}
                                     {% if feature('quiz_live') %}
                                         <a class="dropdown-item {{ current_route starts with 'app_quiz_live' ? 'active' }}" href="{{ path('app_quiz_live_index') }}">{{ 'quizLiveNavLabel'|trans }}</a>

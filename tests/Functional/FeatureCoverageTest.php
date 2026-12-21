@@ -150,6 +150,15 @@ class FeatureCoverageTest extends KernelTestCase
                 'app_oauth_register',
                 'app_oauth_token',
             ],
+            // OnlyOffice's own calls (design/validated/collaborative-office-documents.md §4.1): the
+            // office server fetches a file and posts its saves with no account, authenticated by an
+            // HMAC-signed address and by its JWT. A file it is in must keep saving whatever the
+            // matrix says - a feature switched off mid-session would lose the pupils' last minutes.
+            // Every screen that hands it a file carries the attribute.
+            'the office server holds no account' => [
+                'app_office_file',
+                'app_office_callback',
+            ],
             // The one upload component of the application (App\Form\FilePickerType) is on some
             // fifteen forms across a dozen features. Its staging endpoint belongs to none of them,
             // and switching it off would take every one of those forms with it. What `file_library`

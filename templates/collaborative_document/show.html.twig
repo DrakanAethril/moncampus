@@ -1,0 +1,109 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+
+{# « Le document » (§9): open it, its co-authors, its shares, « Partager à des élèves ». #}
+{% block title %}{{ document.title }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'collabNavLabel'|trans, url: path('app_collaborative_documents')},
+        {label: document.title, url: path('app_collaborative_document_show', {id: document.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ cd.kind(document.officeFile.type) }} {{ document.title }}{% endblock %}
+
+{% block page_actions %}
+    <twig:Cm:Button variant="primary" href="{{ path('app_collaborative_document_edit', {id: document.id}) }}" data-turbo="false"><twig:ux:icon name="pencil" width="16" height="16"/>{{ 'collabOpenEditorAction'|trans }}</twig:Cm:Button>
+    <twig:Cm:Button variant="outline" href="{{ path('app_collaborative_document_share_new', {id: document.id}) }}">{{ 'collabShareAction'|trans }}</twig:Cm:Button>
+    <twig:Cm:Button variant="outline" href="{{ path('app_collaborative_document_download', {id: document.id}) }}" data-turbo="false"><twig:ux:icon name="download" width="16" height="16"/>{{ 'collabDownloadAction'|trans }}</twig:Cm:Button>
+{% endblock %}
+
+{% block main %}
+    {% set csrf = csrf_token('collaborative-document') %}
+    {% set short = 'collabShortMomentPattern'|trans %}
+    {% if not configured %}{{ cd.not_configured() }}{% endif %}
+
+    <section class="cm-cd-card">
+        <div class="cm-cd-head">
+            <h2 class="cm-cd-title">{{ 'collabDocumentAboutTitle'|trans }}</h2>
+        </div>
+        <p class="cm-cd-hint">
+            {{ document.officeFile.type.labelKey|trans }} ·
+            {{ 'collabOwnedByLabel'|trans({'%name%': document.owner.displayName ?? document.owner.username}) }} ·
+            {{ 'collabLastSavedLabel'|trans({'%moment%': (document.officeFile.lastSavedAt ?? document.createdAt)|localized_date(short)}) }}
+            {% if document.templateName %} · {{ 'collabFromModelLabel'|trans({'%name%': document.templateName}) }}{% endif %}
+        </p>
+        {% if presence is not empty %}
+            <div class="cm-cd-people">
+                {% for user in presence %}{{ cd.person(user, true) }}{% endfor %}
+            </div>
+        {% endif %}
+
+        {% if canManage %}
+            <form method="post" action="{{ path('app_collaborative_document_rename', {id: document.id}) }}" class="cm-cd-inline">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <label class="cm-cd-field">
+                    <span>{{ 'collabDocumentTitleFieldLabel'|trans }}</span>
+                    <input class="cm-input" name="title" value="{{ document.title }}" maxlength="180" required>
+                </label>
+                <twig:Cm:Button variant="outline" type="submit">{{ 'collabRenameAction'|trans }}</twig:Cm:Button>
+            </form>
+
+            <form method="post" action="{{ path('app_collaborative_document_co_authors', {id: document.id}) }}" class="cm-cd-form">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <label class="cm-cd-field">
+                    <span>{{ 'collabCoAuthorsFieldLabel'|trans }}</span>
+                    <select name="coAuthors[]" multiple
+                        data-controller="tom-select"
+                        data-tom-select-url-value="{{ path('app_collaborative_document_colleagues') }}"
+                        data-tom-select-placeholder-value="{{ 'collabCoAuthorsPlaceholder'|trans }}">
+                        {% for user in document.coAuthors %}
+                            <option value="{{ user.id }}" selected>{{ user.displayName ?? user.username }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+                <p class="cm-cd-hint">{{ 'collabCoAuthorsHint'|trans }}</p>
+                <div class="cm-cd-actions"><twig:Cm:Button variant="outline" type="submit">{{ 'collabSaveAction'|trans }}</twig:Cm:Button></div>
+            </form>
+        {% elseif document.coAuthors is not empty %}
+            <div class="cm-cd-people">
+                {% for user in document.coAuthors %}{{ cd.person(user) }}{% endfor %}
+            </div>
+        {% endif %}
+    </section>
+
+    <section class="cm-cd-card cm-cd-card--flush">
+        <div class="cm-cd-row cm-cd-row--head">
+            <h2 class="cm-cd-title">{{ 'collabSharesTitle'|trans }}</h2>
+            <div class="cm-cd-row__side"><twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_share_new', {id: document.id}) }}"><twig:ux:icon name="plus" width="14" height="14"/>{{ 'collabShareAction'|trans }}</twig:Cm:Button></div>
+        </div>
+        {% for share in shares %}
+            <div class="cm-cd-row">
+                {{ cd.kind(document.officeFile.type) }}
+                <div>
+                    <a class="cm-cd-row__name" href="{{ path('app_collaborative_document_share_show', {id: share.id}) }}">{{ share.program.displayShortName }}</a>
+                    <div class="cm-cd-row__meta">
+                        {{ share.distribution.labelKey|trans }} · {{ 'collabCopyCount'|trans({'%count%': share.copies|length}) }}
+                        {% if share.editableUntil %} · {{ 'collabEditableUntilShort'|trans({'%moment%': share.editableUntil|localized_date(short)}) }}{% endif %}
+                        {% if not share.isAuthoredBy(app.user) %} · {{ 'collabSharedByLabel'|trans({'%name%': share.author.displayName ?? share.author.username}) }}{% endif %}
+                    </div>
+                </div>
+                <div class="cm-cd-row__side"><twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_share_show', {id: share.id}) }}">{{ 'collabFollowAction'|trans }}</twig:Cm:Button></div>
+            </div>
+        {% else %}
+            <p class="cm-cd-empty">{{ 'collabNoShare'|trans }}</p>
+        {% endfor %}
+    </section>
+
+    {% if canManage %}
+        <section class="cm-cd-card">
+            <h2 class="cm-cd-title">{{ 'collabDeleteDocumentTitle'|trans }}</h2>
+            <p class="cm-cd-hint">{{ 'collabDeleteDocumentHint'|trans }}</p>
+            <form method="post" action="{{ path('app_collaborative_document_delete', {id: document.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <twig:Cm:Button variant="danger" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'collabConfirmDeleteAction'|trans }}" data-action="click->confirm-click#arm">{{ 'collabDeleteDocumentAction'|trans }}</twig:Cm:Button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

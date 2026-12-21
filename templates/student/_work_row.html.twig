@@ -71,6 +71,9 @@
                 {# A quiz already answered still has a copy to read, and « Quiz » is where it lives -
                    the row otherwise ends on a tag and no way back to what was handed in. #}
                 <a class="cm-tw-btn cm-tw-btn--ghost" href="{{ path('app_program_quiz_mine', {id: assignment.program.id}) }}">{{ 'programQuizViewCopyAction'|trans }}</a>
+            {% elseif assignment.collaborativeDocumentShare and assignment.collaborativeDocumentShare.copyOf(app.user) %}
+                {# Handed in once frozen; the copy is still read there (design/validated/collaborative-office-documents.md §9). #}
+                <a class="cm-tw-btn cm-tw-btn--ghost" href="{{ path('app_collaborative_document_copy', {id: assignment.collaborativeDocumentShare.copyOf(app.user).id}) }}" data-turbo="false">{{ 'studentWorkCollaborativeDocumentOpenAction'|trans }}</a>
             {% elseif assignment.nature.expectsWatching %}
                 {# A watching stays open once it is through: the video is the course, and a student
                    going back over it is doing what it was given for. #}
@@ -106,6 +109,13 @@
                 {# A watching, unlike a listening, has a screen of its own: the bar that says what was
                    credited and what was skipped past does not fit in the panel, and it is the point. #}
                 {% include 'student/_work_watch_link.html.twig' with {assignment: assignment, link_class: 'cm-tw-btn cm-tw-btn--primary'} only %}
+            {% elseif assignment.collaborativeDocumentShare %}
+                {# The hand-in is the copy, frozen at the deadline: nothing to declare, nothing to send -
+                   one writes in it (design/validated/collaborative-office-documents.md §7). #}
+                {% set collab_copy = assignment.collaborativeDocumentShare.copyOf(app.user) %}
+                {% if collab_copy %}
+                    <a class="cm-tw-btn cm-tw-btn--primary" href="{{ path('app_collaborative_document_copy', {id: collab_copy.id}) }}" data-turbo="false">{{ 'studentWorkCollaborativeDocumentOpenAction'|trans }}</a>
+                {% endif %}
             {% elseif assignment.nature.expectsSurvey and assignment.surveyCampaign %}
                 {# A survey has a screen of its own, « Mes sondages », because the anonymity notice
                    has to be read before the first question. And it deliberately has no « marquer
