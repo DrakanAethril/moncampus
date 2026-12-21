@@ -24,6 +24,7 @@ use App\Service\FormValue;
 use App\Service\OnlyOffice\OfficeFileStorage;
 use App\Service\OnlyOffice\OnlyOfficeConfigBuilder;
 use App\Service\OnlyOffice\OnlyOfficeSettings;
+use App\Service\PostValue;
 use App\Service\QueryValue;
 use App\Service\StagedUpload;
 use App\Service\UploadIntake;
@@ -200,7 +201,7 @@ class DocumentController extends AbstractController
     {
         $this->assertToken($request);
         $document = $this->document($this->entityManager, $id, CollaborativeDocumentVoter::MANAGE);
-        $title = trim($request->request->getString('title'));
+        $title = PostValue::trimmed($request, 'title');
 
         if ('' === $title) {
             $this->addFlash('error', 'collabDocumentTitleRequiredMessage');
@@ -219,7 +220,7 @@ class DocumentController extends AbstractController
         $this->assertToken($request);
         $document = $this->document($this->entityManager, $id, CollaborativeDocumentVoter::MANAGE);
 
-        $ids = array_values(array_filter(array_map('intval', $request->request->all('coAuthors')), static fn (int $userId): bool => $userId > 0));
+        $ids = PostValue::intList($request, 'coAuthors');
         $document->setCoAuthors(array_filter(
             [] === $ids ? [] : $users->findByIds($ids),
             static fn (User $user): bool => [] !== array_intersect(self::CO_AUTHOR_ROLES, $user->getRoles()),

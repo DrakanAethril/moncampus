@@ -219,6 +219,28 @@ final class CollaborativeDocumentFlowTest extends FunctionalTestCase
         ]);
     }
 
+    /**
+     * The share form posts its selects as they stand, and « Choisir… » is `value=""`: the preview
+     * fired as soon as the page loaded with no class chosen yet, and answered a 400 in production
+     * (`getInt()` on the empty string).
+     */
+    public function testTheShareFormLeftOnItsEmptyOptionsIsNoBadRequest(): void
+    {
+        $this->client->loginUser($this->teacher);
+        $this->client->request('GET', '/collaborative-documents/new');
+        $this->client->submitForm('Créer le document', ['collaborative_document[title]' => 'Brouillon']);
+        $id = (int) $this->documentTitled('Brouillon')->getId();
+
+        $this->client->request('GET', "/collaborative-documents/$id/share");
+        $empty = ['program' => '', 'distribution' => '', 'groupBatch' => '', 'opensAt' => '', 'editableUntil' => '', 'closesAt' => '', 'instructions' => '', 'students' => ''];
+
+        $this->client->request('POST', "/collaborative-documents/$id/share/preview", $empty);
+        self::assertResponseIsSuccessful();
+
+        $this->client->request('POST', "/collaborative-documents/$id/share", ['_token' => $this->csrfToken('collaborative-document')] + $empty);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     private function em(): EntityManagerInterface
     {
         return static::getContainer()->get(EntityManagerInterface::class);
