@@ -1,0 +1,146 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+
+{# « Le partage » (§9): a card per copy - its members, who is in it now, its last save, the
+   contribution of each - kept up to date by Mercure, and the share author's gestures. #}
+{% block title %}{{ document.title }} · {{ share.program.displayShortName }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {% set segments = [{label: 'collabNavLabel'|trans, url: path('app_collaborative_documents')}] %}
+    {% if canOpenDocument %}
+        {% set segments = segments|merge([{label: document.title, url: path('app_collaborative_document_show', {id: document.id})}]) %}
+    {% endif %}
+    {% set segments = segments|merge([{label: share.program.displayShortName, url: path('app_collaborative_document_share_show', {id: share.id})}]) %}
+    {{ component('Cm:Breadcrumb', {segments: segments}) }}
+{% endblock %}
+
+{% block page_title %}{{ cd.kind(document.officeFile.type) }} {{ document.title }} · {{ share.program.displayShortName }}{% endblock %}
+
+{% block page_actions %}
+    {% if canManage %}
+        <twig:Cm:Button variant="outline" href="{{ path('app_collaborative_document_share_export', {id: share.id}) }}" data-turbo="false"><twig:ux:icon name="download" width="16" height="16"/>{{ 'collabExportAction'|trans }}</twig:Cm:Button>
+    {% endif %}
+    {% if assignment %}
+        <twig:Cm:Button variant="outline" href="{{ path('app_assignment_show', {id: assignment.id}) }}">{{ 'collabAssignmentLinkAction'|trans }}</twig:Cm:Button>
+    {% endif %}
+{% endblock %}
+
+{% block main %}
+    {% set csrf = csrf_token('collaborative-document') %}
+    {% set moment = 'collabMomentPattern'|trans %}
+
+    <section class="cm-cd-card">
+        <p class="cm-cd-hint">
+            {{ share.distribution.labelKey|trans }}{% if share.groupBatchName %} ({{ share.groupBatchName }}){% endif %} ·
+            {{ 'collabCopyCount'|trans({'%count%': share.copies|length}) }} ·
+            {{ 'collabSharedByLabel'|trans({'%name%': share.author.displayName ?? share.author.username}) }}
+            {% if assignment %} · <twig:Cm:Badge tone="blue">{{ 'collabAssignmentBadge'|trans }}</twig:Cm:Badge>{% endif %}
+        </p>
+        <dl class="cm-cd-dates">
+            <div><dt>{{ 'collabOpensAtFieldLabel'|trans }}</dt><dd>{{ share.opensAt ? share.opensAt|localized_date(moment) : 'collabImmediately'|trans }}</dd></div>
+            <div><dt>{{ 'collabEditableUntilFieldLabel'|trans }}</dt><dd>{{ share.editableUntil ? share.editableUntil|localized_date(moment) : 'collabNoEnd'|trans }}</dd></div>
+            <div><dt>{{ 'collabClosesAtFieldLabel'|trans }}</dt><dd>{{ share.closesAt ? share.closesAt|localized_date(moment) : 'collabWhileShared'|trans }}</dd></div>
+        </dl>
+        {% if share.instructions %}<p>{{ share.instructions|nl2br }}</p>{% endif %}
+
+        {% if canManage %}
+            <div class="cm-cd-actions">
+                {% if share.opensAt and share.opensAt > date() %}
+                    <form method="post" action="{{ path('app_collaborative_document_share_open_now', {id: share.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <twig:Cm:Button variant="outline" size="sm" type="submit">{{ 'collabOpenNowAction'|trans }}</twig:Cm:Button>
+                    </form>
+                {% endif %}
+                {% if share.editableUntil is null or share.editableUntil > date() %}
+                    <form method="post" action="{{ path('app_collaborative_document_share_freeze_now', {id: share.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <twig:Cm:Button variant="outline" size="sm" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'collabConfirmFreezeAction'|trans }}" data-action="click->confirm-click#arm">{{ 'collabFreezeNowAction'|trans }}</twig:Cm:Button>
+                    </form>
+                {% endif %}
+                {% if mayRecopy %}
+                    <form method="post" action="{{ path('app_collaborative_document_share_recopy', {id: share.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <twig:Cm:Button variant="outline" size="sm" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'collabConfirmRecopyAction'|trans }}" data-action="click->confirm-click#arm">{{ 'collabRecopyAction'|trans }}</twig:Cm:Button>
+                    </form>
+                {% endif %}
+                {% if not assignment %}
+                    <form method="post" action="{{ path('app_collaborative_document_share_assignment', {id: share.id}) }}">
+                        <input type="hidden" name="_token" value="{{ csrf }}">
+                        <twig:Cm:Button variant="outline" size="sm" type="submit">{{ 'collabMakeAssignmentAction'|trans }}</twig:Cm:Button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <details>
+                <summary>{{ 'collabEditDatesAction'|trans }}</summary>
+                <form method="post" action="{{ path('app_collaborative_document_share_dates', {id: share.id}) }}" class="cm-cd-form cm-cd-spaced">
+                    <input type="hidden" name="_token" value="{{ csrf }}">
+                    <div class="cm-cd-pair">
+                        <label class="cm-cd-field"><span>{{ 'collabOpensAtFieldLabel'|trans }}</span><input class="cm-input" type="datetime-local" name="opensAt" value="{{ share.opensAt ? share.opensAt|date('Y-m-d\\TH:i') }}"></label>
+                        <label class="cm-cd-field"><span>{{ 'collabEditableUntilFieldLabel'|trans }}</span><input class="cm-input" type="datetime-local" name="editableUntil" value="{{ share.editableUntil ? share.editableUntil|date('Y-m-d\\TH:i') }}"></label>
+                        <label class="cm-cd-field"><span>{{ 'collabClosesAtFieldLabel'|trans }}</span><input class="cm-input" type="datetime-local" name="closesAt" value="{{ share.closesAt ? share.closesAt|date('Y-m-d\\TH:i') }}"></label>
+                    </div>
+                    <label class="cm-cd-field"><span>{{ 'collabInstructionsFieldLabel'|trans }}</span><textarea class="cm-input" name="instructions" rows="3" maxlength="1000">{{ share.instructions }}</textarea></label>
+                    <p class="cm-cd-hint">{{ 'collabEditDatesHint'|trans }}</p>
+                    <div class="cm-cd-actions"><twig:Cm:Button variant="outline" type="submit">{{ 'collabSaveAction'|trans }}</twig:Cm:Button></div>
+                </form>
+            </details>
+
+            <details>
+                <summary>{{ 'collabReopenAction'|trans }}</summary>
+                <form method="post" action="{{ path('app_collaborative_document_share_reopen', {id: share.id}) }}" class="cm-cd-inline cm-cd-spaced">
+                    <input type="hidden" name="_token" value="{{ csrf }}">
+                    <label class="cm-cd-field"><span>{{ 'collabEditableUntilFieldLabel'|trans }}</span><input class="cm-input" type="datetime-local" name="editableUntil"></label>
+                    <twig:Cm:Button variant="outline" type="submit">{{ 'collabReopenAction'|trans }}</twig:Cm:Button>
+                </form>
+                <p class="cm-cd-hint">{{ 'collabReopenHint'|trans }}</p>
+            </details>
+        {% endif %}
+    </section>
+
+    <section class="cm-cd-card">
+        <div class="cm-cd-head"><h2 class="cm-cd-title">{{ 'collabCopiesTitle'|trans }}</h2></div>
+        <div data-controller="collab-live"
+            data-collab-live-hub-value="{{ mercureUrl }}"
+            data-collab-live-topic-value="{{ topic }}"
+            data-collab-live-url-value="{{ path('app_collaborative_document_share_cards', {id: share.id}) }}">
+            {{ include('collaborative_document/_share_cards.html.twig', cards) }}
+        </div>
+    </section>
+
+    {% if canManage %}
+        <section class="cm-cd-card">
+            <h2 class="cm-cd-title">{{ 'collabMoveStudentTitle'|trans }}</h2>
+            {% if outside is not empty %}
+                <p class="cm-cd-hint">{{ 'collabStudentsOutsideLabel'|trans({'%names%': outside|map(s => s.lastFirstName ?? s.username)|join(', ')}) }}</p>
+            {% endif %}
+            <form method="post" action="{{ path('app_collaborative_document_share_move', {id: share.id}) }}" class="cm-cd-inline">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <label class="cm-cd-field">
+                    <span>{{ 'collabMoveStudentFieldLabel'|trans }}</span>
+                    <select class="cm-input" name="student" required>
+                        <option value="">{{ 'collabMoveStudentPlaceholder'|trans }}</option>
+                        {% for student in students %}<option value="{{ student.id }}">{{ student.lastFirstName ?? student.username }}</option>{% endfor %}
+                    </select>
+                </label>
+                <label class="cm-cd-field">
+                    <span>{{ 'collabMoveTargetFieldLabel'|trans }}</span>
+                    <select class="cm-input" name="copy">
+                        {% for copy in share.copies %}<option value="{{ copy.id }}">{{ copy.label }}</option>{% endfor %}
+                        <option value="0">{{ 'collabMoveOutOption'|trans }}</option>
+                    </select>
+                </label>
+                <twig:Cm:Button variant="outline" type="submit">{{ 'collabMoveAction'|trans }}</twig:Cm:Button>
+            </form>
+        </section>
+
+        <section class="cm-cd-card">
+            <h2 class="cm-cd-title">{{ 'collabDeleteShareTitle'|trans }}</h2>
+            <p class="cm-cd-hint">{{ 'collabDeleteShareHint'|trans }}</p>
+            <form method="post" action="{{ path('app_collaborative_document_share_delete', {id: share.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf }}">
+                <twig:Cm:Button variant="danger" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'collabConfirmDeleteAction'|trans }}" data-action="click->confirm-click#arm">{{ 'collabDeleteShareAction'|trans }}</twig:Cm:Button>
+            </form>
+        </section>
+    {% endif %}
+{% endblock %}

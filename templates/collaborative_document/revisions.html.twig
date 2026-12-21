@@ -1,0 +1,48 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+
+{# « Révisions » of a copy (§9): every version kept, who wrote it, restore or download one. #}
+{% block title %}{{ 'collabRevisionsAction'|trans }} · {{ copy.label }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'collabNavLabel'|trans, url: path('app_collaborative_documents')},
+        {label: document.title ~ ' · ' ~ share.program.displayShortName, url: path('app_collaborative_document_share_show', {id: share.id})},
+        {label: 'collabRevisionsAction'|trans ~ ' · ' ~ copy.label, url: path('app_collaborative_document_copy_revisions', {id: copy.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'collabRevisionsAction'|trans }} · {{ copy.label }}{% endblock %}
+
+{% block main %}
+    {% set csrf = csrf_token('collaborative-document') %}
+    {% set moment = 'collabMomentPattern'|trans %}
+    <p class="cm-cd-hint">{{ 'collabRevisionsIntro'|trans }}</p>
+    <section class="cm-cd-card cm-cd-card--flush">
+        {% for revision in revisions %}
+            <div class="cm-cd-row cm-cd-row--revision">
+                <span class="cm-cd-row__number">r{{ revision.number }}</span>
+                <div>
+                    <span class="cm-cd-row__name"><twig:Cm:Badge :of="revision.reason"/> {{ revision.createdAt|localized_date(moment) }}</span>
+                    <div class="cm-cd-row__meta">
+                        {% set names = [] %}
+                        {% for userId, changes in revision.authors %}
+                            {% if authors[userId] is defined %}{% set names = names|merge([(authors[userId].displayName ?? authors[userId].username) ~ ' (' ~ changes ~ ')']) %}{% endif %}
+                        {% endfor %}
+                        {{ names is empty ? 'collabRevisionNoAuthor'|trans : names|join(', ') }} · {{ (revision.size / 1024)|round(0, 'ceil') }} Ko
+                    </div>
+                </div>
+                <div class="cm-cd-row__side">
+                    <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_copy_revision_download', {id: copy.id, revision: revision.id}) }}" data-turbo="false">{{ 'collabDownloadAction'|trans }}</twig:Cm:Button>
+                    {% if not loop.first %}
+                        <form method="post" action="{{ path('app_collaborative_document_copy_revision_restore', {id: copy.id, revision: revision.id}) }}">
+                            <input type="hidden" name="_token" value="{{ csrf }}">
+                            <twig:Cm:Button variant="outline" size="sm" type="submit" data-controller="confirm-click" data-confirm-click-label-value="{{ 'collabConfirmRestoreAction'|trans }}" data-action="click->confirm-click#arm">{{ 'collabRestoreAction'|trans }}</twig:Cm:Button>
+                        </form>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <p class="cm-cd-empty">{{ 'collabNoRevision'|trans }}</p>
+        {% endfor %}
+    </section>
+{% endblock %}

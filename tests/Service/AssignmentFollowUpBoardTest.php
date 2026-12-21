@@ -25,6 +25,7 @@ use App\Repository\AssignmentCompletionRepository;
 use App\Repository\AssignmentSubmissionRepository;
 use App\Repository\AssignmentViewRepository;
 use App\Repository\AudioListenProgressRepository;
+use App\Repository\CollaborativeDocumentCopyRepository;
 use App\Repository\QuizAttemptRepository;
 use App\Repository\SelfAssessmentRepository;
 use App\Repository\SurveyTargetRepository;
@@ -359,6 +360,7 @@ class AssignmentFollowUpBoardTest extends TestCase
             $selfAssessmentRepository,
             $completionRepository,
             $surveyTargetRepository,
+            $this->createStub(CollaborativeDocumentCopyRepository::class),
             $this->createStub(AudioListenProgressRepository::class),
             $watchStandings,
         );

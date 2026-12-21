@@ -17,6 +17,7 @@
     or (is_pure_student and (current_route starts with 'app_company_search' or current_route starts with 'app_enterprise_pool'))
     or (is_pure_student and current_route starts with 'app_program_quiz_')
     or (is_pure_student and current_route starts with 'app_wall')
+    or current_route == 'app_my_collaborative_documents' or (is_pure_student and current_route starts with 'app_collaborative_document_copy')
     or current_route starts with 'app_wall_students' or app.request.attributes.get('wall_supervised') %}
 {# Each entry's condition is read once into a variable, and the same variables decide both whether
    the entry renders and whether the dropdown renders at all. Written the other way round - a
@@ -40,6 +41,9 @@
 {# « Murs étudiants »: the walls of the students of a class one teaches, read and not written. For
    whoever teaches - the screen offers the classes one teaches and no other. #}
 {% set resources_student_walls = is_granted('ROLE_TEACHER') and feature('walls') %}
+{# « Documents collaboratifs » (design/validated/collaborative-office-documents.md §9): drawn only once
+   the student has a copy they may open now - an entry that opens on nothing is not offered. #}
+{% set resources_collaborative_documents = is_pure_student and feature('collaborative_documents') and has_collaborative_documents(app.user) %}
 {# « Quiz », and only for somebody who has one - same posture as « Mes machines virtuelles » and the
    shared wikis above. The entry is here rather than in the class submenu because that submenu is
    hidden from a pure student since 2026-08-17: a quiz launched for a class then had no door at all,
@@ -66,7 +70,7 @@
    « aucun dossier ». #}
 {% set resources_dossiers = is_granted('ROLE_STUDENT') and not is_staff() and feature('dossiers') and has_dossiers(app.user) %}
 {% if resources_shared_documents or resources_dossiers or resources_my_vms or resources_school_mail or resources_job_applications
-    or resources_wiki or resources_walls or resources_student_walls or resources_course_space or resources_quiz_programs is not empty or resources_documentation
+    or resources_wiki or resources_walls or resources_student_walls or resources_collaborative_documents or resources_course_space or resources_quiz_programs is not empty or resources_documentation
     or resources_jobboard or resources_company_search %}
 <li class="nav-item dropdown {{ resources_is_active ? 'active' }}">
     <a class="nav-link dropdown-toggle" href="#navbar-resources" data-bs-toggle="dropdown" data-bs-auto-close="outside" role="button" aria-expanded="false"{{ resources_is_active ? ' aria-current="page"' }}>
@@ -126,6 +130,9 @@
         {# Next to the wikis: the other place a student works with others. #}
         {% if resources_walls %}
             <a class="dropdown-item {{ current_route starts with 'app_wall' ? 'active' }}" href="{{ path('app_walls') }}">{{ 'wallNavLabel'|trans }}</a>
+        {% endif %}
+        {% if resources_collaborative_documents %}
+            <a class="dropdown-item {{ current_route == 'app_my_collaborative_documents' or current_route starts with 'app_collaborative_document_copy' ? 'active' }}" href="{{ path('app_my_collaborative_documents') }}">{{ 'collabNavLabel'|trans }}</a>
         {% endif %}
         {% if resources_student_walls %}
             <a class="dropdown-item {{ current_route starts with 'app_wall_students' or app.request.attributes.get('wall_supervised') ? 'active' }}" href="{{ path('app_wall_students') }}">{{ 'wallStudentsNavLabel'|trans }}</a>

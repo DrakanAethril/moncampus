@@ -32,6 +32,14 @@ security:
         jobboard_ingest:
             pattern: ^/api/jobboard
             security: false
+        # OnlyOffice's two doors (design/validated/collaborative-office-documents.md §4.1): the file
+        # it fetches and its callback. The caller is the office server, which has no session; each
+        # route authenticates it itself - a signed address, a JWT - and the school's reverse proxy
+        # refuses /office/* on the web address. Outside every firewall so that a callback never
+        # starts a session nor meets the ROLE_USER catch-all.
+        office:
+            pattern: ^/office/(files|callback)/
+            security: false
         # Mobile app (moncampus-mobile) login: POST /api/login, LDAP-authenticated (via the same
         # LdapCredentialsVerifier the web firewall below uses) and stateless - see
         # App\Security\ApiLdapAuthenticator. Must come before the "api" firewall since Symfony

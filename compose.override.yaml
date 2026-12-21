@@ -192,6 +192,34 @@ services:
     volumes:
       - clamav_db:/var/lib/clamav
 
+  # The collaborative documents' OnlyOffice Docs server, OPT-IN in dev
+  # (design/validated/collaborative-office-documents.md §12.5). Start it with
+  #
+  #   docker compose --profile office up -d onlyoffice
+  #
+  # and put the ONLYOFFICE_* block of .env.dev.local.example in .env.dev.local. Behind a profile
+  # because the image weighs 3 GB.
+  #
+  # Plain http, like the dev application itself (auto-HTTPS is off): the browser reaches it at
+  # http://localhost:8446 (ONLYOFFICE_PUBLIC_URL), the php container at http://onlyoffice
+  # (ONLYOFFICE_INTERNAL_URL), and it reaches this application at http://php
+  # (ONLYOFFICE_CALLBACK_BASE_URL) - SERVER_NAME answers on php:80 for that. ALLOW_PRIVATE_IP_ADDRESS
+  # lets it call a private address at all, as on the production VM, where the firewall then narrows
+  # it to the Formatool server alone (§12.3).
+  onlyoffice:
+    image: onlyoffice/documentserver:9.4
+    profiles: [office]
+    restart: unless-stopped
+    ports:
+      - "8446:80"
+    environment:
+      JWT_ENABLED: 'true'
+      JWT_SECRET: ${ONLYOFFICE_JWT_SECRET:-dev-onlyoffice-secret-not-for-production}
+      ALLOW_PRIVATE_IP_ADDRESS: 'true'
+      ALLOW_META_IP_ADDRESS: 'false'
+    volumes:
+      - onlyoffice_data:/var/www/onlyoffice/Data
+
   # The scheduler's worker (App\Scheduler\PlatformSchedule), as in compose.prod.yaml - which says
   # why each setting is what it is. **Opt-in here**: `docker compose --profile worker up -d worker`.
   # Off by default because the schedule acts on real things - it drains the dev SQS queues (which
@@ -276,6 +304,7 @@ volumes:
   app_locks:
   ldap_data:
   clamav_db:
+  onlyoffice_data:
   # Named rather than anonymous so the generated CA - and therefore the PEM pasted into a declared
   # host - survives a `docker compose restart`. A `down -v` regenerates it, which is the moment to
   # re-paste it.

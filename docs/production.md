@@ -313,6 +313,7 @@ starts the worker by itself: `up --wait` brings it up with the rest.
 | `app:rncp:fetch` | every minute | Portfolio: France compétences' open data, below |
 | `app:quiz-tournament:close-duels` | every minute | the command's own docblock (finishes the duels both players left; needs `MERCURE_URL`, it flushes) |
 | `app:ufa:reminder-batches:send` | every minute | The UFA's reminder batches, below |
+| `app:collaborative-documents:advance` | every minute | Collaborative documents: the OnlyOffice server, below |
 | `app:proxmox:check` | every 5 minutes | the command's own docblock |
 | `app:proxmox:scan-addresses` | every 5 minutes, offset by 2 | the command's own docblock |
 | `app:class-board:photo` | every hour, at :07 | The virtual board's photograph of the day, below |
@@ -467,6 +468,10 @@ What to know:
 - **The serious games' sessions, answers and comets, 24 months after the player's last activity in
   the game** (`SeriousGameProgress::$lastPlayedAt`). They name a student and every answer they typed.
   What the player acquired - stars, collection pieces, avatar - stays as long as the account.
+- **The collaborative documents a teacher deleted** (`CollaborativeDocumentPurger`): a deleted
+  share's copies, their revisions and their files two years after their freeze (after the deletion
+  for a share never frozen), then a deleted document once no share of it is left. Deleting on screen
+  only takes them off the screens; a share nobody deletes is kept.
 
 **Volume is not the argument.** A transcript measures a couple of kibibytes in practice, and a year
 of them would be a handful of megabytes. The argument is that the journal at
@@ -703,6 +708,60 @@ Notes:
   so a gesture recorded during the pass is neither lost nor counted twice.
 - **The Matériel screens have their own buttons** (« Recalculer les compteurs », « Recalculer ce
   compteur »), which check the equipment counters only. The platform-wide pass is this command.
+
+## Collaborative documents: the OnlyOffice server
+
+« Documents collaboratifs » (design/validated/collaborative-office-documents.md) opens Word and Excel
+documents in **OnlyOffice Docs Community Edition**, installed on its own VM (`office`). Nothing else
+is needed: no licence, no outside service, no plugin. Four variables in `.env.prod.local`, the same
+on the `php` and `worker` services:
+
+```dotenv
+# The address browsers load the editor from (api.js, the editor frame), through the reverse proxy.
+ONLYOFFICE_PUBLIC_URL=https://office.example.org
+# The address Formatool calls OnlyOffice on (command and conversion services, saved files), on the
+# local network. Every download address OnlyOffice hands back is rewritten onto this one.
+ONLYOFFICE_INTERNAL_URL=http://10.0.0.20
+# The address OnlyOffice calls Formatool back on, on the local network: /office/files/{id} and
+# /office/callback/{id}. Never the public one.
+ONLYOFFICE_CALLBACK_BASE_URL=http://10.0.0.10
+# The JWT secret of the VM (local.json, services.CoAuthoring.secret.{inbox,outbox,session}.string).
+# At least 32 random characters; the same on both sides.
+ONLYOFFICE_JWT_SECRET=
+```
+
+All four blank is « not configured »: the screens say so, the scheduled task does nothing, and no
+upload or session is lost. Then:
+
+1. **Check** - `docker compose -f compose.yaml -f compose.prod.yaml exec -T php bin/console
+   app:office-services:check`. It must say that the command service answers under the secret (with
+   OnlyOffice's version) and that the callback address answers. The last line, `api.js` on the
+   public address, is only a warning: the server may not see the address the browsers see.
+2. **Close `/office/*` on the web.** The two routes OnlyOffice uses are outside every Symfony
+   firewall, authenticated by the JWT and by signed addresses alone; the school's reverse proxy must
+   answer 404 to `/office/` on Formatool's public name, and the VM's firewall accept them from
+   Formatool's server only.
+3. **Try the load** before opening the feature (« lot 0 » of the spec): 25 sessions in writing at
+   once on one VM, a class's worth, with the editor still answering.
+4. **Open it** in Gestion › Fonctionnalités: `collaborative_documents` is off for every role, the
+   administrators excepted.
+
+**`app:collaborative-documents:advance` runs every minute** (see « Scheduled tasks »): it freezes the
+copies whose « Modifiable jusqu'au » has passed (asking OnlyOffice to save and close the open ones,
+and freezing the current version when the closing save has not come after five minutes), asks a
+checkpoint (`forcesave`) every ten minutes of an open session, and clears a presence OnlyOffice no
+longer knows. An OnlyOffice that does not answer is logged at *warning* level and tried again next
+minute.
+
+Notes:
+
+- **Changing the secret** cuts every open session at once: their saves are refused (403) until
+  both sides carry the new one. Change it between classes.
+- **Upgrading OnlyOffice** loses nothing Formatool holds: every version of a file is in the uploads
+  bucket under `collaborative-documents/`, the VM only keeps open sessions. Do it when nobody
+  writes, then run the check again.
+- OnlyOffice's own `history` is cumulative under one editing key (measured on 9.4): the authors a
+  revision names are counted once per session, whatever the number of checkpoints.
 
 ## Disabling HTTPS
 
