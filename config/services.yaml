@@ -67,6 +67,13 @@ services:
             # Blank means scanning is disabled - a different state from "configured but
             # unreachable", which refuses every upload. See App\Service\AntivirusScanner.
             string $antivirusDsn: '%env(ANTIVIRUS_DSN)%'
+            # The OnlyOffice server of the collaborative documents (App\Service\OnlyOffice\
+            # OnlyOfficeSettings, design/validated/collaborative-office-documents.md §4.1). Blank
+            # means not configured, which the screens and app:office-services:check say aloud.
+            string $onlyofficePublicUrl: '%env(ONLYOFFICE_PUBLIC_URL)%'
+            string $onlyofficeInternalUrl: '%env(ONLYOFFICE_INTERNAL_URL)%'
+            string $onlyofficeCallbackBaseUrl: '%env(ONLYOFFICE_CALLBACK_BASE_URL)%'
+            string $onlyofficeJwtSecret: '%env(ONLYOFFICE_JWT_SECRET)%'
             # Backgrounds of the printed loan conventions - read from disk and inlined as base64,
             # never served to a browser, hence a plain project path rather than an asset.
             string $loanDocumentResourceDir: '%kernel.project_dir%/resources/laptop_loan_documents'

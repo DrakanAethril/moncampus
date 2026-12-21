@@ -339,6 +339,11 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/word-clouds' => 403,
             // They answer a feedback at /feedback/{code}, with or without an account.
             '/feedbacks' => 403,
+            // Collaborative documents: a student writes in the copies shared with them, from
+            // Ressources, and never reaches the teachers' documents.
+            '/collaborative-documents' => 403,
+            '/collaborative-documents/new' => 403,
+            '/my-collaborative-documents' => 200,
             // The frise of a supervised copy: the teachers of the formation and the staff read it,
             // never the student it is about.
             $this->timelinePath => 403,
@@ -557,6 +562,9 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/word-clouds/new' => 200,
             '/feedbacks' => 200,
             '/feedbacks/new' => 200,
+            '/collaborative-documents' => 200,
+            '/collaborative-documents/new' => 200,
+            '/my-collaborative-documents' => 403,
             // Not a picker: the cross-class quiz list renders whatever the viewer teaches, empty
             // included, so it answers 200 rather than handing over to a class.
             '/tools/quiz' => 200,
@@ -763,6 +771,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/word-cloud' => 302,
             '/word-clouds' => 200,
             '/feedbacks' => 200,
+            '/collaborative-documents' => 200,
             '/tools/quiz' => 200,
             // Staff read the frise too: StructureAccessChecker::isProgramTeacher() bypasses for them.
             $this->timelinePath => 200,
@@ -1018,6 +1027,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             Feature::Eco,
             Feature::WordCloud,
             Feature::Feedback,
+            Feature::CollaborativeDocuments,
         );
 
         // A 403 here would mean the role was refused before the feature was ever read, which is a
@@ -1030,6 +1040,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/my/shared-documents' => 404,
             '/messages' => 404,
             '/signup-lists' => 404,
+            '/my-collaborative-documents' => 404,
         ]);
 
         $this->assertScreens($this->teacher, [
@@ -1040,6 +1051,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/file-library' => 404,
             '/tools/word-cloud' => 404,
             '/feedbacks' => 404,
+            '/collaborative-documents' => 404,
             '/lesson-log' => 404,
             '/tools/gradebook' => 404,
             '/shares' => 404,

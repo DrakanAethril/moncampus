@@ -1,0 +1,14 @@
+{# The copies a share would make (CollaborativeDocumentSharer::plan()). #}
+{% if plan is null %}
+    {{ 'collabSharePreviewEmpty'|trans }}
+{% elseif plan is empty %}
+    <span data-warning>{{ 'collabShareNobodyMessage'|trans }}</span>
+{% else %}
+    <b>{{ 'collabSharePreviewCount'|trans({'%count%': plan|length}) }}</b>
+    <ul>
+        {% for planned in plan|slice(0, 12) %}
+            <li>{{ planned.label }}{% if planned.students|length > 1 or planned.label != (planned.students|first).lastFirstName|default('') %} : {{ planned.students|map(s => s.lastFirstName ?? s.username)|join(', ') }}{% endif %}</li>
+        {% endfor %}
+        {% if plan|length > 12 %}<li>{{ 'collabSharePreviewMore'|trans({'%count%': plan|length - 12}) }}</li>{% endif %}
+    </ul>
+{% endif %}

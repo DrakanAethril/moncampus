@@ -213,6 +213,15 @@ class AssignmentController extends AbstractController
     ): Response {
         $assignment = $this->findOrNotFound($id, $assignmentRepository, $programRepository);
 
+        // A collaborative document's travail has one source for its dates, title and members: its
+        // share (design/validated/collaborative-office-documents.md §7). Editing it here would set
+        // them apart again.
+        if (null !== $assignment->getCollaborativeDocumentShare()) {
+            $this->addFlash('info', 'collabAssignmentEditedInShareMessage');
+
+            return $this->redirectToRoute('app_collaborative_document_share_show', ['id' => $assignment->getCollaborativeDocumentShare()->getId()]);
+        }
+
         return $this->runWizard($request, $assignment, $entityManager, $programRepository, $lessonSessionRepository, $topicRepository, $userRepository, $groupBatchRepository, $uploadIntake, $fileUploadService);
     }
 

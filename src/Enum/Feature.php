@@ -53,6 +53,7 @@ enum Feature: string
     case Feedback = 'feedback';
     case Walls = 'walls';
     case SeatingPlans = 'seating_plans';
+    case CollaborativeDocuments = 'collaborative_documents';
     case TsfReferential = 'tsf_referential';
     case Game = 'game';
     case Portfolio = 'portfolio';
@@ -145,7 +146,7 @@ enum Feature: string
             self::Progression, self::SequenceLibrary, self::SequenceImport, self::CourseSpace,
             self::Video, self::Audio, self::FileLibrary, self::SharedDocuments,
             self::ContentSharing, self::Wiki, self::Documentation, self::Surveys,
-            self::ClassTools, self::WordCloud, self::Feedback, self::Walls, self::SeatingPlans, self::TsfReferential, self::Game,
+            self::ClassTools, self::WordCloud, self::Feedback, self::Walls, self::SeatingPlans, self::CollaborativeDocuments, self::TsfReferential, self::Game,
             self::Dossiers, self::Portfolio, self::OnlineCourses, self::LearningPaths, self::SeriousGames, self::QuizTournaments => FeatureFamily::Pedagogy,
 
             self::Timetable, self::TimetableSettings, self::EvaluationPlanning,
@@ -222,6 +223,7 @@ enum Feature: string
             self::Feedback => 'featureFeedbackLabel',
             self::Walls => 'featureWallsLabel',
             self::SeatingPlans => 'featureSeatingPlansLabel',
+            self::CollaborativeDocuments => 'featureCollaborativeDocumentsLabel',
             self::TsfReferential => 'featureTsfReferentialLabel',
             self::Game => 'featureGameLabel',
             self::Portfolio => 'featurePortfolioLabel',
@@ -389,6 +391,11 @@ enum Feature: string
             // opens it to the teachers. It is a line of its own rather than part of class_tools: a
             // plan names where each student sits, and an establishment decides for itself whether
             // its teachers keep that on the platform.
+
+            // « Documents collaboratifs » (design/validated/collaborative-office-documents.md) is named by
+            // no role either: the administrator tries it against the OnlyOffice server first. One line
+            // for both sides of the room, like the walls: a document is shared to a class, and its
+            // students open their copy from « Ressources ».
 
             // The CRM des inscriptions is named by no role either: it ships visible to the
             // administrator alone, and Gestion > Fonctionnalités opens it - to a role, or to the named

@@ -15,6 +15,7 @@ use App\Repository\AssignmentCompletionRepository;
 use App\Repository\AssignmentDismissalRepository;
 use App\Repository\AssignmentRepository;
 use App\Repository\AssignmentSubmissionRepository;
+use App\Repository\CollaborativeDocumentCopyRepository;
 use App\Repository\ProgramRepository;
 use App\Repository\QuizAttemptRepository;
 use App\Repository\SelfAssessmentRepository;
@@ -43,6 +44,7 @@ class StudentWorkBoard
         private readonly VideoWatchTracker $watchTracker,
         private readonly AccessConditionGate $accessGate,
         private readonly SurveyTargetRepository $surveyTargetRepository,
+        private readonly CollaborativeDocumentCopyRepository $collaborativeDocumentCopyRepository,
     ) {
     }
 
@@ -108,6 +110,16 @@ class StudentWorkBoard
         }
         $surveyDates = $this->surveyTargetRepository->findRespondedDatesForUser(array_values($campaigns), $student);
 
+        // A collaborative document's hand-in is the student's copy, frozen: nothing is written for it,
+        // it is read (design/validated/collaborative-office-documents.md §7). Reopened, it is due again.
+        $shares = [];
+        foreach ($assignments as $assignment) {
+            if (null !== $assignment->getCollaborativeDocumentShare()) {
+                $shares[(int) $assignment->getCollaborativeDocumentShare()->getId()] = $assignment->getCollaborativeDocumentShare();
+            }
+        }
+        $frozenDates = $this->collaborativeDocumentCopyRepository->findFrozenDatesForStudent(array_values($shares), $student);
+
         $items = [];
         foreach ($assignments as $assignment) {
             $id = $assignment->getId();
@@ -117,7 +129,7 @@ class StudentWorkBoard
             $dismissedProductionIds = array_flip(array_filter($dismissedHere, static fn (?int $productionId): bool => null !== $productionId));
 
             $expectations = $this->expectationsOf($assignment, $submissions[$id] ?? [], $now, \in_array(null, $dismissedHere, true), $dismissedProductionIds);
-            $finishedAt = $this->finishedAt($assignment, $student, $expectations, $attempts, $doneDates, $validationDates, $surveyDates);
+            $finishedAt = $this->finishedAt($assignment, $student, $expectations, $attempts, $doneDates, $validationDates, $surveyDates, $frozenDates);
             $item = $this->itemOf($assignment, $expectations, $finishedAt, \in_array(null, $dismissedHere, true), $now);
 
             if (null !== $item) {
@@ -272,8 +284,10 @@ class StudentWorkBoard
      * @param array<int, list<QuizAttempt>>    $attempts
      * @param array<int, \DateTimeImmutable>   $doneDates
      * @param array<int, \DateTimeImmutable>   $validationDates
+     * @param array<int, \DateTimeImmutable>   $surveyDates
+     * @param array<int, \DateTimeImmutable>   $frozenDates
      */
-    private function finishedAt(Assignment $assignment, User $student, array $expectations, array $attempts, array $doneDates, array $validationDates, array $surveyDates = []): ?\DateTimeImmutable
+    private function finishedAt(Assignment $assignment, User $student, array $expectations, array $attempts, array $doneDates, array $validationDates, array $surveyDates = [], array $frozenDates = []): ?\DateTimeImmutable
     {
         if ($assignment->expectsSubmission()) {
             $dates = [];
@@ -323,6 +337,10 @@ class StudentWorkBoard
         // answering it, and the response rate would lie for good (surveys.md §7.7).
         if (null !== $assignment->getSurveyCampaign()) {
             return $surveyDates[(int) $assignment->getSurveyCampaign()->getId()] ?? null;
+        }
+
+        if (null !== $assignment->getCollaborativeDocumentShare()) {
+            return $frozenDates[(int) $assignment->getCollaborativeDocumentShare()->getId()] ?? null;
         }
 
         return $doneDates[$assignment->getId()] ?? null;

@@ -1,0 +1,120 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+
+{# « Partager à des élèves » (§9): a class, a distribution, three dates, the instructions, a travail
+   à faire or not - and the preview of the copies it will make, from the plan the share follows. #}
+{% block title %}{{ 'collabShareTitle'|trans }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'collabNavLabel'|trans, url: path('app_collaborative_documents')},
+        {label: document.title, url: path('app_collaborative_document_show', {id: document.id})},
+        {label: 'collabShareTitle'|trans, url: path('app_collaborative_document_share_new', {id: document.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'collabShareTitle'|trans }}{% endblock %}
+
+{% block main %}
+    {% set program = values.program|default('') %}
+    {% set distribution = values.distribution|default('whole_class') %}
+    {% set picked = values.students|default([]) %}
+    <section class="cm-cd-card">
+        {% if classes is empty %}
+            <p class="cm-cd-empty">{{ 'collabShareNoClass'|trans }}</p>
+        {% else %}
+            <form method="post" class="cm-cd-form" action="{{ path('app_collaborative_document_share_new', {id: document.id}) }}"
+                data-controller="collab-share-form"
+                data-collab-share-form-preview-url-value="{{ path('app_collaborative_document_share_preview', {id: document.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('collaborative-document') }}">
+                {% if error %}<p class="cm-cd-error" role="alert">{{ error|trans }}</p>{% endif %}
+
+                <label class="cm-cd-field">
+                    <span>{{ 'collabShareProgramFieldLabel'|trans }}</span>
+                    <select class="cm-input" name="program" required data-collab-share-form-target="program" data-action="collab-share-form#refresh">
+                        <option value="">{{ 'collabShareProgramPlaceholder'|trans }}</option>
+                        {% for class in classes %}
+                            <option value="{{ class.id }}" {{ program == class.id ~ '' ? 'selected' }}>{{ class.displayShortName }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+
+                <fieldset class="cm-cd-field">
+                    <legend>{{ 'collabShareDistributionFieldLabel'|trans }}</legend>
+                    <div class="cm-cd-choices">
+                        {% for case in distributions %}
+                            <label class="cm-cd-choice">
+                                <input type="radio" name="distribution" value="{{ case.value }}" {{ distribution == case.value ? 'checked' }} data-collab-share-form-target="distribution" data-action="collab-share-form#refresh">
+                                <span><b>{{ case.labelKey|trans }}</b><small>{{ case.hintKey|trans }}</small></span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+
+                {% for class in classes %}
+                    <div data-collab-share-form-target="batches" data-program="{{ class.id }}" hidden>
+                        <label class="cm-cd-field">
+                            <span>{{ 'collabShareGroupBatchFieldLabel'|trans }}</span>
+                            {% set batches = batchesByProgram[class.id]|default([]) %}
+                            {% if batches is empty %}
+                                <p class="cm-cd-hint">{{ 'collabShareNoGroupBatch'|trans }}</p>
+                            {% else %}
+                                <select class="cm-input" name="groupBatch" data-action="collab-share-form#refresh" disabled>
+                                    <option value="">{{ 'collabShareGroupBatchPlaceholder'|trans }}</option>
+                                    {% for batch in batches %}
+                                        <option value="{{ batch.id }}" {{ values.groupBatch|default('') == batch.id ~ '' ? 'selected' }}>{{ batch.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% endif %}
+                        </label>
+                    </div>
+                    <fieldset class="cm-cd-field" data-collab-share-form-target="students" data-program="{{ class.id }}" hidden>
+                        <legend>{{ 'collabShareStudentsFieldLabel'|trans }}</legend>
+                        <div class="cm-cd-toggles">
+                            {% for student in studentsByProgram[class.id]|default([]) %}
+                                <label><input type="checkbox" name="students[]" value="{{ student.id }}" {{ (student.id ~ '') in picked ? 'checked' }} data-action="collab-share-form#refresh" disabled>{{ student.lastFirstName ?? student.username }}</label>
+                            {% else %}
+                                <p class="cm-cd-hint">{{ 'collabShareNoStudent'|trans }}</p>
+                            {% endfor %}
+                        </div>
+                    </fieldset>
+                {% endfor %}
+
+                <div class="cm-cd-pair">
+                    <label class="cm-cd-field">
+                        <span>{{ 'collabOpensAtFieldLabel'|trans }}</span>
+                        <input class="cm-input" type="datetime-local" name="opensAt" value="{{ values.opensAt|default('') }}">
+                        <small class="cm-cd-hint">{{ 'collabOpensAtHint'|trans }}</small>
+                    </label>
+                    <label class="cm-cd-field">
+                        <span>{{ 'collabEditableUntilFieldLabel'|trans }}</span>
+                        <input class="cm-input" type="datetime-local" name="editableUntil" value="{{ values.editableUntil|default('') }}">
+                        <small class="cm-cd-hint">{{ 'collabEditableUntilHint'|trans }}</small>
+                    </label>
+                    <label class="cm-cd-field">
+                        <span>{{ 'collabClosesAtFieldLabel'|trans }}</span>
+                        <input class="cm-input" type="datetime-local" name="closesAt" value="{{ values.closesAt|default('') }}">
+                        <small class="cm-cd-hint">{{ 'collabClosesAtHint'|trans }}</small>
+                    </label>
+                </div>
+
+                <label class="cm-cd-field">
+                    <span>{{ 'collabInstructionsFieldLabel'|trans }}</span>
+                    <textarea class="cm-input" name="instructions" rows="3" maxlength="1000">{{ values.instructions|default('') }}</textarea>
+                </label>
+
+                <label class="cm-cd-check">
+                    <input type="checkbox" name="asAssignment" value="1" {{ values.asAssignment|default(false) ? 'checked' }}>
+                    <span>{{ 'collabAsAssignmentFieldLabel'|trans }}<small>{{ 'collabAsAssignmentHint'|trans }}</small></span>
+                </label>
+
+                <div class="cm-cd-preview" data-collab-share-form-target="preview" aria-live="polite">{{ 'collabSharePreviewEmpty'|trans }}</div>
+
+                <div class="cm-cd-actions">
+                    <twig:Cm:Button variant="primary" type="submit">{{ 'collabShareSubmitAction'|trans }}</twig:Cm:Button>
+                    <twig:Cm:Button variant="outline" href="{{ path('app_collaborative_document_show', {id: document.id}) }}">{{ 'collabCancelAction'|trans }}</twig:Cm:Button>
+                </div>
+            </form>
+        {% endif %}
+    </section>
+{% endblock %}

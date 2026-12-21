@@ -16,6 +16,7 @@ use App\Repository\PlatformActivityRepository;
 use App\Repository\QuizAttemptEventRepository;
 use App\Repository\SeriousGameCometRepository;
 use App\Repository\SeriousGameSessionRepository;
+use App\Service\CollaborativeDocument\CollaborativeDocumentPurger;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -110,6 +111,7 @@ class PurgePlatformActivityCommand extends Command
         private readonly McpUploadSlotRepository $uploadSlots,
         private readonly SeriousGameSessionRepository $seriousGameSessions,
         private readonly SeriousGameCometRepository $seriousGameComets,
+        private readonly CollaborativeDocumentPurger $collaborativeDocuments,
     ) {
         parent::__construct();
     }
@@ -176,6 +178,8 @@ class PurgePlatformActivityCommand extends Command
                 (int) $this->learningPathEnrollments->createQueryBuilder('e')->select('COUNT(e.id)')->where('e.lastActivityAt < :threshold')->setParameter('threshold', $learningPathThreshold)->getQuery()->getSingleScalarResult(),
                 $learningPathThreshold->format('d/m/Y'),
             ));
+            $collaborative = $this->collaborativeDocuments->purge(new \DateTimeImmutable(), true);
+            $io->info(\sprintf('%d partage(s) et %d document(s) collaboratifs supprimés seraient effacés.', $collaborative['shares'], $collaborative['documents']));
 
             return Command::SUCCESS;
         }
@@ -213,6 +217,11 @@ class PurgePlatformActivityCommand extends Command
         $seriousGameSessions = $this->seriousGameSessions->purgeInactiveSince($seriousGameThreshold);
         $seriousGameComets = $this->seriousGameComets->purgeInactiveSince($seriousGameThreshold);
         $io->success(\sprintf('%d séance(s) et %d comète(s) de serious games inactives depuis le %s supprimée(s).', $seriousGameSessions, $seriousGameComets, $seriousGameThreshold->format('d/m/Y')));
+
+        // Two years after their freeze, the copies of a deleted share; a deleted document once
+        // none of its shares is left (design/validated/collaborative-office-documents.md §5).
+        $collaborative = $this->collaborativeDocuments->purge(new \DateTimeImmutable());
+        $io->success(\sprintf('%d partage(s) et %d document(s) collaboratifs supprimés effacé(s).', $collaborative['shares'], $collaborative['documents']));
 
         return Command::SUCCESS;
     }

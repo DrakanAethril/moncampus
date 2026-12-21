@@ -1,0 +1,47 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+
+{# Ressources › « Documents collaboratifs » (§9): the copies a student may open now. #}
+{% block title %}{{ 'collabNavLabel'|trans }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [{label: 'collabNavLabel'|trans, url: path('app_my_collaborative_documents')}]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'collabNavLabel'|trans }}{% endblock %}
+
+{% block main %}
+    {% set moment = 'collabMomentPattern'|trans %}
+    <section class="cm-cd-card cm-cd-card--flush">
+        {% for row in rows %}
+            {% set copy = row.copy %}
+            {% set share = copy.share %}
+            {% set teammates = copy.students|filter(s => s != app.user) %}
+            <div class="cm-cd-row">
+                {{ cd.kind(copy.officeFile.type) }}
+                <div>
+                    <a class="cm-cd-row__name" href="{{ path('app_collaborative_document_copy', {id: copy.id}) }}" data-turbo="false">{{ share.document.title }}</a>
+                    <div class="cm-cd-row__meta">
+                        {{ share.program.displayShortName }}
+                        {% if teammates is not empty %} · {{ 'collabTeammatesLabel'|trans({'%names%': teammates|map(s => s.displayName ?? s.username)|join(', ')}) }}{% endif %}
+                        ·
+                        {% if row.mode.value == 'view' %}
+                            {{ copy.officeFile.frozenAt ? 'collabFrozenOnLabel'|trans({'%moment%': copy.officeFile.frozenAt|localized_date(moment)}) : 'collabReadOnlyLabel'|trans }}
+                        {% elseif share.editableUntil %}
+                            {{ 'collabEditableUntilShort'|trans({'%moment%': share.editableUntil|localized_date(moment)}) }}
+                        {% else %}
+                            {{ 'collabEditableLabel'|trans }}
+                        {% endif %}
+                    </div>
+                    {% if share.instructions %}<div class="cm-cd-row__meta">{{ share.instructions }}</div>{% endif %}
+                </div>
+                <div class="cm-cd-row__side">
+                    {% if row.assignment %}<twig:Cm:Badge tone="blue">{{ 'collabToHandInBadge'|trans }}</twig:Cm:Badge>{% endif %}
+                    <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_copy', {id: copy.id}) }}" data-turbo="false">{{ 'collabOpenAction'|trans }}</twig:Cm:Button>
+                </div>
+            </div>
+        {% else %}
+            <p class="cm-cd-empty">{{ 'collabStudentNone'|trans }}</p>
+        {% endfor %}
+    </section>
+{% endblock %}

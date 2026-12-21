@@ -105,6 +105,7 @@ class ObjectStore
         'class-board-photos' => 'class-board-photo',
         'walls' => 'wall',
         'teacher-dossiers' => 'teacher-dossier',
+        'collaborative-documents' => 'collaborative-document',
     ];
 
     public function __construct(

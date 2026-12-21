@@ -1,0 +1,76 @@
+{% extends 'collaborative_document/_layout.html.twig' %}
+{% import 'collaborative_document/_layout.html.twig' as cd %}
+
+{# « Mes documents » (§9): one's documents and those one co-writes; filtered by a class, the shares
+   made to it. #}
+{% block title %}{{ 'collabNavLabel'|trans }}{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [{label: 'collabNavLabel'|trans, url: path('app_collaborative_documents')}]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'collabNavLabel'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <twig:Cm:Button variant="primary" href="{{ path('app_collaborative_document_new') }}"><twig:ux:icon name="plus" width="16" height="16"/>{{ 'collabDocumentNewAction'|trans }}</twig:Cm:Button>
+{% endblock %}
+
+{% block main %}
+    {% set short = 'collabShortMomentPattern'|trans %}
+    {% if not configured %}{{ cd.not_configured() }}{% endif %}
+
+    <div class="cm-cd-intro">
+        <p>{{ 'collabListIntro'|trans }}</p>
+        {% if programs is not empty %}
+            <form method="get" action="{{ path('app_collaborative_documents') }}">
+                <label class="visually-hidden" for="cd-class">{{ 'collabFilterLabel'|trans }}</label>
+                <select id="cd-class" class="cm-input" name="class" data-controller="auto-submit" data-action="change->auto-submit#submit">
+                    <option value="">{{ 'collabFilterAll'|trans }}</option>
+                    {% for choice in programs %}
+                        <option value="{{ choice.id }}" {{ program and program.id == choice.id ? 'selected' }}>{{ choice.displayShortName }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+        {% endif %}
+    </div>
+
+    {% if program %}
+        <section class="cm-cd-card cm-cd-card--flush">
+            {% for share in classShares %}
+                <div class="cm-cd-row">
+                    {{ cd.kind(share.document.officeFile.type) }}
+                    <div>
+                        <a class="cm-cd-row__name" href="{{ path('app_collaborative_document_share_show', {id: share.id}) }}">{{ share.document.title }}</a>
+                        <div class="cm-cd-row__meta">{{ share.distribution.labelKey|trans }} · {{ 'collabCopyCount'|trans({'%count%': share.copies|length}) }} · {{ 'collabSharedByLabel'|trans({'%name%': share.author.displayName ?? share.author.username}) }}</div>
+                    </div>
+                    <div class="cm-cd-row__side"><twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_share_show', {id: share.id}) }}">{{ 'collabFollowAction'|trans }}</twig:Cm:Button></div>
+                </div>
+            {% else %}
+                <p class="cm-cd-empty">{{ 'collabNoShareForClass'|trans }}</p>
+            {% endfor %}
+        </section>
+    {% else %}
+        <section class="cm-cd-card cm-cd-card--flush">
+            {% for document in documents %}
+                {% set shares = sharesByDocument[document.id]|default([]) %}
+                <div class="cm-cd-row">
+                    {{ cd.kind(document.officeFile.type) }}
+                    <div>
+                        <a class="cm-cd-row__name" href="{{ path('app_collaborative_document_show', {id: document.id}) }}">{{ document.title }}</a>
+                        <div class="cm-cd-row__meta">
+                            {% if not document.isOwnedBy(app.user) %}{{ 'collabOwnedByLabel'|trans({'%name%': document.owner.displayName ?? document.owner.username}) }} · {% endif %}
+                            {{ 'collabShareCount'|trans({'%count%': shares|length}) }} ·
+                            {{ 'collabLastSavedLabel'|trans({'%moment%': (document.officeFile.lastSavedAt ?? document.createdAt)|localized_date(short)}) }}
+                        </div>
+                    </div>
+                    <div class="cm-cd-row__side">
+                        <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_edit', {id: document.id}) }}" data-turbo="false">{{ 'collabOpenAction'|trans }}</twig:Cm:Button>
+                        <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_collaborative_document_share_new', {id: document.id}) }}">{{ 'collabShareAction'|trans }}</twig:Cm:Button>
+                    </div>
+                </div>
+            {% else %}
+                <p class="cm-cd-empty">{{ 'collabNoDocument'|trans }}</p>
+            {% endfor %}
+        </section>
+    {% endif %}
+{% endblock %}

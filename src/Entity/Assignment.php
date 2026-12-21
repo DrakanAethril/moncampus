@@ -173,6 +173,16 @@ class Assignment implements AccessConditionHost
     private ?SurveyCampaign $surveyCampaign = null;
 
     /**
+     * The collaborative document share this assignment hands in, for the CollaborativeDocument
+     * nature - and only it (design/validated/collaborative-office-documents.md §7). Same shape as
+     * $surveyCampaign: the share carries the dates, the copies and the members, and the proof of
+     * completion is the student's copy frozen, read by App\Service\StudentWorkBoard.
+     */
+    #[ORM\ManyToOne(targetEntity: CollaborativeDocumentShare::class)]
+    #[ORM\JoinColumn(name: 'collaborative_document_share_id', nullable: true, onDelete: 'SET NULL')]
+    private ?CollaborativeDocumentShare $collaborativeDocumentShare = null;
+
+    /**
      * The gradebook evaluation the student must estimate, for the SelfAssessment nature - and only
      * it. Same shape as $quizInstance above: the assignment designates the object the student opens,
      * without owning it.
@@ -659,6 +669,18 @@ class Assignment implements AccessConditionHost
     public function setSurveyCampaign(?SurveyCampaign $surveyCampaign): static
     {
         $this->surveyCampaign = $surveyCampaign;
+
+        return $this;
+    }
+
+    public function getCollaborativeDocumentShare(): ?CollaborativeDocumentShare
+    {
+        return $this->collaborativeDocumentShare;
+    }
+
+    public function setCollaborativeDocumentShare(?CollaborativeDocumentShare $share): static
+    {
+        $this->collaborativeDocumentShare = $share;
 
         return $this;
     }

@@ -68,6 +68,9 @@ final class PlatformSchedule implements ScheduleProviderInterface
         // The UFA's reminder batches, sent at the platform's pace: what makes a batch survive the
         // tab that launched it. Outside the sending hours a pass does nothing.
         'app:ufa:reminder-batches:send' => '* * * * *',
+        // The collaborative documents: the copies whose editing has ended frozen, the checkpoints
+        // of long sessions, the presence OnlyOffice no longer confirms.
+        'app:collaborative-documents:advance' => '* * * * *',
         // The hypervisors' badges and the address ranges, refreshed off the page render. Offset
         // from each other so the two never start in the same minute.
         'app:proxmox:check' => '*/5 * * * *',

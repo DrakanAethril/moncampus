@@ -8,6 +8,8 @@
    The row's three acts are inline rather than behind a kebab, because that is what every other row of
    this screen does - a folder row that hid its actions in a menu would read as a different table. #}
 <tr data-folder-id="{{ row.folder.id }}" data-name="{{ row.folder.name }}" draggable="true">
+    {# The listing's tick column, left empty: a folder is never deleted with the séquences. #}
+    {% if pickColumn|default(false) %}<td></td>{% endif %}
     <td>
         <span class="cm-seqlib__foldername">
             <span class="cm-seqlib__node-ico" aria-hidden="true">

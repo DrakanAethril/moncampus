@@ -30,6 +30,14 @@
         <ini name="memory_limit" value="1G" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- A configured OnlyOffice nobody answers: the functional tests sign callbacks with this
+             secret and mock every request to the server. Forced, because the dev container carries
+             its own ONLYOFFICE_* in its environment once the dev server is set up, and a real
+             environment variable wins over .env.test. -->
+        <env name="ONLYOFFICE_PUBLIC_URL" value="https://office.test" force="true" />
+        <env name="ONLYOFFICE_INTERNAL_URL" value="http://onlyoffice.internal" force="true" />
+        <env name="ONLYOFFICE_CALLBACK_BASE_URL" value="http://formatool.internal" force="true" />
+        <env name="ONLYOFFICE_JWT_SECRET" value="test-onlyoffice-secret" force="true" />
     </php>
 
     <testsuites>
