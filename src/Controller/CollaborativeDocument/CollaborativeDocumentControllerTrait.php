@@ -8,6 +8,7 @@ use App\Entity\CollaborativeDocument;
 use App\Entity\CollaborativeDocumentCopy;
 use App\Entity\CollaborativeDocumentShare;
 use App\Entity\User;
+use App\Service\PostValue;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Mercure\Authorization;
@@ -54,7 +55,7 @@ trait CollaborativeDocumentControllerTrait
 
     private function assertToken(Request $request): void
     {
-        if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, $request->request->getString('_token'))) {
+        if (!$this->isCsrfTokenValid(self::CSRF_TOKEN_ID, PostValue::string($request, '_token'))) {
             throw $this->createAccessDeniedException('Invalid CSRF token.');
         }
     }
