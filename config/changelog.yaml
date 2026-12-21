@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.21'
+      date: '2026-12-21'
+      summary: "Les documents collaboratifs arrivent en essai auprès de l'administration : un enseignant crée un document Word ou Excel et le partage à une classe, dont les élèves l'écrivent à plusieurs en même temps dans le navigateur. La bibliothèque de séquences permet aussi d'en supprimer plusieurs à la fois."
+      entries:
+          - type: nouveaute
+            title: "Documents collaboratifs, en essai : des documents Word et Excel écrits à plusieurs, en temps réel, dans le navigateur"
+            detail: "L'enseignant partage un document à une classe, en un exemplaire pour toute la classe, par groupe ou par élève, avec des dates d'ouverture et de fin ; il peut en faire un travail à faire, dont l'exemplaire figé à l'échéance est le rendu."
+          - type: nouveaute
+            title: "Bibliothèque de séquences : suppression définitive depuis la liste, une séquence à la fois ou plusieurs par sélection"
     - version: '2026.12.17.4'
       date: '2026-12-17'
       summary: "Les feedbacks, toujours en essai auprès de l'administration, se partagent désormais avec des collègues, qui peuvent les consulter, les projeter et les modifier comme un tableau virtuel."
