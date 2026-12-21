@@ -742,7 +742,11 @@ upload or session is lost. Then:
    answer 404 to `/office/` on Formatool's public name, and the VM's firewall accept them from
    Formatool's server only.
 3. **Try the load** before opening the feature (« lot 0 » of the spec): 25 sessions in writing at
-   once on one VM, a class's worth, with the editor still answering.
+   once on one VM, a class's worth, with the editor still answering. `tests/load/onlyoffice-load.js`
+   (Playwright, outside the image) opens the sessions on one document, each typing its own marker,
+   then checks the saved file holds them all - a session opened read-only could not have written
+   its own. Spread it over several machines (`MODE=sessions`, five per machine): one browser cannot
+   carry 25 editors. Its header gives the three commands.
 4. **Open it** in Gestion › Fonctionnalités: `collaborative_documents` is off for every role, the
    administrators excepted.
 
