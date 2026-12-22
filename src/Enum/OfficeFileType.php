@@ -61,9 +61,9 @@ enum OfficeFileType: string
     public static function fromModelFilename(string $filename): ?self
     {
         return match (strtolower(pathinfo($filename, \PATHINFO_EXTENSION))) {
-            'docx', 'odt' => self::Word,
-            'xlsx', 'ods', 'csv' => self::Cell,
-            'pptx', 'odp' => self::Slide,
+            'docx', 'doc', 'odt' => self::Word,
+            'xlsx', 'xls', 'ods', 'csv' => self::Cell,
+            'pptx', 'ppt', 'odp' => self::Slide,
             default => null,
         };
     }

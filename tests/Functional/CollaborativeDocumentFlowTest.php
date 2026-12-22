@@ -283,6 +283,27 @@ final class CollaborativeDocumentFlowTest extends FunctionalTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
+    /** An Excel 97-2003 workbook, the real binary: the upload rule has to recognise it too. */
+    public function testADocumentStartsFromAnOlderOfficeModel(): void
+    {
+        $asked = [];
+        $this->converterAnswers(static function (string $method, string $url, array $options) use (&$asked): MockResponse {
+            if ('POST' !== $method) {
+                return new MockResponse("PK\x03\x04 converted");
+            }
+            $body = json_decode(\is_string($options['body'] ?? null) ? $options['body'] : '', true);
+            $asked[] = \is_array($body) ? [$body['filetype'], $body['outputtype']] : null;
+
+            return new MockResponse('{"endConvert":true,"fileUrl":"https://office.test/cache/converted.xlsx"}');
+        });
+
+        $this->client->loginUser($this->teacher);
+        $document = $this->createFromModel('Budget 2003.xls', (string) file_get_contents(__DIR__.'/../Fixtures/legacy-workbook.xls'));
+        self::assertSame(OfficeFileType::Cell, $document->getOfficeFile()->getType());
+        self::assertSame("PK\x03\x04 converted", static::getContainer()->get(OfficeFileStorage::class)->read($document->getOfficeFile()->getStorageKey()));
+        self::assertSame([['xls', 'xlsx']], $asked);
+    }
+
     public function testACsvModelIsMadeAWorkbookWithoutAskingOnlyOffice(): void
     {
         $this->converterAnswers(static fn (): MockResponse => self::fail('A CSV asks OnlyOffice nothing.'));

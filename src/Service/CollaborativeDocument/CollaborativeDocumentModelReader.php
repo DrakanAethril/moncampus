@@ -19,7 +19,7 @@ use Psr\Log\LoggerInterface;
  * (design/validated/collaborative-office-documents.md §9):
  *
  * - .docx, .xlsx, .pptx: as they are;
- * - .odt, .ods, .odp: converted by OnlyOffice, once. The document lives in the Office format from
+ * - .doc, .xls, .ppt, .odt, .ods, .odp: converted by OnlyOffice, once. The document lives in the Office format from
  *   then on - what everything after it (copies, revisions, PDF export) is written for;
  * - .csv: made a workbook here (App\Service\OnlyOffice\CsvWorkbook), OnlyOffice not being asked.
  */
