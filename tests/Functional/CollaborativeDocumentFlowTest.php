@@ -12,11 +12,15 @@ use App\Entity\OfficeFileRevision;
 use App\Entity\Program;
 use App\Entity\User;
 use App\Enum\OfficeFileRevisionReason;
+use App\Enum\OfficeFileType;
 use App\Enum\VisibilityLevel;
 use App\Repository\OfficeFileRevisionRepository;
+use App\Service\CollaborativeDocument\CollaborativeDocumentModelReader;
+use App\Service\FileLibraryWriter;
 use App\Service\OnlyOffice\OfficeFileSaver;
 use App\Service\OnlyOffice\OfficeFileStorage;
 use App\Service\OnlyOffice\OnlyOfficeCommandClient;
+use App\Service\OnlyOffice\OnlyOfficeConverter;
 use App\Service\OnlyOffice\OnlyOfficeJwt;
 use App\Service\OnlyOffice\OnlyOfficeSettings;
 use App\Service\OnlyOffice\OnlyOfficeUrls;
@@ -25,6 +29,7 @@ use Psr\Log\NullLogger;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Lock\LockFactory;
 
 /**
@@ -239,6 +244,131 @@ final class CollaborativeDocumentFlowTest extends FunctionalTestCase
 
         $this->client->request('POST', "/collaborative-documents/$id/share", ['_token' => $this->csrfToken('collaborative-document')] + $empty);
         self::assertResponseStatusCodeSame(422);
+    }
+
+    /**
+     * A LibreOffice model is converted by OnlyOffice, which reads it on a signed address of ours and
+     * hands the result back on its own.
+     */
+    public function testADocumentStartsFromALibreOfficeModel(): void
+    {
+        $requests = [];
+        $this->converterAnswers(static function (string $method, string $url, array $options) use (&$requests): MockResponse {
+            $body = json_decode(\is_string($options['body'] ?? null) ? $options['body'] : '', true);
+            $requests[] = \is_array($body) ? $body : $url;
+
+            return 'POST' === $method
+                ? new MockResponse('{"endConvert":true,"fileUrl":"https://office.test/cache/converted.pptx"}')
+                : new MockResponse("PK\x03\x04 converted");
+        });
+
+        $this->client->loginUser($this->teacher);
+        $document = $this->createFromModel('Exposé.odp', $this->openDocument('presentation'));
+        self::assertSame(OfficeFileType::Slide, $document->getOfficeFile()->getType());
+        self::assertSame("PK\x03\x04 converted", static::getContainer()->get(OfficeFileStorage::class)->read($document->getOfficeFile()->getStorageKey()));
+
+        self::assertCount(2, $requests);
+        self::assertIsArray($requests[0]);
+        self::assertSame(['odp', 'pptx'], [$requests[0]['filetype'], $requests[0]['outputtype']]);
+        self::assertSame('http://onlyoffice.internal/cache/converted.pptx', $requests[1]);
+
+        // The address the model was handed out on: that object, signed, and no other.
+        $url = $requests[0]['url'];
+        self::assertIsString($url);
+        self::assertStringStartsWith('http://formatool.internal/office/files/model?', $url);
+        $path = substr($url, \strlen('http://formatool.internal'));
+        $this->client->request('GET', $path);
+        self::assertResponseIsSuccessful();
+        $this->client->request('GET', (string) preg_replace('#key=[^&]+#', 'key=avatars%2F1.png', $path));
+        self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testACsvModelIsMadeAWorkbookWithoutAskingOnlyOffice(): void
+    {
+        $this->converterAnswers(static fn (): MockResponse => self::fail('A CSV asks OnlyOffice nothing.'));
+
+        $this->client->loginUser($this->teacher);
+        $workbook = $this->createFromModel('Effectifs.csv', "Ville;CP\nBourg;01000\n");
+        self::assertSame(OfficeFileType::Cell, $workbook->getOfficeFile()->getType());
+    }
+
+    public function testALibraryFileRenamedWithoutItsExtensionIsStillAModel(): void
+    {
+        $container = static::getContainer();
+        $node = $container->get(FileLibraryWriter::class)->write($this->teacher, null, 'effectifs.csv', "Ville;CP\nBourg;01000\n");
+        $node->setName('Effectifs de la rentrée');
+        $this->em()->flush();
+
+        $model = $container->get(CollaborativeDocumentModelReader::class)->read($node);
+        self::assertSame(OfficeFileType::Cell, $model['type']);
+        self::assertStringStartsWith('PK', $model['bytes']);
+    }
+
+    public function testAModelOnlyOfficeCannotConvertIsSaidOnTheForm(): void
+    {
+        $this->converterAnswers(static fn (): MockResponse => new MockResponse('{"error":-3}'));
+
+        $this->client->loginUser($this->teacher);
+        $this->submitModel('Illisible.odt', $this->openDocument('text'));
+        self::assertResponseStatusCodeSame(422);
+        self::assertStringContainsString('pas pu être converti', (string) $this->client->getResponse()->getContent());
+        self::assertNull($this->em()->getRepository(CollaborativeDocument::class)->findOneBy(['title' => 'Illisible']));
+    }
+
+    /** @param \Closure(string, string, array<string, mixed>): MockResponse $answer */
+    private function converterAnswers(\Closure $answer): void
+    {
+        $container = static::getContainer();
+        $container->set(OnlyOfficeConverter::class, new OnlyOfficeConverter(
+            new MockHttpClient($answer),
+            $container->get(OnlyOfficeSettings::class),
+            $container->get(OnlyOfficeJwt::class),
+            $container->get(OnlyOfficeUrls::class),
+            $container->get(OfficeFileStorage::class),
+        ));
+    }
+
+    private function createFromModel(string $name, string $bytes): CollaborativeDocument
+    {
+        $this->submitModel($name, $bytes);
+        self::assertResponseRedirects();
+
+        // Untitled, the document takes the model's name.
+        return $this->documentTitled(pathinfo($name, \PATHINFO_FILENAME));
+    }
+
+    private function submitModel(string $name, string $bytes): void
+    {
+        // The staging and the submission are two requests: the replaced services must outlive the first.
+        $this->client->disableReboot();
+        $path = (string) tempnam(sys_get_temp_dir(), 'model-test-');
+        file_put_contents($path, $bytes);
+        $this->client->request('GET', '/collaborative-documents/new');
+        $form = $this->client->getCrawler()->selectButton('Créer le document')->form()->getPhpValues();
+        $this->client->request('POST', '/uploads/stage', files: ['file' => new UploadedFile($path, $name, null, null, true)], server: [
+            'HTTP_X_CSRF_TOKEN' => $this->csrfToken('staged-upload'),
+        ]);
+        self::assertResponseIsSuccessful();
+        $staged = json_decode((string) $this->client->getResponse()->getContent(), true);
+        self::assertIsArray($staged);
+
+        self::assertIsArray($form['collaborative_document']);
+        $form['collaborative_document']['model'] = json_encode([$staged['token']]);
+        $this->client->request('POST', '/collaborative-documents/new', $form);
+    }
+
+    /** The smallest package that sniffs as an OpenDocument: its type, first and stored uncompressed. */
+    private function openDocument(string $kind): string
+    {
+        $path = (string) tempnam(sys_get_temp_dir(), 'odf-');
+        $zip = new \ZipArchive();
+        $zip->open($path, \ZipArchive::OVERWRITE);
+        $zip->addFromString('mimetype', 'application/vnd.oasis.opendocument.'.$kind);
+        $zip->setCompressionName('mimetype', \ZipArchive::CM_STORE);
+        $zip->addFromString('content.xml', '<office/>');
+        $zip->close();
+
+        return (string) file_get_contents($path);
     }
 
     private function em(): EntityManagerInterface
