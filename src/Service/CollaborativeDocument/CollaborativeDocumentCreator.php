@@ -16,8 +16,9 @@ use Doctrine\ORM\EntityManagerInterface;
 
 /**
  * « Nouveau document » (design/validated/collaborative-office-documents.md §9): blank, or a **copy**
- * of a model - a .docx or a .xlsx of the teacher's library, or one sent from their computer. The
- * model's type decides: a spreadsheet model makes a spreadsheet whatever was ticked.
+ * of a model of the teacher's library, or one sent from their computer (which formats, and how each is
+ * read: CollaborativeDocumentModelReader). The model's type decides: a spreadsheet model makes a
+ * spreadsheet whatever was ticked.
  *
  * Copied, never linked: writing in the document never touches the model, and changing the model
  * afterwards changes nothing here.
@@ -26,16 +27,16 @@ final class CollaborativeDocumentCreator
 {
     public function __construct(
         private readonly OfficeFileSaver $saver,
-        private readonly UploadIntake $uploads,
+        private readonly CollaborativeDocumentModelReader $models,
         private readonly EntityManagerInterface $entityManager,
     ) {
     }
 
+    /** @throws CollaborativeDocumentRefused when the model cannot be one, or could not be converted */
     public function create(User $owner, string $title, OfficeFileType $type, StagedUpload|FileLibraryNode|null $model = null): CollaborativeDocument
     {
         if (null !== $model) {
-            $type = OfficeFileType::fromFilename(UploadIntake::originalName($model)) ?? throw new \InvalidArgumentException('The model is neither a .docx nor a .xlsx.');
-            $bytes = (string) file_get_contents($this->uploads->asLocalFile($model)->getPathname());
+            ['type' => $type, 'bytes' => $bytes] = $this->models->read($model);
         } else {
             $bytes = BlankOfficeDocument::bytes($type);
         }

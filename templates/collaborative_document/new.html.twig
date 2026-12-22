@@ -1,7 +1,7 @@
 {% extends 'collaborative_document/_layout.html.twig' %}
 {% import 'collaborative_document/_layout.html.twig' as cd %}
 
-{# « Nouveau document » (§9): a title, Word or Excel, blank or from a model. #}
+{# « Nouveau document » (§9): a title, Word, Excel or PowerPoint, blank or from a model. #}
 {% block title %}{{ 'collabDocumentNewAction'|trans }}{% endblock %}
 
 {% block page_breadcrumb %}
@@ -19,7 +19,14 @@
         {{ form_start(form, {attr: {class: 'cm-cd-form'}}) }}
             {{ form_row(form.title) }}
             {{ form_row(form.type) }}
-            {{ form_row(form.model) }}
+            {# Part by part: the picker is a hidden field to Symfony, whose form_row() draws the widget
+               alone - no label, no help, and a refused model with no word of why. #}
+            <div class="mb-3">
+                {{ form_label(form.model) }}
+                {{ form_widget(form.model) }}
+                {{ form_help(form.model) }}
+                {{ form_errors(form.model) }}
+            </div>
             <p class="cm-cd-hint">{{ 'collabDocumentNewHint'|trans }}</p>
             <div class="cm-cd-actions">
                 <twig:Cm:Button variant="primary" type="submit">{{ 'collabDocumentCreateAction'|trans }}</twig:Cm:Button>

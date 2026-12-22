@@ -408,11 +408,12 @@ final class UploadPolicy
 
     /**
      * The model of a collaborative document (design/validated/collaborative-office-documents.md §9):
-     * what OnlyOffice edits natively, a text document or a spreadsheet, and nothing else.
+     * what OnlyOffice edits natively, the LibreOffice formats it converts, and a CSV. The pairing
+     * with the type each one makes is App\Enum\OfficeFileType::fromModelFilename().
      */
     public static function officeModels(): self
     {
-        return self::platform()->restrictTo('docx', 'xlsx');
+        return self::platform()->restrictTo('docx', 'xlsx', 'pptx', 'odt', 'ods', 'odp', 'csv');
     }
 
     /** Audio recordings and video resources - the one narrowing that keeps the full ceiling. */

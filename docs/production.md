@@ -711,8 +711,8 @@ Notes:
 
 ## Collaborative documents: the OnlyOffice server
 
-« Documents collaboratifs » (design/validated/collaborative-office-documents.md) opens Word and Excel
-documents in **OnlyOffice Docs Community Edition**, installed on its own VM (`office`). Nothing else
+« Documents collaboratifs » (design/validated/collaborative-office-documents.md) opens Word, Excel
+and PowerPoint documents in **OnlyOffice Docs Community Edition**, installed on its own VM (`office`). Nothing else
 is needed: no licence, no outside service, no plugin. Four variables in `.env.prod.local`, the same
 on the `php` and `worker` services:
 
@@ -722,7 +722,7 @@ ONLYOFFICE_PUBLIC_URL=https://office.example.org
 # The address Formatool calls OnlyOffice on (command and conversion services, saved files), on the
 # local network. Every download address OnlyOffice hands back is rewritten onto this one.
 ONLYOFFICE_INTERNAL_URL=http://10.0.0.20
-# The address OnlyOffice calls Formatool back on, on the local network: /office/files/{id} and
+# The address OnlyOffice calls Formatool back on, on the local network: /office/files/* and
 # /office/callback/{id}. Never the public one.
 ONLYOFFICE_CALLBACK_BASE_URL=http://10.0.0.10
 # The JWT secret of the VM (local.json, services.CoAuthoring.secret.{inbox,outbox,session}.string).

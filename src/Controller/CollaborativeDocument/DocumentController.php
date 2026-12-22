@@ -20,6 +20,7 @@ use App\Service\ClassBoard\ClassBoardPrograms;
 use App\Service\CollaborativeDocument\CollaborativeDocumentContributions;
 use App\Service\CollaborativeDocument\CollaborativeDocumentCreator;
 use App\Service\CollaborativeDocument\CollaborativeDocumentLive;
+use App\Service\CollaborativeDocument\CollaborativeDocumentRefused;
 use App\Service\FormValue;
 use App\Service\OnlyOffice\OfficeFileStorage;
 use App\Service\OnlyOffice\OnlyOfficeConfigBuilder;
@@ -27,7 +28,6 @@ use App\Service\OnlyOffice\OnlyOfficeSettings;
 use App\Service\PostValue;
 use App\Service\QueryValue;
 use App\Service\StagedUpload;
-use App\Service\UploadIntake;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\ExpressionLanguage\Expression;
@@ -112,15 +112,17 @@ class DocumentController extends AbstractController
             $model = $form->get('model')->getData();
             $model = $model instanceof StagedUpload || $model instanceof FileLibraryNode ? $model : null;
 
-            if (null !== $model && null === OfficeFileType::fromFilename(UploadIntake::originalName($model))) {
-                $form->get('model')->addError(new FormError($this->translator->trans('collabDocumentModelRefusedMessage')));
-            } elseif ('' === $title && null === $model) {
+            if ('' === $title && null === $model) {
                 $form->get('title')->addError(new FormError($this->translator->trans('collabDocumentTitleRequiredMessage')));
             } else {
-                $document = $creator->create($this->currentUser(), $title, $type instanceof OfficeFileType ? $type : OfficeFileType::Word, $model);
-                $this->addFlash('success', 'collabDocumentCreatedFlashMessage');
+                try {
+                    $document = $creator->create($this->currentUser(), $title, $type instanceof OfficeFileType ? $type : OfficeFileType::Word, $model);
+                    $this->addFlash('success', 'collabDocumentCreatedFlashMessage');
 
-                return $this->redirectToRoute('app_collaborative_document_show', ['id' => $document->getId()], Response::HTTP_SEE_OTHER);
+                    return $this->redirectToRoute('app_collaborative_document_show', ['id' => $document->getId()], Response::HTTP_SEE_OTHER);
+                } catch (CollaborativeDocumentRefused $refused) {
+                    $form->get('model')->addError(new FormError($this->translator->trans($refused->reasonKey)));
+                }
             }
         }
 
