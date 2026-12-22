@@ -26,6 +26,13 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.22.2'
+      date: '2026-12-22'
+      summary: "Les documents collaboratifs, toujours en essai auprès de l'administration, peuvent aussi partir d'un ancien fichier Word, Excel ou PowerPoint."
+      entries:
+          - type: modification
+            title: "Documents collaboratifs, en essai : les anciens formats .doc, .xls et .ppt peuvent servir de modèle de départ"
+            detail: "Ils sont convertis au format Office actuel à la création du document ; la mise en page peut légèrement bouger."
     - version: '2026.12.22'
       date: '2026-12-22'
       summary: "Les documents collaboratifs, toujours en essai auprès de l'administration, accueillent les présentations PowerPoint, en plus de Word et d'Excel. Un document peut aussi partir d'un fichier LibreOffice ou CSV."
