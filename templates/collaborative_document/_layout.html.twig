@@ -6,7 +6,7 @@
     <link rel="stylesheet" href="{{ asset('styles/collaborative_documents.css') }}">
 {% endblock %}
 
-{% macro kind(type) %}<span class="cm-cd-kind cm-cd-kind--{{ type.value }}" aria-label="{{ type.labelKey|trans }}">{{ type.value == 'word' ? 'W' : 'X' }}</span>{% endmacro %}
+{% macro kind(type) %}<span class="cm-cd-kind cm-cd-kind--{{ type.value }}" aria-label="{{ type.labelKey|trans }}">{{ type.letter }}</span>{% endmacro %}
 
 {% macro person(user, online = false) %}
     <span class="cm-cd-person{{ online ? ' is-online' }}">

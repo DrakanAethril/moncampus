@@ -24,6 +24,7 @@ use App\Service\CollaborativeDocument\CollaborativeDocumentSharer;
 use App\Service\CollaborativeDocument\CollaborativeDocumentShareRequest;
 use App\Service\OnlyOffice\OnlyOfficeConverter;
 use App\Service\OnlyOffice\OnlyOfficeUnavailable;
+use App\Service\PostValue;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -165,7 +166,7 @@ class ShareController extends AbstractController
         $share = $this->managed($id, $request);
 
         try {
-            $this->freezer->reopen($share, self::moment($request->request->getString('editableUntil')));
+            $this->freezer->reopen($share, self::moment(PostValue::string($request, 'editableUntil')));
             $this->addFlash('success', 'collabShareReopenedFlashMessage');
         } catch (CollaborativeDocumentRefused $refused) {
             $this->addFlash('error', $refused->reasonKey);
@@ -182,9 +183,9 @@ class ShareController extends AbstractController
         try {
             $this->freezer->reschedule(
                 $share,
-                self::moment($request->request->getString('opensAt')),
-                self::moment($request->request->getString('editableUntil')),
-                self::moment($request->request->getString('closesAt')),
+                self::moment(PostValue::string($request, 'opensAt')),
+                self::moment(PostValue::string($request, 'editableUntil')),
+                self::moment(PostValue::string($request, 'closesAt')),
             );
             $share->setInstructions(self::instructions($request));
             $this->assignments->sync($share);
@@ -218,8 +219,8 @@ class ShareController extends AbstractController
     public function move(int $id, Request $request): Response
     {
         $share = $this->managed($id, $request);
-        $student = $this->entityManager->find(User::class, $request->request->getInt('student'));
-        $copyId = $request->request->getInt('copy');
+        $student = $this->entityManager->find(User::class, PostValue::int($request, 'student'));
+        $copyId = PostValue::int($request, 'copy');
         $target = 0 === $copyId ? null : $share->getCopy($copyId);
 
         if (null === $student || (0 !== $copyId && null === $target)) {
@@ -347,7 +348,7 @@ class ShareController extends AbstractController
      */
     private function shareRequest(Request $request, array $classes): ?CollaborativeDocumentShareRequest
     {
-        $programId = $request->request->getInt('program');
+        $programId = PostValue::int($request, 'program');
         $program = null;
         foreach ($classes as $class) {
             if ($class->getId() === $programId) {
@@ -358,8 +359,8 @@ class ShareController extends AbstractController
             return null;
         }
 
-        $distribution = CollaborativeDocumentDistribution::tryFrom($request->request->getString('distribution')) ?? CollaborativeDocumentDistribution::WholeClass;
-        $batchId = $request->request->getInt('groupBatch');
+        $distribution = CollaborativeDocumentDistribution::tryFrom(PostValue::string($request, 'distribution')) ?? CollaborativeDocumentDistribution::WholeClass;
+        $batchId = PostValue::int($request, 'groupBatch');
         $batch = null;
         foreach ($this->batchesByProgram([$program])[(int) $program->getId()] ?? [] as $candidate) {
             if ($candidate->getId() === $batchId) {
@@ -371,18 +372,18 @@ class ShareController extends AbstractController
             $program,
             $distribution,
             $batch,
-            array_values(array_filter(array_map('intval', $request->request->all('students')), static fn (int $studentId): bool => $studentId > 0)),
-            self::moment($request->request->getString('opensAt')),
-            self::moment($request->request->getString('editableUntil')),
-            self::moment($request->request->getString('closesAt')),
+            PostValue::intList($request, 'students'),
+            self::moment(PostValue::string($request, 'opensAt')),
+            self::moment(PostValue::string($request, 'editableUntil')),
+            self::moment(PostValue::string($request, 'closesAt')),
             self::instructions($request),
-            $request->request->getBoolean('asAssignment'),
+            PostValue::bool($request, 'asAssignment'),
         );
     }
 
     private static function instructions(Request $request): ?string
     {
-        $instructions = trim($request->request->getString('instructions'));
+        $instructions = PostValue::trimmed($request, 'instructions');
 
         return '' === $instructions ? null : mb_substr($instructions, 0, 1000);
     }

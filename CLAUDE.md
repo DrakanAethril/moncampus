@@ -398,7 +398,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
   `CollaborativeDocument` → `CollaborativeDocumentShare` → `CollaborativeDocumentCopy` (+ members),
   each holding an `OfficeFile` (+ `OfficeFileRevision`s), `App\Controller\CollaborativeDocument\*`,
   `src/Service/CollaborativeDocument/`, `src/Service/OnlyOffice/`, spec
-  `design/validated/collaborative-office-documents.md`. Word and Excel documents written together in
+  `design/validated/collaborative-office-documents.md`. Word, Excel and PowerPoint documents written together in
   real time in **OnlyOffice Docs CE**, self-hosted on its own VM (no licence, no outside service, no
   plugin: LanguageTool, draw.io and the modules of the spec's §13 are deferred). **`Feature::
   CollaborativeDocuments` is off for every role: administrators only, until Gestion ›
@@ -410,6 +410,9 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     allow, read-only once frozen. `CollaborativeDocumentAccess` is the whole rule, pure;
     `CollaborativeDocumentVoter` asks it. **Administrators and staff are nobody here** (404): these
     are pupils' writings. A class's teachers follow a share, its author manages it.
+  - **A model may be LibreOffice or CSV** (`UploadPolicy::officeModels()`), turned into the Office format
+    once, at the creation (`CollaborativeDocumentModelReader`): .odt/.ods/.odp by OnlyOffice's converter,
+    a .csv by `CsvWorkbook` here - leading zeros kept, « 12,5 » a number.
   - **Formatool never edits a file**: OnlyOffice holds the session, keyed `{token}-{series}`; the
     series moves on a closing save, a freeze, a reopening and a restoration, in the transaction of
     the revision that closes it (`OfficeFileSaver`, one lock per file). **A save is never thrown
@@ -417,7 +420,8 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     **cumulative under one key** (measured 2026-12-21): author counts take a maximum, never a sum.
   - **OnlyOffice talks to two routes outside every firewall** (`office` firewall, `security:
     false`, no `#[RequiresFeature]` - switching the feature off must not lose a save):
-    `/office/files/{id}` (HMAC-signed, expiring address from which it fetches a file) and
+    `/office/files/{id}` (HMAC-signed, expiring address from which it fetches a file; `/office/files/model`
+    is its twin for a model being converted) and
     `/office/callback/{id}` (JWT HS256, `OnlyOfficeJwt`, hand-rolled). A download address it hands
     back is accepted only on its public or internal host and always fetched on the internal one
     (`OnlyOfficeUrls::internalize()`). The school's reverse proxy must refuse `/office/*` on the web.

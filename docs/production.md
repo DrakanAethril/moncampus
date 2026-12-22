@@ -711,8 +711,8 @@ Notes:
 
 ## Collaborative documents: the OnlyOffice server
 
-« Documents collaboratifs » (design/validated/collaborative-office-documents.md) opens Word and Excel
-documents in **OnlyOffice Docs Community Edition**, installed on its own VM (`office`). Nothing else
+« Documents collaboratifs » (design/validated/collaborative-office-documents.md) opens Word, Excel
+and PowerPoint documents in **OnlyOffice Docs Community Edition**, installed on its own VM (`office`). Nothing else
 is needed: no licence, no outside service, no plugin. Four variables in `.env.prod.local`, the same
 on the `php` and `worker` services:
 
@@ -722,7 +722,7 @@ ONLYOFFICE_PUBLIC_URL=https://office.example.org
 # The address Formatool calls OnlyOffice on (command and conversion services, saved files), on the
 # local network. Every download address OnlyOffice hands back is rewritten onto this one.
 ONLYOFFICE_INTERNAL_URL=http://10.0.0.20
-# The address OnlyOffice calls Formatool back on, on the local network: /office/files/{id} and
+# The address OnlyOffice calls Formatool back on, on the local network: /office/files/* and
 # /office/callback/{id}. Never the public one.
 ONLYOFFICE_CALLBACK_BASE_URL=http://10.0.0.10
 # The JWT secret of the VM (local.json, services.CoAuthoring.secret.{inbox,outbox,session}.string).
@@ -741,8 +741,12 @@ upload or session is lost. Then:
    firewall, authenticated by the JWT and by signed addresses alone; the school's reverse proxy must
    answer 404 to `/office/` on Formatool's public name, and the VM's firewall accept them from
    Formatool's server only.
-3. **Try the load** before opening the feature (« lot 0 » of the spec): 25 sessions in writing at
-   once on one VM, a class's worth, with the editor still answering.
+3. **The load is tried with a class**, not measured beforehand: the spec's « lot 0 » (25 sessions
+   in writing at once on one VM) was dropped on 2026-12-21, the first real use being the test.
+   `tests/load/onlyoffice-load.js` (Playwright, outside the image) stays for whoever wants a measure
+   first: it opens the sessions on one document, each typing its own marker, then checks the saved
+   file holds them all. Spread it over several machines (`MODE=sessions`, five per machine): one
+   browser cannot carry 25 editors. Its header gives the three commands.
 4. **Open it** in Gestion › Fonctionnalités: `collaborative_documents` is off for every role, the
    administrators excepted.
 

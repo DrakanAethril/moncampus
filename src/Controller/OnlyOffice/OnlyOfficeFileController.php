@@ -13,9 +13,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Where OnlyOffice fetches the file it was told to open (design/validated/collaborative-office-
- * documents.md §4.1, §12.3): the current version, read from the bucket on the way. The `office` VM
- * never reaches S3 nor the Internet - this route is what lets the firewall shut both.
+ * Where OnlyOffice fetches the file it was told to open, or the model it was told to convert
+ * (design/validated/collaborative-office-documents.md §4.1, §9, §12.3), read from the bucket on the
+ * way. The `office` VM never reaches S3 nor the Internet - these routes are what lets the firewall
+ * shut both.
  *
  * Outside every Symfony firewall (`office` in security.yaml): the caller is OnlyOffice, which has no
  * session. What authenticates it is the signature of the address, made for a few minutes with the
@@ -45,6 +46,23 @@ class OnlyOfficeFileController extends AbstractController
         return new Response($this->storage->read($file->getStorageKey()), Response::HTTP_OK, [
             'Content-Type' => $file->getType()->mimeType(),
             'Content-Disposition' => 'attachment; filename="document.'.$file->getType()->extension().'"',
+            'Cache-Control' => 'no-store',
+            'X-Robots-Tag' => 'noindex',
+        ]);
+    }
+
+    /** A model being converted (OfficeFileStorage::modelFetchUrl()): any object, but the signed one only. */
+    #[Route(path: '/office/files/model', name: 'app_office_model', methods: ['GET'])]
+    public function model(Request $request): Response
+    {
+        $key = QueryValue::string($request, 'key');
+        if ('' === $key || !$this->storage->isModelSignatureValid($key, QueryValue::int($request, 'expires', 0), QueryValue::string($request, 'signature'))) {
+            throw $this->createNotFoundException();
+        }
+
+        return new Response($this->storage->read($key), Response::HTTP_OK, [
+            'Content-Type' => 'application/octet-stream',
+            'Content-Disposition' => 'attachment; filename="model"',
             'Cache-Control' => 'no-store',
             'X-Robots-Tag' => 'noindex',
         ]);

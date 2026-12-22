@@ -26,6 +26,17 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.22'
+      date: '2026-12-22'
+      summary: "Les documents collaboratifs, toujours en essai auprès de l'administration, accueillent les présentations PowerPoint, en plus de Word et d'Excel. Un document peut aussi partir d'un fichier LibreOffice ou CSV."
+      entries:
+          - type: nouveaute
+            title: "Documents collaboratifs, en essai : des présentations PowerPoint écrites à plusieurs, comme les documents Word et Excel"
+          - type: nouveaute
+            title: "Documents collaboratifs, en essai : un fichier LibreOffice ou CSV peut servir de modèle de départ"
+            detail: "Il est converti au format Office à la création du document ; la mise en page d'un fichier LibreOffice peut légèrement bouger."
+          - type: fix
+            title: "Documents collaboratifs, en essai : la création d'un document explique pourquoi un modèle est refusé, et l'aperçu d'un partage s'affiche même avant le choix d'une classe"
     - version: '2026.12.21'
       date: '2026-12-21'
       summary: "Les documents collaboratifs arrivent en essai auprès de l'administration : un enseignant crée un document Word ou Excel et le partage à une classe, dont les élèves l'écrivent à plusieurs en même temps dans le navigateur. La bibliothèque de séquences permet aussi d'en supprimer plusieurs à la fois."

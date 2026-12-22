@@ -157,6 +157,7 @@ class FeatureCoverageTest extends KernelTestCase
             // Every screen that hands it a file carries the attribute.
             'the office server holds no account' => [
                 'app_office_file',
+                'app_office_model',
                 'app_office_callback',
             ],
             // The one upload component of the application (App\Form\FilePickerType) is on some

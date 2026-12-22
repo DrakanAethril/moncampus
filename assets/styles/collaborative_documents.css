@@ -15,10 +15,11 @@
 .cm-cd-intro p { margin: 0; max-width: 72ch; }
 .cm-cd-intro select { min-width: 190px; }
 
-/* A file's kind: W or X, in the editors' own colours */
+/* A file's kind: W, X or P, in the editors' own colours */
 .cm-cd-kind { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; font: 700 12px/1 var(--cm-font-ui); color: #fff; flex: none; }
 .cm-cd-kind--word { background: #446995; }
 .cm-cd-kind--cell { background: #40865c; }
+.cm-cd-kind--slide { background: #b3563a; }
 
 /* Rows: documents, shares, revisions, the student's copies */
 .cm-cd-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 4px 12px; padding: 12px 18px; border-bottom: 1px solid var(--cm-border-soft); align-items: center; }

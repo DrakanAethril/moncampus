@@ -111,6 +111,29 @@ final class OfficeFileStorage
             && hash_equals($this->fetchSignature($file, $expires), $signature);
     }
 
+    /**
+     * The address OnlyOffice fetches a **model** from while it converts it: an object that is not one
+     * of ours - a file of the teacher's library, or one just staged - read where it already is rather
+     * than copied for the occasion. The signature covers the key: no other object can be asked for.
+     */
+    public function modelFetchUrl(string $storageKey, ?int $now = null): string
+    {
+        $expires = ($now ?? time()) + self::FETCH_LIFETIME;
+
+        return $this->settings->callbackBaseUrl().$this->urlGenerator->generate('app_office_model', [
+            'key' => $storageKey,
+            'expires' => $expires,
+            'signature' => $this->modelSignature($storageKey, $expires),
+        ]);
+    }
+
+    public function isModelSignatureValid(string $storageKey, int $expires, string $signature, ?int $now = null): bool
+    {
+        return '' !== trim($this->settings->jwtSecret())
+            && $expires >= ($now ?? time())
+            && hash_equals($this->modelSignature($storageKey, $expires), $signature);
+    }
+
     public function callbackUrl(OfficeFile $file): string
     {
         return $this->settings->callbackBaseUrl().$this->urlGenerator->generate('app_office_callback', ['id' => (int) $file->getId()]);
@@ -119,5 +142,10 @@ final class OfficeFileStorage
     private function fetchSignature(OfficeFile $file, int $expires): string
     {
         return hash_hmac('sha256', \sprintf('office-file|%d|%s|%d', (int) $file->getId(), $file->getToken(), $expires), $this->settings->jwtSecret());
+    }
+
+    private function modelSignature(string $storageKey, int $expires): string
+    {
+        return hash_hmac('sha256', \sprintf('office-model|%s|%d', $storageKey, $expires), $this->settings->jwtSecret());
     }
 }
