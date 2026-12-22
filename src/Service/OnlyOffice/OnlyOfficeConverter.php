@@ -11,7 +11,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * OnlyOffice's own conversion service, by the local address, for the two things asked of it
  * (design/validated/collaborative-office-documents.md §9): the PDF export of a share's copies, and
- * the LibreOffice model a document starts from. Formatool never converts an Office file itself -
+ * the LibreOffice or older Office model a document starts from. Formatool never converts an Office file itself -
  * what OnlyOffice shows is what the PDF shows.
  */
 final class OnlyOfficeConverter

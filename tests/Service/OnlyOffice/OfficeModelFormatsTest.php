@@ -27,7 +27,7 @@ final class OfficeModelFormatsTest extends TestCase
 
         self::assertSame(OfficeFileType::Slide, OfficeFileType::fromModelFilename('Exposé.ODP'));
         self::assertNull(OfficeFileType::fromModelFilename('modele.pdf'));
-        self::assertNull(OfficeFileType::fromModelFilename('modele.doc'));
+        self::assertNull(OfficeFileType::fromModelFilename('modele.docm'));
     }
 
     /** Every part is well-formed XML, and every relationship leads to a part that exists. */

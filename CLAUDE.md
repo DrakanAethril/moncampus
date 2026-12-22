@@ -410,8 +410,8 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     allow, read-only once frozen. `CollaborativeDocumentAccess` is the whole rule, pure;
     `CollaborativeDocumentVoter` asks it. **Administrators and staff are nobody here** (404): these
     are pupils' writings. A class's teachers follow a share, its author manages it.
-  - **A model may be LibreOffice or CSV** (`UploadPolicy::officeModels()`), turned into the Office format
-    once, at the creation (`CollaborativeDocumentModelReader`): .odt/.ods/.odp by OnlyOffice's converter,
+  - **A model may be LibreOffice, CSV or an older Office file** (`UploadPolicy::officeModels()`), turned into the Office format
+    once, at the creation (`CollaborativeDocumentModelReader`): .odt/.ods/.odp and .doc/.xls/.ppt by OnlyOffice's converter,
     a .csv by `CsvWorkbook` here - leading zeros kept, « 12,5 » a number.
   - **Formatool never edits a file**: OnlyOffice holds the session, keyed `{token}-{series}`; the
     series moves on a closing save, a freeze, a reopening and a restoration, in the transaction of
