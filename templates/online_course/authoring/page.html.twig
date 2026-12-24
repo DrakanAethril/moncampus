@@ -4,6 +4,10 @@
    presentation of the teacher's public page. The address may change at any time - the screen says
    that the one being left keeps redirecting, which is what makes changing it during diffusion safe.
 
+   What the address answers with is chosen under it (App\Enum\OnlineCoursePageMode); each choice shows
+   its own fields, the banner and the presentation being the platform's page's alone
+   (online_course_page_mode_controller.js).
+
    The banner is previewed with the public page's own partial, at its real height, and follows the
    title, the two colours and the height as they are typed (online_course_banner_preview_controller.js); a new picture shows once
    saved - the picker has no image of it to give before. #}
@@ -28,15 +32,21 @@
                 {% set public_url = url('app_public_courses_page', {handle: page.handle}) %}
                 <div class="cm-oc-notice cm-oc-notice--quiet">
                     <span>
-                        {{ (publicCount > 0 ? 'onlineCoursePageOnlineNotice' : 'onlineCoursePageOfflineNotice')|trans }}
-                        <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a>
+                        {% if page.redirectUrl %}
+                            {{ 'onlineCoursePageExternalNotice'|trans }}
+                            <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a>
+                            → <a href="{{ page.redirectUrl }}" target="_blank" rel="noopener">{{ page.redirectUrl }}</a>
+                        {% else %}
+                            {{ (publicCount > 0 ? 'onlineCoursePageOnlineNotice' : 'onlineCoursePageOfflineNotice')|trans }}
+                            <a href="{{ public_url }}" target="_blank" rel="noopener">{{ public_url }}</a>
+                        {% endif %}
                     </span>
                 </div>
             {% else %}
                 <p class="cm-oc-lede">{{ 'onlineCoursePageIntroHint'|trans }}</p>
             {% endif %}
 
-            {{ form_start(form) }}
+            {{ form_start(form, {attr: {'data-controller': 'online-course-page-mode'}}) }}
                 <div class="mb-3">
                     {{ form_label(form.handle) }}
                     <div class="cm-oc-address">
@@ -49,6 +59,30 @@
                         <small class="form-hint">{{ 'onlineCoursePageFormerHandlesLabel'|trans({'%handles%': formerHandles|map(handle => '/courses/' ~ handle)|join(', ')}) }}</small>
                     {% endif %}
                 </div>
+                {% set mode = form.mode.vars.value %}
+                <fieldset class="mb-3">
+                    <legend class="form-label mb-0">{{ 'onlineCoursePageModeFieldLabel'|trans }}</legend>
+                    <div class="row g-3">
+                        {% for choice in modes %}
+                            <div class="col-md-4">
+                                <label class="cm-radiocard h-100">
+                                    {{ form_widget(form.mode[loop.index0], {attr: {'data-online-course-page-mode-target': 'choice', 'data-action': 'online-course-page-mode#refresh'}}) }}
+                                    <span class="cm-radiocard__dot"></span>
+                                    <span>
+                                        <span class="cm-radiocard__title d-block">{{ choice.labelKey|trans }}</span>
+                                        <span class="cm-radiocard__desc">{{ choice.descriptionKey|trans }}</span>
+                                    </span>
+                                </label>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    {{ form_errors(form.mode) }}
+                    {% do form.mode.setRendered %}
+                </fieldset>
+                <div data-online-course-page-mode-target="panel" data-mode="external" {{ mode != 'external' ? 'hidden' }}>
+                    {{ form_row(form.externalUrl) }}
+                </div>
+                <div data-online-course-page-mode-target="panel" data-mode="platform" {{ mode != 'platform' ? 'hidden' }}>
                 <div data-controller="online-course-banner-preview">
                     <div class="mb-3">
                         <span class="form-label">{{ 'onlineCoursePageBannerPreviewLabel'|trans }}</span>
@@ -97,6 +131,7 @@
                         'data-hugerte-editor-height-value': 200,
                     }}) }}
                     {{ form_errors(form.introduction) }}
+                </div>
                 </div>
                 <twig:Cm:ActionBar>
                     <twig:Cm:Button variant="primary" type="submit">{{ 'submitSaveAction'|trans }}</twig:Cm:Button>

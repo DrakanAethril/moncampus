@@ -1,0 +1,45 @@
+{% extends 'base.html.twig' %}
+
+{# Sébastien's own public page (App\Service\OnlineCourse\SebastienCoursePage): the « nocturne-grains »
+   design over the whole window, with its own stylesheet and entrypoint and nothing of the
+   platform's. No footer, and one dark look whatever the visitor's theme - the design has no other.
+
+   Variables: page, author; `grains`, what the field of grains does here (sebastien_courses_controller.js). #}
+
+{% block web_app_meta %}
+    <meta name="theme-color" content="#070E1D">
+{% endblock %}
+
+{% block stylesheets %}
+    {# This page and the platform's share no asset: Turbo must load it whole, never merge the two. #}
+    <meta name="turbo-visit-control" content="reload">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/sebastien/fraunces-latin-400-normal.woff2') }}">
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="{{ asset('fonts/sebastien/manrope-latin-400-normal.woff2') }}">
+    <link rel="stylesheet" href="{{ asset('styles/online_course/sebastien.css') }}">
+    {% block sebastien_meta %}{% endblock %}
+{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('sebastien_courses') }}
+{% endblock %}
+
+{% block body_attributes %} data-theme="nocturne-grains"{% endblock %}
+
+{% block body %}
+    <div class="page" data-controller="sebastien-courses"
+         data-sebastien-courses-grains-value="{{ grains|json_encode }}"
+         data-sebastien-courses-debug-value="{{ app.debug ? 'true' : 'false' }}">
+        <div class="grains" data-sebastien-courses-target="grains" data-testid="grains"></div>
+        <div class="wrap">
+            <header class="header" data-testid="teacher-header">
+                <a class="who" href="{{ path('app_public_courses_page', {handle: page.handle}) }}" data-testid="teacher-name">
+                    <span class="who__name">{{ author.firstName }}</span>
+                    <span class="who__nick">{{ author.nickname }}</span>
+                    <span class="who__name">{{ author.lastName }}</span>
+                </a>
+                <a class="btn-gold" href="{{ path(app.user ? 'app_home' : 'app_login') }}" data-testid="login-link">{{ (app.user ? 'sebastienCoursesSignedInLabel' : 'sebastienCoursesSignInAction')|trans }}</a>
+            </header>
+            {% block main %}{% endblock %}
+        </div>
+    </div>
+{% endblock %}

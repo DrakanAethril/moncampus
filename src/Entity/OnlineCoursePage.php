@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Enum\OnlineCoursePageMode;
 use App\Repository\OnlineCoursePageRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
@@ -37,6 +38,17 @@ class OnlineCoursePage
 
     #[ORM\Column(length: 60)]
     private string $handle;
+
+    /** What the address answers with. Read it with $externalUrl through getRedirectUrl() for a redirect. */
+    #[ORM\Column(length: 20, enumType: OnlineCoursePageMode::class)]
+    private OnlineCoursePageMode $mode = OnlineCoursePageMode::Platform;
+
+    /**
+     * The teacher's own site, for OnlineCoursePageMode::External. Kept when they choose another mode,
+     * so coming back to it does not ask for the address again.
+     */
+    #[ORM\Column(length: 500, nullable: true)]
+    private ?string $externalUrl = null;
 
     #[ORM\Column(length: 150)]
     #[Assert\NotBlank]
@@ -116,6 +128,39 @@ class OnlineCoursePage
         $this->touch();
 
         return $this;
+    }
+
+    public function getMode(): OnlineCoursePageMode
+    {
+        return $this->mode;
+    }
+
+    public function setMode(OnlineCoursePageMode $mode): static
+    {
+        $this->mode = $mode;
+        $this->touch();
+
+        return $this;
+    }
+
+    public function getExternalUrl(): ?string
+    {
+        return $this->externalUrl;
+    }
+
+    /** An address App\Service\OnlineCourse\OnlineCourseExternalUrl has read, never what was typed. */
+    public function setExternalUrl(?string $externalUrl): static
+    {
+        $this->externalUrl = $externalUrl;
+        $this->touch();
+
+        return $this;
+    }
+
+    /** Where the page's address sends its visitors, or null when the platform draws the page itself. */
+    public function getRedirectUrl(): ?string
+    {
+        return OnlineCoursePageMode::External === $this->mode ? $this->externalUrl : null;
     }
 
     public function getTitle(): string

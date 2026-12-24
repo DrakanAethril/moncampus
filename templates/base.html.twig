@@ -97,7 +97,7 @@
         <script src="https://cdn.jsdelivr.net/npm/frankenphp-hot-reload@1.0.1/+esm" type="module"></script>
         {% endif %}
     </head>
-    <body>
+    <body{% block body_attributes %}{% endblock %}>
         {# The deployment banner sits above everything, on every page, logged in or not: somebody on
            the login screen while a deploy runs is exactly the person about to type a password into
            a platform that is going to stop answering. It lives here rather than in the app shell so

@@ -1,0 +1,76 @@
+# Sébastien Tharaud's own public page, chosen on « Ma page » under « Sébastien » and offered to this
+# one account (App\Service\OnlineCourse\SebastienCoursePage, templates/online_course/sebastien/).
+#
+# The courses are never listed here: they are the published courses of the account, gathered by the
+# start of their title - « Symfony - 11 - L'authentification » is the 11th course of the parcours
+# « Symfony ». This file only says what a title cannot. A parcours it does not name is still shown,
+# after the others, with the default icon.
+
+# The login the design is offered to.
+owner: stharaud
+
+author:
+    firstName: Sébastien
+    nickname: sebthar
+    lastName: Tharaud
+
+# In the order of the filter buttons and of the « Par formation » groups.
+formations: [SIO1, SIO2, CDA, MMI3]
+
+# In the order of the slider; the key is the address, /courses/{page}/parcours/{key}.
+#   name        what is shown, and the start of the titles
+#   titles      other starts of title that belong here
+#   icon        a file of assets/icons/courses/
+#   formations  among those above
+parcours:
+    informatique:
+        name: Informatique
+        description: 'Communiquer avec un ordinateur : algorithme, binaire, langages'
+        icon: informatique
+        formations: [SIO1]
+    web:
+        name: Web
+        description: 'Anatomie d’un appel d’URL, du DNS à la réponse HTTP'
+        icon: web
+        formations: [SIO1]
+    html:
+        name: HTML
+        description: 'Structure, sémantique, tableaux et formulaires'
+        icon: html
+        formations: [SIO1]
+    css:
+        name: CSS
+        description: 'Sélecteurs, boîtes, Flexbox, Grid et responsive'
+        icon: css
+        formations: [SIO1]
+    javascript:
+        name: JavaScript
+        titles: [JS]
+        description: 'Des premières instructions à async / await'
+        icon: javascript
+        formations: [SIO1, CDA]
+    git:
+        name: Git
+        description: 'Dépôts, branches, conflits et pull requests'
+        icon: git
+        formations: [SIO1, SIO2, CDA]
+    php:
+        name: PHP
+        description: 'Variables, boucles, fonctions et formulaires'
+        icon: php
+        formations: [SIO1]
+    symfony:
+        name: Symfony
+        description: 'Le projet Helpdesk, de symfony-docker à l’API JSON'
+        icon: symfony
+        formations: [SIO2, CDA, MMI3]
+    bash:
+        name: Bash
+        description: 'Du terminal au script audité et planifié'
+        icon: bash
+        formations: [SIO2]
+    ansible:
+        name: Ansible
+        description: 'Automatiser, jusqu’à reconstruire un serveur de zéro'
+        icon: ansible
+        formations: [SIO2]

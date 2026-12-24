@@ -1,0 +1,103 @@
+{% extends 'online_course/sebastien/_layout.html.twig' %}
+
+{# The parcours, twice: a belt of cards that goes round by itself, then a list, by name or by
+   formation. Everything is in the page; the search, the filter and the sort are
+   sebastien_courses_controller.js, which moves these very elements. #}
+
+{% set grains = {mode: 'roam', words: parcours|map(one => one.name)} %}
+{% set author_name = author.firstName ~ ' ' ~ author.lastName %}
+
+{% block title %}{{ 'sebastienCoursesTitle'|trans({'%nickname%': author.nickname}) }}{% endblock %}
+
+{% block sebastien_meta %}
+    <meta name="description" content="{{ 'sebastienCoursesDescription'|trans({'%name%': author_name, '%parcours%': parcours|map(one => one.name)|join(', ')}) }}">
+    <meta property="og:title" content="{{ 'sebastienCoursesTitle'|trans({'%nickname%': author.nickname}) }}">
+    <meta property="og:type" content="website">
+{% endblock %}
+
+{% block main %}
+    <main data-testid="view-home">
+        <div class="home-top"></div>
+        <div class="search-block">
+            <label class="search">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+                <span class="sr-only">{{ 'sebastienCoursesSearchLabel'|trans }}</span>
+                <input type="search" value="{{ search }}" placeholder="{{ 'sebastienCoursesSearchPlaceholder'|trans }}" autocomplete="off"
+                       data-sebastien-courses-target="search" data-action="input->sebastien-courses#refresh" data-testid="search-input">
+            </label>
+            {% if formations is not empty %}
+                <div class="chips" role="group" aria-label="{{ 'sebastienCoursesFormationFilterLabel'|trans }}" data-testid="formation-filter">
+                    <button type="button" class="chip" aria-pressed="true" data-formation="" data-value="{{ 'sebastienCoursesAllFormations'|trans }}"
+                            data-sebastien-courses-target="chip" data-action="sebastien-courses#filter" data-testid="formation-chip">{{ 'sebastienCoursesAllFormations'|trans }}</button>
+                    {% for formation in formations %}
+                        <button type="button" class="chip" aria-pressed="false" data-formation="{{ formation }}" data-value="{{ formation }}"
+                                data-sebastien-courses-target="chip" data-action="sebastien-courses#filter" data-testid="formation-chip">{{ formation }}</button>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="track" data-testid="parcours-slider">
+            <div class="belt" role="group" aria-label="{{ 'sebastienCoursesSliderLabel'|trans }}" data-sebastien-courses-target="belt">
+                {% for one in parcours %}
+                    <a class="slide {{ loop.first ? 'is-current' }}" href="{{ path('app_public_courses_parcours', {handle: page.handle, parcours: one.slug}) }}" data-parcours="{{ one.slug }}"
+                       data-sebastien-courses-target="slide" data-testid="slider-card">
+                        <span class="slide__text">
+                            <span class="slide__name">{{ one.name }}</span>
+                            <span class="slide__count">{{ 'sebastienCoursesCourseCount'|trans({'%count%': one.courses|length}) }}</span>
+                            {% if one.formations is not empty %}
+                                <span class="forms">{% for formation in one.formations %}<span class="form-pill">{{ formation }}</span>{% endfor %}</span>
+                            {% endif %}
+                        </span>
+                        {{ include('online_course/sebastien/_icon.html.twig', {icon: one.icon, size: 68}, with_context: false) }}
+                    </a>
+                {% endfor %}
+            </div>
+            <p class="slider-empty" data-sebastien-courses-target="empty" data-testid="slider-empty" {{ parcours is not empty ? 'hidden' }}>{{ 'sebastienCoursesNoMatch'|trans }}</p>
+        </div>
+
+        <section class="list" aria-label="{{ 'sebastienCoursesListLabel'|trans }}">
+            <div class="list-head">
+                <span class="label" role="status" data-sebastien-courses-target="count" data-pattern="{{ 'sebastienCoursesCount'|trans }}" data-testid="parcours-count">{{ 'sebastienCoursesCount'|trans({'%count%': parcours|length}) }}</span>
+                {% if formations is not empty %}
+                    <span class="sorts" role="group" aria-label="{{ 'sebastienCoursesSortLabel'|trans }}">
+                        {% for value, label in {az: 'sebastienCoursesSortByName', formation: 'sebastienCoursesSortByFormation'} %}
+                            <button type="button" class="sort" aria-pressed="{{ value == 'az' ? 'true' : 'false' }}" data-value="{{ value }}"
+                                    data-sebastien-courses-target="sort" data-action="sebastien-courses#sort" data-testid="sort-option">{{ label|trans }}</button>
+                        {% endfor %}
+                    </span>
+                {% endif %}
+            </div>
+            <div data-sebastien-courses-target="list" data-testid="parcours-list">
+                <ul class="grid">
+                    {% for one in parcours|sort((a, b) => a.name|lower <=> b.name|lower) %}
+                        <li data-sebastien-courses-target="row" data-parcours="{{ one.slug }}" data-formations="{{ one.formations|json_encode }}" data-courses="{{ one.courses|length }}" data-search="{{ one.searchText }}">
+                            <a class="row" href="{{ path('app_public_courses_parcours', {handle: page.handle, parcours: one.slug}) }}" data-parcours="{{ one.slug }}" data-testid="parcours-row">
+                                {{ include('online_course/sebastien/_icon.html.twig', {icon: one.icon, size: 44}, with_context: false) }}
+                                <span class="row__text">
+                                    <span class="row__title" data-testid="parcours-row-title">{{ one.name }}</span>
+                                    {% if one.description %}<span class="row__desc">{{ one.description }}</span>{% endif %}
+                                </span>
+                                <span class="row__meta">
+                                    <span class="row__forms">{{ one.formations|join(' · ') }}</span>
+                                    <span class="row__count">{{ 'sebastienCoursesCourseCount'|trans({'%count%': one.courses|length}) }} →</span>
+                                </span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+            </div>
+            {# One group of « Par formation », filled by the controller with copies of the rows above. #}
+            <template data-sebastien-courses-target="groupTemplate" data-pattern="{{ 'sebastienCoursesGroupCount'|trans }}">
+                <div class="group" data-testid="formation-group">
+                    <button type="button" class="group__toggle" aria-expanded="false" data-action="sebastien-courses#toggle" data-testid="formation-group-toggle">
+                        <svg class="group__chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#E9C46A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>
+                        <span class="group__label"></span>
+                        <span class="group__meta" data-testid="formation-group-meta"></span>
+                    </button>
+                    <div class="group__body" hidden><ul class="grid"></ul></div>
+                </div>
+            </template>
+        </section>
+    </main>
+{% endblock %}

@@ -1,0 +1,221 @@
+/* Sébastien Tharaud's own public page (templates/online_course/sebastien/): the « nocturne-grains »
+   design - a deep navy night, one gold accent, serif titles, and a field of grains behind everything
+   (assets/online_course/grains.js).
+
+   The page loads this file and nothing else of the platform's - no Tabler, no app.css - which is why
+   the rules below may address plain elements and short class names. */
+
+@font-face{font-family:"Almendra";font-style:normal;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/almendra-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Almendra";font-style:italic;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/almendra-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:normal;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/fraunces-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/fraunces-latin-400-italic.woff2) format("woff2")}
+@font-face{font-family:"Fraunces";font-style:italic;font-weight:600;font-display:swap;src:url(../../fonts/sebastien/fraunces-latin-600-italic.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/manrope-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:500;font-display:swap;src:url(../../fonts/sebastien/manrope-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:600;font-display:swap;src:url(../../fonts/sebastien/manrope-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Manrope";font-style:normal;font-weight:700;font-display:swap;src:url(../../fonts/sebastien/manrope-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400;font-display:swap;src:url(../../fonts/sebastien/jetbrains-mono-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:600;font-display:swap;src:url(../../fonts/sebastien/jetbrains-mono-latin-600-normal.woff2) format("woff2")}
+
+:root {
+  /* Grounds */
+  --nt-bg: #070E1D;                       /* the page */
+  --nt-surface: rgba(13, 24, 50, .32);    /* slider cards: translucent, the grains pass underneath */
+  --nt-surface-strong: rgba(10, 20, 40, .55); /* search field */
+  --nt-surface-chip: rgba(10, 20, 40, .5);
+  --nt-surface-back: rgba(7, 14, 29, .4);
+  --nt-icon-dark: #0D1832;                /* dark cut-outs of the logos */
+
+  /* Text */
+  --nt-text: #ECE5D5;                     /* main text, light logos */
+  --nt-text-soft: #C4CBDA;                /* description, the name in the header */
+  --nt-text-muted: #A9B3C9;               /* summaries, counts */
+  --nt-text-label: #8592B0;               /* small capital labels */
+  --nt-nickname: #B9A67A;                 /* the nickname */
+
+  /* Gold, the only accent */
+  --nt-gold: #E9C46A;
+  --nt-gold-light: #F4DA9A;
+  --nt-gold-ink: #0A1224;                 /* text on gold */
+  --nt-gold-a08: rgba(233, 196, 106, .08);
+  --nt-gold-a12: rgba(233, 196, 106, .12);
+  --nt-gold-a14: rgba(233, 196, 106, .14);
+  --nt-gold-a25: rgba(233, 196, 106, .25);
+  --nt-gold-a30: rgba(233, 196, 106, .30);
+  --nt-gold-a42: rgba(233, 196, 106, .42);
+  --nt-gold-a45: rgba(233, 196, 106, .45);
+  --nt-gold-a75: rgba(233, 196, 106, .75);
+
+  /* Blue, the formations' badges */
+  --nt-form-bg: rgba(143, 180, 255, .14);
+  --nt-form-text: #B5CBFF;
+  --nt-form-border-soft: rgba(143, 180, 255, .22);
+  --nt-form-text-soft: #A3B6DD;
+
+  /* Access */
+  --nt-access-public-bg: rgba(127, 209, 174, .14);
+  --nt-access-public: #9FE0C2;
+
+  /* Typefaces */
+  --nt-font-display: "Almendra", Georgia, serif;     /* parcours names; the nickname, in italics */
+  --nt-font-serif: "Fraunces", Georgia, serif;       /* row titles, the name, course numbers */
+  --nt-font-sans: "Manrope", system-ui, sans-serif;  /* running text, buttons */
+  --nt-font-mono: "JetBrains Mono", ui-monospace, monospace; /* counts, labels, materials */
+
+  /* Layout */
+  --nt-container: 1240px;
+  --nt-gutter: 40px;
+  --nt-header-h: 96px;
+  --nt-row-min: 500px;                    /* narrowest list column: two of them at 1240px */
+  --nt-radius-card: 14px;
+  --nt-radius-pill: 999px;
+
+  /* Shadows and glows */
+  --nt-shadow-card: 0 1px 0 rgba(255, 255, 255, .05) inset, 0 22px 34px -22px rgba(0, 0, 0, .95);
+  --nt-shadow-card-hover: 0 1px 0 rgba(255, 255, 255, .08) inset, 0 0 0 1px rgba(233, 196, 106, .25), 0 0 36px -6px rgba(233, 196, 106, .45), 0 26px 40px -22px rgba(0, 0, 0, .95);
+  --nt-shadow-search: 0 0 0 6px rgba(233, 196, 106, .05), 0 24px 50px -24px rgba(0, 0, 0, .9);
+  --nt-glow-icon: 0 0 22px -2px rgba(233, 196, 106, .55);
+  --nt-sheen: linear-gradient(90deg, rgba(233, 196, 106, 0), #F4DA9A, rgba(233, 196, 106, 0));
+
+  /* Motion */
+  --nt-ease: ease;
+  --nt-dur-fast: .2s;
+  --nt-dur: .25s;
+  --nt-dur-sheen: .3s;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; background: var(--nt-bg); }
+body { color: var(--nt-text); font-family: var(--nt-font-sans); -webkit-font-smoothing: antialiased; }
+a { color: var(--nt-gold); }
+a:hover { color: var(--nt-gold-light); }
+:focus-visible { outline: 2px solid var(--nt-gold); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Page */
+.page { position: relative; min-height: 100vh; overflow-x: clip; }
+.grains { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0;
+  background: radial-gradient(110% 100% at 50% 40%, #13254A 0%, #0A1428 55%, #070E1D 100%); }
+.wrap { position: relative; z-index: 1; max-width: var(--nt-container); margin: 0 auto; padding: 0 var(--nt-gutter) 64px; }
+
+/* Header */
+.header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; min-height: var(--nt-header-h); }
+.who { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; text-decoration: none; }
+.who__name { font-family: var(--nt-font-serif); font-size: 18px; color: var(--nt-text-soft); }
+.who__nick { font-family: var(--nt-font-display); font-style: italic; font-size: 20px; color: var(--nt-nickname); letter-spacing: .02em; }
+.btn-gold { display: inline-flex; align-items: center; min-height: 44px; background: var(--nt-gold); color: var(--nt-gold-ink); text-decoration: none; font-weight: 700; padding: 0 20px; border-radius: var(--nt-radius-pill); }
+.btn-gold:hover { color: var(--nt-gold-ink); background: var(--nt-gold-light); }
+
+/* Search and formations */
+.home-top { height: 36px; }
+.search-block { display: flex; flex-direction: column; align-items: center; gap: 16px; margin-bottom: 26px; }
+.search { width: min(680px, 100%); display: flex; align-items: center; gap: 14px; padding: 18px 26px; border-radius: var(--nt-radius-pill);
+  border: 1px solid var(--nt-gold-a45); background: var(--nt-surface-strong); backdrop-filter: blur(8px); box-shadow: var(--nt-shadow-search); color: var(--nt-text-muted); }
+.search input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--nt-text); font: inherit; font-size: 18px; }
+.search input::placeholder { color: var(--nt-text-muted); }
+.search:focus-within { border-color: var(--nt-gold); outline: 2px solid var(--nt-gold); outline-offset: 3px; }
+.chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip { font: inherit; font-size: 13px; font-weight: 600; min-height: 36px; padding: 0 16px; border-radius: var(--nt-radius-pill); cursor: pointer;
+  border: 1px solid var(--nt-gold-a25); background: var(--nt-surface-chip); color: var(--nt-text-soft); transition: background var(--nt-dur-fast) var(--nt-ease); }
+.chip[aria-pressed="true"] { background: var(--nt-gold); color: var(--nt-gold-ink); border-color: var(--nt-gold); }
+
+/* Slider. The belt holds its cards twice: one period is half of it, less the gutter only the ends
+   have, plus half a gap - so the loop does not jump. */
+.track { overflow: hidden; margin: 0 calc(-1 * var(--nt-gutter)); padding: 10px 0 18px;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
+.belt { display: flex; gap: 16px; width: max-content; padding: 0 var(--nt-gutter); margin: 0 auto; }
+.belt.is-moving { animation: belt var(--belt-duration, 70s) linear infinite; }
+.track:hover .belt, .track:focus-within .belt { animation-play-state: paused; }
+@keyframes belt { from { transform: translateX(0); } to { transform: translateX(calc(-50% + var(--nt-gutter) - 8px)); } }
+.slide { position: relative; width: 310px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 18px 18px 22px;
+  border-radius: var(--nt-radius-card); color: var(--nt-text); text-decoration: none; border: 1px solid var(--nt-gold-a14);
+  background: var(--nt-surface); backdrop-filter: blur(5px); box-shadow: var(--nt-shadow-card);
+  transition: transform var(--nt-dur) var(--nt-ease), border-color var(--nt-dur) var(--nt-ease), box-shadow var(--nt-dur) var(--nt-ease); }
+.slide.is-current { border-color: var(--nt-gold-a42); }
+.slide::after { content: ""; position: absolute; left: 22px; right: 22px; bottom: -1px; height: 3px; border-radius: 3px; background: var(--nt-sheen);
+  transform: scaleX(0); transition: transform var(--nt-dur-sheen) var(--nt-ease); }
+.slide:hover, .slide:focus-visible { color: var(--nt-text); transform: translateY(-6px); border-color: var(--nt-gold-a75); box-shadow: var(--nt-shadow-card-hover); }
+.slide:hover::after, .slide:focus-visible::after { transform: scaleX(1); }
+.slide__text { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.slide__name { font-family: var(--nt-font-display); font-size: 27px; line-height: 1.1; }
+.slide__count { font-family: var(--nt-font-mono); font-size: 12px; color: var(--nt-text-muted); }
+.forms { display: flex; flex-wrap: wrap; gap: 4px; }
+.form-pill { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: var(--nt-radius-pill); background: var(--nt-form-bg); color: var(--nt-form-text); }
+.slider-empty { margin: 0; padding: 28px 0; text-align: center; color: var(--nt-text-muted); }
+
+/* Icon tile */
+.ico { flex: 0 0 auto; color: var(--nt-text); display: flex; align-items: center; justify-content: center; border: 1px solid var(--nt-gold-a30);
+  background: radial-gradient(circle at 30% 25%, rgba(233,196,106,.22), rgba(233,196,106,.03) 70%);
+  transition: border-color var(--nt-dur) var(--nt-ease), box-shadow var(--nt-dur) var(--nt-ease), transform var(--nt-dur) var(--nt-ease); }
+.ico svg { display: block; }
+.slide:hover .ico, .slide:focus-visible .ico, .row:hover .ico, .row:focus-visible .ico, .row:focus-within .ico { border-color: var(--nt-gold); box-shadow: var(--nt-glow-icon); transform: scale(1.06); }
+
+/* Lists, of parcours and of courses */
+.list { padding-top: 34px; }
+.list-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid var(--nt-gold-a12); }
+.label { font-family: var(--nt-font-mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--nt-text-label); }
+.sorts { display: flex; gap: 4px; font-size: 13px; }
+.sort { font: inherit; min-height: 32px; padding: 0 12px; border: 0; border-radius: var(--nt-radius-pill); background: transparent; color: var(--nt-text-muted); cursor: pointer; }
+.sort[aria-pressed="true"] { background: rgba(233,196,106,.16); color: var(--nt-gold); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--nt-row-min), 100%), 1fr)); gap: 0 28px; list-style: none; margin: 0; padding: 0; }
+.row { position: relative; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 12px;
+  border-bottom: 1px solid var(--nt-gold-a08); border-radius: 8px 8px 0 0; color: var(--nt-text); text-decoration: none; }
+.row::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; background: linear-gradient(90deg, var(--nt-gold), rgba(233,196,106,0));
+  transform: scaleX(0); transform-origin: left; transition: transform var(--nt-dur-sheen) var(--nt-ease); }
+.row:hover, .row:focus-visible, .row:focus-within { background: rgba(233,196,106,.07); color: var(--nt-text); }
+.row:hover::after, .row:focus-visible::after, .row:focus-within::after { transform: scaleX(1); }
+.row__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.row__title { font-family: var(--nt-font-serif); font-size: 19px; color: var(--nt-text); text-decoration: none; }
+.row__desc { font-size: 13px; line-height: 1.45; color: var(--nt-text-muted); }
+.row__meta { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+.row__forms { font-size: 11px; color: var(--nt-form-text); }
+.row__count { font-family: var(--nt-font-mono); font-size: 12px; color: var(--nt-text-muted); }
+
+/* Groups by formation */
+.group { padding-top: 14px; }
+.group__toggle { font: inherit; width: 100%; cursor: pointer; display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px;
+  padding: 14px 12px; border: 0; border-bottom: 1px solid rgba(233,196,106,.10); border-radius: 8px 8px 0 0; background: transparent; color: var(--nt-text); text-align: left; }
+.group__toggle:hover, .group__toggle:focus-visible { background: rgba(233,196,106,.07); }
+.group__chevron { transition: transform var(--nt-dur) var(--nt-ease); }
+.group__toggle[aria-expanded="true"] .group__chevron { transform: rotate(90deg); }
+.group__label { font-family: var(--nt-font-serif); font-size: 20px; }
+.group__meta { font-family: var(--nt-font-mono); font-size: 12px; color: var(--nt-text-muted); white-space: nowrap; }
+.group__body { padding-left: 28px; }
+
+/* A parcours' page */
+.p-hero { padding: 12px 0 32px; }
+.p-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.back { display: inline-flex; align-items: center; min-height: 30px; padding: 0 12px; border-radius: var(--nt-radius-pill); border: 1px solid var(--nt-gold-a25);
+  background: var(--nt-surface-back); text-decoration: none; font-size: 12px; font-weight: 600; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; list-style: none; margin: 0; padding: 0; }
+.badge-form { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: var(--nt-radius-pill); border: 1px solid var(--nt-form-border-soft); color: var(--nt-form-text-soft); }
+.p-title { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 26px; }
+.p-title h1 { margin: 0; font-family: var(--nt-font-display); font-weight: 400; font-size: 72px; line-height: 76px; }
+.p-desc { margin: 22px 0 0; max-width: 620px; font-size: 18px; line-height: 1.6; color: var(--nt-text-soft); }
+.divider { height: 6px; border-bottom: 1px solid var(--nt-gold-a12); }
+.courses { padding-top: 14px; }
+.num { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid rgba(233,196,106,.4);
+  background: radial-gradient(circle at 30% 25%, rgba(233,196,106,.2), rgba(233,196,106,.03) 70%); color: var(--nt-gold);
+  font-family: var(--nt-font-serif); font-style: italic; font-size: 17px; }
+.c-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.c-summary { font-size: 13px; line-height: 1.45; color: var(--nt-text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.supports { display: flex; flex-wrap: wrap; gap: 4px 12px; font-family: var(--nt-font-mono); font-size: 11px; list-style: none; margin: 0; padding: 0; }
+.support { display: inline-flex; align-items: center; gap: 5px; text-decoration: none; color: var(--nt-text-soft); }
+.support[data-kind="interactive"] { color: var(--nt-gold); }
+.support svg { opacity: .75; flex: 0 0 auto; }
+.access { align-self: start; margin-top: 4px; font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: var(--nt-radius-pill); white-space: nowrap;
+  background: var(--nt-access-public-bg); color: var(--nt-access-public); }
+
+@media (max-width: 640px) {
+  :root { --nt-gutter: 20px; }
+  .p-title h1 { font-size: 48px; line-height: 52px; }
+  .slide { width: 270px; }
+  .row { grid-template-columns: 44px minmax(0, 1fr); }
+  .row > .row__meta, .row > .access { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .belt.is-moving { animation: none; }
+  .track { overflow-x: auto; }
+  .slide, .row, .ico, .slide::after, .row::after, .group__chevron { transition: none; }
+}
