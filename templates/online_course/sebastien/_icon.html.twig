@@ -1,0 +1,12 @@
+{# A parcours' tile: its logo in a rounded square. Each logo takes its own share of the tile, since
+   their drawings are not cut alike.
+
+   Variables: icon (a file of assets/icons/courses/), size (px). #}
+{% set shares = {
+    informatique: [0.60, 0.60], web: [0.62, 0.62], html: [0.50, 0.58], css: [0.50, 0.56], javascript: [0.54, 0.54],
+    git: [0.64, 0.64], php: [0.78, 0.40], symfony: [0.64, 0.64], bash: [0.62, 0.62], ansible: [0.64, 0.64],
+} %}
+{% set share = shares[icon] ?? [0.62, 0.62] %}
+<span class="ico" data-testid="parcours-icon" data-icon="{{ icon }}" style="width:{{ size }}px;height:{{ size }}px;border-radius:{{ (size * 0.24)|round }}px">
+    {{- ux_icon('courses:' ~ icon, {width: (size * share[0])|round, height: (size * share[1])|round}) -}}
+</span>

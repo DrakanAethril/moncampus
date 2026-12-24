@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.24'
+      date: '2026-12-24'
+      summary: "Les cours en ligne, toujours en essai, laissent l'enseignant choisir ce que montre son adresse publique : la page de ses cours, comme jusqu'ici, ou son propre site."
+      entries:
+          - type: nouveaute
+            title: "Cours en ligne, en essai : l'adresse publique d'un enseignant peut conduire directement à son propre site"
+            detail: "Ses cours déjà publiés gardent leur adresse, et il peut revenir à la page de la plateforme quand il veut."
+          - type: interne
+            title: "Cours en ligne : une page publique peut recevoir une mise en page préparée à part"
     - version: '2026.12.22.2'
       date: '2026-12-22'
       summary: "Les documents collaboratifs, toujours en essai auprès de l'administration, peuvent aussi partir d'un ancien fichier Word, Excel ou PowerPoint."
