@@ -1,0 +1,62 @@
+{% extends 'online_course/sebastien/_layout.html.twig' %}
+
+{# The courses of one parcours, in order. Each material leads to its own address on the course's
+   page, which is the platform's. Only published courses are here, and those are read by everybody:
+   hence the one access badge. #}
+
+{% set grains = {mode: 'fixed', words: [parcours.name]} %}
+{% set material_labels = {interactive: 'sebastienCoursesInteractiveLabel', pdf: 'sebastienCoursesPdfLabel', summary: 'sebastienCoursesSummaryLabel', video: 'sebastienCoursesVideoLabel'} %}
+
+{% block title %}{{ parcours.name }} — {{ author.nickname }}{% endblock %}
+
+{% block sebastien_meta %}
+    {% if parcours.description %}<meta name="description" content="{{ parcours.description }}">{% endif %}
+    <meta property="og:title" content="{{ parcours.name }} — {{ author.nickname }}">
+    <meta property="og:type" content="website">
+{% endblock %}
+
+{% block main %}
+    <main data-testid="view-parcours" data-parcours="{{ parcours.slug }}">
+        <section class="p-hero">
+            <div class="p-top">
+                <a class="back" href="{{ path('app_public_courses_page', {handle: page.handle}) }}" data-testid="back-link">{{ 'sebastienCoursesBackAction'|trans }}</a>
+                {% if parcours.formations is not empty %}
+                    <ul class="badges" aria-label="{{ 'sebastienCoursesFormationsLabel'|trans }}" data-testid="parcours-formations">
+                        {% for formation in parcours.formations %}<li class="badge-form" data-testid="formation-badge">{{ formation }}</li>{% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+            <div class="p-title">
+                {{ include('online_course/sebastien/_icon.html.twig', {icon: parcours.icon, size: 76}, with_context: false) }}
+                <h1 data-testid="parcours-title">{{ parcours.name }}</h1>
+            </div>
+            {% if parcours.description %}<p class="p-desc" data-testid="parcours-description">{{ parcours.description }}</p>{% endif %}
+        </section>
+        <div class="divider" data-sebastien-courses-target="divider"></div>
+        <ol class="grid courses" data-testid="course-list">
+            {% for row in parcours.courses %}
+                {% set course = row.course %}
+                <li class="row" data-testid="course-row" data-course="{{ course.slug }}">
+                    <span class="num" aria-hidden="true" data-testid="course-number">{{ '%02d'|format(row.number) }}</span>
+                    <span class="c-text">
+                        <a class="row__title" href="{{ path('app_public_courses_course', {handle: page.handle, slug: course.slug}) }}" data-testid="course-title"><span class="sr-only">{{ 'sebastienCoursesCourseNumber'|trans({'%number%': row.number}) }} </span>{{ row.title }}</a>
+                        <span class="c-summary" data-testid="course-summary">{{ course.summary }}</span>
+                        <ul class="supports" aria-label="{{ 'sebastienCoursesMaterialsLabel'|trans }}">
+                            {% for material in course.materials %}
+                                <li><a class="support" href="{{ path('app_public_courses_course', {handle: page.handle, slug: course.slug, material: material.slug}) }}" data-kind="{{ material.kind.value }}" data-testid="course-support">
+                                    {{- ux_icon('courses:support-' ~ material.kind.value, {width: 13, height: 13}) }}{{ material.label ?? material_labels[material.kind.value]|trans -}}
+                                </a></li>
+                            {% endfor %}
+                            {% if course.hasTest %}
+                                <li><a class="support" href="{{ path('app_public_courses_test_new', {handle: page.handle, slug: course.slug}) }}" data-kind="quiz" data-testid="course-support">
+                                    {{- ux_icon('courses:support-quiz', {width: 13, height: 13}) }}{{ 'sebastienCoursesQuizLabel'|trans({'%count%': course.quizTemplate.questions|length}) -}}
+                                </a></li>
+                            {% endif %}
+                        </ul>
+                    </span>
+                    <span class="access" data-testid="access-badge" data-access="public">{{ 'sebastienCoursesPublicAccess'|trans }}</span>
+                </li>
+            {% endfor %}
+        </ol>
+    </main>
+{% endblock %}

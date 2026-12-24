@@ -28,6 +28,8 @@ return [
     'quiz_live_phone' => ['path' => './assets/quiz_live_phone.js', 'entrypoint' => true],
     // A feedback's public page (templates/feedback/public.html.twig): the questionnaire alone.
     'feedback_respond' => ['path' => './assets/feedback_respond.js', 'entrypoint' => true],
+    // Sébastien's own public course page (templates/online_course/sebastien/): that page alone.
+    'sebastien_courses' => ['path' => './assets/sebastien_courses.js', 'entrypoint' => true],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@symfony/stimulus-bundle' => ['path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js'],
     '@hotwired/turbo' => ['version' => '8.0.23'],
@@ -63,4 +65,6 @@ return [
     '@fullcalendar/daygrid/internal.js' => ['path' => './assets/fullcalendar/daygrid/internal.js'],
     '@fullcalendar/timegrid' => ['path' => './assets/fullcalendar/timegrid/index.js'],
     '@fullcalendar/timegrid/internal.js' => ['path' => './assets/fullcalendar/timegrid/internal.js'],
+    // The field of grains behind it (assets/online_course/grains.js), imported on demand.
+    'three' => ['version' => '0.158.0'],
 ];

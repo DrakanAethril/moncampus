@@ -10,6 +10,7 @@ use App\Repository\LearningPathRepository;
 use App\Security\FeatureAccess;
 use App\Service\OnlineCourse\OnlineCoursePageHandles;
 use App\Service\OnlineCourse\OnlineCoursePublicPage;
+use App\Service\OnlineCourse\SebastienCoursePage;
 use App\Service\QueryValue;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -32,6 +33,10 @@ use Symfony\Component\Routing\Attribute\Route;
  * matches nothing: a common catalogue was proposed and refused, and a page is reached by the link
  * its teacher hands out.
  *
+ * That is the page the platform draws. A teacher may choose on « Ma page » to send the address to
+ * their own site instead (App\Enum\OnlineCoursePageMode) - a 302, since they may change their mind -
+ * and one of them has a design of their own (App\Service\OnlineCourse\SebastienCoursePage).
+ *
  * It carries no App\Attribute\RequiresFeature, like the sign-in screen: a visitor has no role to
  * resolve a feature against. What makes the page exist is a published course - an empty page
  * answers 404 to everybody but its owner, who sees it as it will be.
@@ -41,11 +46,16 @@ class PublicPageController extends AbstractController
     use PublicCourseTrait;
 
     #[Route(path: '/courses/{handle}', name: 'app_public_courses_page', requirements: ['handle' => '[a-z0-9]+(?:-[a-z0-9]+)*'], methods: ['GET'])]
-    public function __invoke(string $handle, Request $request, OnlineCoursePageHandles $handles, OnlineCoursePublicPage $publicPage, LearningPathRepository $paths, FeatureAccess $features): Response
+    public function __invoke(string $handle, Request $request, OnlineCoursePageHandles $handles, OnlineCoursePublicPage $publicPage, LearningPathRepository $paths, FeatureAccess $features, SebastienCoursePage $sebastien): Response
     {
         $page = $this->pageOrRedirect($handle, $request, $handles);
         if ($page instanceof RedirectResponse) {
             return $page;
+        }
+
+        $redirectUrl = $page->getRedirectUrl();
+        if (null !== $redirectUrl) {
+            return $this->redirect($redirectUrl);
         }
 
         $viewer = $this->viewer();
@@ -58,6 +68,20 @@ class PublicPageController extends AbstractController
 
         $search = QueryValue::trimmed($request, 'q');
         $tagKeys = self::tagKeys($request);
+
+        if ($sebastien->isShownFor($page)) {
+            $parcours = $sebastien->parcours($all);
+
+            return $this->render('online_course/sebastien/home.html.twig', [
+                'page' => $page,
+                'author' => $sebastien->author(),
+                'parcours' => $parcours,
+                'formations' => $sebastien->formations($parcours),
+                // The tag links of a course's page land here: a tag is one more word to search.
+                'search' => '' !== $search ? $search : implode(' ', $tagKeys),
+            ]);
+        }
+
         $support = self::support($request);
         $shown = OnlineCoursePublicPage::withSupport($all, $support);
         $rows = $publicPage->groups($shown);
