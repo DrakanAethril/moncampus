@@ -3,7 +3,8 @@
    types are twelve rendering rules, written once.
 
    Shared by the marker inside a video (student/_video_cue_question) and the validation quiz of a
-   learning path (learning_path/quiz_question). The field names are the passation's own - answers[],
+   learning path (learning_path/quiz_question). Its two blocks, the statement and the choices of a
+   QCM, are there for a page that draws them its own way (online_course/sebastien/_question). The field names are the passation's own - answers[],
    blanks[], zones[], placements[], pairs[], numeric - which is what App\Service\VideoCueGrader reads.
 
    Expects what App\Service\QuizQuestionTakeView::of() gathers. #}
@@ -18,10 +19,12 @@
 {# A texte à trous and a numérique ARE their own statement - the sentence carries the blanks,
    the statement carries the drawn values - so they are not repeated as a heading above. #}
 {% if not is_blanks and not is_numeric %}
+    {% block statement %}
     <div class="cm-video-cue-card__label">{{ question.label }}</div>
     {% if question.imageStorageKey and not is_zone and not is_legende %}
         <img src="{{ file_url(question.imageStorageKey) }}" alt="" class="cm-video-cue-card__image">
     {% endif %}
+    {% endblock %}
 {% endif %}
 
 {% if is_blanks %}
@@ -59,6 +62,7 @@
         field_name: 'answers[]',
     } only %}
 {% else %}
+    {% block choices %}
     {% set inputType = question.type.value == 'qcm_multi' ? 'checkbox' : 'radio' %}
     <div class="d-flex flex-column gap-2">
         {% for answer in answers %}
@@ -69,5 +73,6 @@
             </label>
         {% endfor %}
     </div>
+    {% endblock %}
 {% endif %}
 

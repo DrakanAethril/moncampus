@@ -9,8 +9,10 @@ use App\Entity\OnlineCoursePage;
 use App\Repository\OnlineCourseRepository;
 use App\Security\Voter\OnlineCourseVoter;
 use App\Service\OnlineCourse\OnlineCoursePageHandles;
+use App\Service\OnlineCourse\OnlineCoursePublicPage;
 use App\Service\OnlineCourse\OnlineCourseTestRun;
 use App\Service\OnlineCourse\OnlineCourseTestRunner;
+use App\Service\OnlineCourse\SebastienCoursePage;
 use App\Service\PostValue;
 use App\Service\QuizQuestionTakeView;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -49,6 +51,8 @@ class PublicCourseTestController extends AbstractController
         private readonly OnlineCoursePageHandles $handles,
         private readonly OnlineCourseRepository $courses,
         private readonly OnlineCourseTestRunner $runner,
+        private readonly OnlineCoursePublicPage $publicPage,
+        private readonly SebastienCoursePage $sebastien,
     ) {
     }
 
@@ -106,13 +110,11 @@ class PublicCourseTestController extends AbstractController
             return $this->redirectToRoute($run->isFinished() ? 'app_public_courses_test_result' : 'app_public_courses_test', ['handle' => $page->getHandle(), 'slug' => $course->getSlug()]);
         }
 
-        return $this->render('online_course/public/test_question.html.twig', [
-            'page' => $page,
-            'course' => $course,
+        return $this->renderCourse('test_question', $page, $course, [
             'run' => $run,
             'index' => $index,
             ...QuizQuestionTakeView::of($question, $this->runner->variablesFor($run, $question), shuffleAnswers: true),
-        ]);
+        ], $this->sebastien, $this->publicPage);
     }
 
     #[Route(path: '/courses/{handle}/{slug}/test', name: 'app_public_courses_test_answer', requirements: ['handle' => self::SEGMENT, 'slug' => self::SEGMENT], methods: ['POST'], priority: 1)]
@@ -159,12 +161,10 @@ class PublicCourseTestController extends AbstractController
             return $this->redirectToRoute('app_public_courses_test', ['handle' => $page->getHandle(), 'slug' => $course->getSlug()]);
         }
 
-        return $this->render('online_course/public/test_result.html.twig', [
-            'page' => $page,
-            'course' => $course,
+        return $this->renderCourse('test_result', $page, $course, [
             'run' => $run,
             'passed' => $run->scorePercent() >= $course->getTestPassPercent(),
-        ]);
+        ], $this->sebastien, $this->publicPage);
     }
 
     /**

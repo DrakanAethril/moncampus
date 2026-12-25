@@ -1,0 +1,12 @@
+{# What the quiz screens of a course share: the trail back to it, and its title. #}
+<div class="c-top">
+    {{ include('online_course/sebastien/_crumbs.html.twig', {below_course: true, current: 'sebastienCoursesQuizLevel'|trans}) }}
+</div>
+<div class="q-head">
+    {{ include('online_course/sebastien/_icon.html.twig', {icon: parcours.icon, size: 52}, with_context: false) }}
+    <div>
+        <span class="q-eyebrow">{{ 'sebastienCoursesQuizEyebrow'|trans }}</span>
+        <h1 data-testid="quiz-heading">{{ title }}</h1>
+    </div>
+</div>
+<p class="q-help">{{ 'onlineCourseTestNothingRecordedHint'|trans }}</p>

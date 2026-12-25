@@ -39,6 +39,9 @@
                 </a>
                 <a class="btn-gold" href="{{ path(app.user ? 'app_home' : 'app_login') }}" data-testid="login-link">{{ (app.user ? 'sebastienCoursesSignedInLabel' : 'sebastienCoursesSignInAction')|trans }}</a>
             </header>
+            {% for messages in app.flashes %}
+                {% for message in messages %}<div class="notice" role="status">{{ message|trans }}</div>{% endfor %}
+            {% endfor %}
             {% block main %}{% endblock %}
         </div>
     </div>

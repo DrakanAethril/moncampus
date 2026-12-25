@@ -1,0 +1,16 @@
+{# The course before or after this one in its parcours, or the end of the parcours.
+
+   Variables: page; `row`, a course as App\Service\OnlineCourse\SebastienParcours holds it, or null;
+   `side`, 'prev' or 'next'. #}
+{% if row %}
+    <a class="cnav cnav--{{ side }}" href="{{ path('app_public_courses_course', {handle: page.handle, slug: row.course.slug}) }}" data-testid="course-{{ side }}">
+        {% if side == 'prev' %}<span class="cnav__arrow" aria-hidden="true">←</span>{% endif %}
+        <span class="cnav__text">
+            <span class="cnav__label">{{ (side == 'prev' ? 'sebastienCoursesPreviousCourse' : 'sebastienCoursesNextCourse')|trans }} · {{ '%02d'|format(row.number) }}</span>
+            <span class="cnav__title">{{ row.title }}</span>
+        </span>
+        {% if side == 'next' %}<span class="cnav__arrow" aria-hidden="true">→</span>{% endif %}
+    </a>
+{% else %}
+    <span class="cnav cnav--{{ side }} cnav--empty">{{ (side == 'prev' ? 'sebastienCoursesFirstCourse' : 'sebastienCoursesLastCourse')|trans }}</span>
+{% endif %}

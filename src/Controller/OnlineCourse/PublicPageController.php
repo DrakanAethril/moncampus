@@ -77,7 +77,7 @@ class PublicPageController extends AbstractController
                 'author' => $sebastien->author(),
                 'parcours' => $parcours,
                 'formations' => $sebastien->formations($parcours),
-                // The tag links of a course's page land here: a tag is one more word to search.
+                // Links to a tag were handed out before this design: a tag is one more word to search.
                 'search' => '' !== $search ? $search : implode(' ', $tagKeys),
             ]);
         }

@@ -26,6 +26,14 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.25'
+      date: '2026-12-25'
+      summary: "Une petite correction dans les quiz : les phrases à compléter n'ont plus d'espace en trop après leurs cases."
+      entries:
+          - type: fix
+            title: "Quiz : dans un texte à trous avec des mots à placer, il n'y a plus d'espace en trop après une case, avant une virgule ou un point par exemple"
+          - type: interne
+            title: "Cours en ligne, en essai : la mise en page préparée à part s'étend à la page d'un cours et à son quiz"
     - version: '2026.12.24'
       date: '2026-12-24'
       summary: "Les cours en ligne, toujours en essai, laissent l'enseignant choisir ce que montre son adresse publique : la page de ses cours, comme jusqu'ici, ou son propre site."
