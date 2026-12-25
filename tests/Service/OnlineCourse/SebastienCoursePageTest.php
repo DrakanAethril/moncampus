@@ -45,6 +45,25 @@ class SebastienCoursePageTest extends TestCase
         self::assertSame([], $this->sebastien->parcours([]));
     }
 
+    public function testACourseKnowsItsPlaceAndItsNeighbours(): void
+    {
+        $courses = $this->courses('PHP - 03 - Trois', 'Git - 01 - Un', 'PHP - 01 - Un', 'PHP - 02 - Deux');
+
+        $middle = $this->sebastien->placeOf($courses[3], $courses);
+        self::assertSame(['php', true, 2, 'Deux'], [$middle['parcours']->slug, $middle['parcoursHasPage'], $middle['number'], $middle['title']]);
+        self::assertSame(['Un', 'Trois'], [$middle['previous']['title'] ?? null, $middle['next']['title'] ?? null]);
+
+        $alone = $this->sebastien->placeOf($courses[1], $courses);
+        self::assertSame(['git', null, null], [$alone['parcours']->slug, $alone['previous'], $alone['next']]);
+
+        // A draft its author reads takes the place it would have; alone in its parcours, that one
+        // has no page to link to.
+        [$draft, $first] = $this->courses('PHP - 04 - Quatre', 'CSS - 01 - Un');
+        $place = $this->sebastien->placeOf($draft, $courses);
+        self::assertSame([true, 'Trois', null], [$place['parcoursHasPage'], $place['previous']['title'] ?? null, $place['next']]);
+        self::assertFalse($this->sebastien->placeOf($first, $courses)['parcoursHasPage']);
+    }
+
     public function testOnlyTheFormationsOfTheParcoursShownAreOffered(): void
     {
         self::assertSame(['SIO1', 'CDA'], $this->sebastien->formations($this->sebastien->parcours($this->courses('JS - 01 - Un'))));

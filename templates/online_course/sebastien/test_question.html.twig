@@ -1,0 +1,45 @@
+{% extends 'online_course/sebastien/_layout.html.twig' %}
+
+{# One question of a course's quiz. No verdict here, nor anywhere: the end gives the score alone
+   (App\Controller\OnlineCourse\PublicCourseTestController). #}
+
+{% set grains = {mode: 'ambient', words: []} %}
+
+{% block title %}{{ 'sebastienCoursesQuizLevel'|trans }} · {{ title }} — {{ author.nickname }}{% endblock %}
+
+{% block sebastien_meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block javascripts %}
+    {{ importmap('sebastien_quiz') }}
+{% endblock %}
+
+{% block main %}
+    {% set question_of = 'learningPathQuestionOfLabel'|trans({'%number%': index + 1, '%total%': run.questionCount}) %}
+    <main class="q-wrap" data-testid="view-quiz" data-course="{{ course.slug }}">
+        {{ include('online_course/sebastien/_test_head.html.twig') }}
+
+        <section class="q-card" aria-label="{{ question_of }}" data-controller="sebastien-quiz"
+                 data-sebastien-quiz-blank-label-value="{{ 'sebastienCoursesQuizBlankLabel'|trans({'%number%': '__NUMBER__'}) }}"
+                 data-action="click->sebastien-quiz#refresh input->sebastien-quiz#refresh submit->sebastien-quiz#validate">
+            <div class="q-card__top">
+                <span class="form-pill">{{ question.type.labelKey|trans }}</span>
+                <span class="q-count">{{ question_of }}</span>
+                <span class="q-progress" role="progressbar" aria-label="{{ 'sebastienCoursesQuizProgressLabel'|trans }}" aria-valuemin="0" aria-valuemax="{{ run.questionCount }}" aria-valuenow="{{ index + 1 }}" data-testid="quiz-progress">
+                    <span style="width:{{ (100 * (index + 1) / run.questionCount)|round(1) }}%"></span>
+                </span>
+            </div>
+            <form method="post" class="q-card__body" data-sebastien-quiz-target="form"
+                  action="{{ path('app_public_courses_test_answer', {handle: page.handle, slug: course.slug}) }}"
+                  {{ include('quiz/_question_take_attributes.html.twig') }}>
+                <input type="hidden" name="_token" value="{{ csrf_token('online_course_test') }}">
+                <input type="hidden" name="index" value="{{ index }}">
+
+                {{ include('online_course/sebastien/_question.html.twig') }}
+
+                <div class="q-validate">
+                    <button type="submit" class="btn-gold" aria-disabled="true" data-sebastien-quiz-target="submit" data-testid="quiz-validate">{{ 'sebastienCoursesQuizValidateAction'|trans }}</button>
+                </div>
+            </form>
+        </section>
+    </main>
+{% endblock %}

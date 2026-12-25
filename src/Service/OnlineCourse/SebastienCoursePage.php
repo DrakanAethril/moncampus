@@ -116,6 +116,36 @@ class SebastienCoursePage
     }
 
     /**
+     * Where a course stands: its parcours, its number and title there, and the courses on either
+     * side. One that is not published - its author reading a draft - takes the place it would have.
+     *
+     * @param list<OnlineCourse> $published
+     *
+     * @return array{parcours: SebastienParcours, parcoursHasPage: bool, number: int, title: string, previous: ?ParcoursCourse, next: ?ParcoursCourse}
+     */
+    public function placeOf(OnlineCourse $course, array $published): array
+    {
+        $isPublished = \in_array($course, $published, true);
+        foreach ($this->parcours($isPublished ? $published : [...$published, $course]) as $parcours) {
+            foreach ($parcours->courses as $index => $row) {
+                if ($row['course'] === $course) {
+                    return [
+                        'parcours' => $parcours,
+                        // A parcours holding nothing but this draft has no page of its own.
+                        'parcoursHasPage' => $isPublished || \count($parcours->courses) > 1,
+                        'number' => $row['number'],
+                        'title' => $row['title'],
+                        'previous' => $parcours->courses[$index - 1] ?? null,
+                        'next' => $parcours->courses[$index + 1] ?? null,
+                    ];
+                }
+            }
+        }
+
+        throw new \LogicException('A course always belongs to a parcours.');
+    }
+
+    /**
      * A course's title cut into its parcours, its number (0 when it has none) and its own title. A
      * title that names no parcours is one of its own.
      *

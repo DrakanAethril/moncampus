@@ -1,0 +1,25 @@
+{% extends 'quiz/_question_take_body.html.twig' %}
+
+{# The passation's question, with the statement and the choices of a QCM drawn in this page's design.
+   Every other type is the passation's own markup, dressed by sebastien.css. #}
+
+{% block statement %}
+    <h2 id="quiz-question" data-testid="quiz-question">{{ question.label }}</h2>
+    {% if question.imageStorageKey and not is_zone and not is_legende %}
+        <img class="q-image" src="{{ file_url(question.imageStorageKey) }}" alt="">
+    {% endif %}
+{% endblock %}
+
+{% block choices %}
+    {% set several = question.type.value == 'qcm_multi' %}
+    <div class="q-opts" role="{{ several ? 'group' : 'radiogroup' }}" aria-labelledby="quiz-question">
+        {% for answer in answers %}
+            <button type="button" class="q-opt" role="{{ several ? 'checkbox' : 'radio' }}" aria-checked="false" value="{{ answer.id }}"
+                    data-sebastien-quiz-target="option" data-testid="quiz-option"
+                    data-action="sebastien-quiz#{{ several ? 'toggle' : 'pick' }}{{ several ? '' : ' keydown->sebastien-quiz#move' }}">
+                <span class="q-mark" aria-hidden="true"></span><span>{{ answer.label }}</span>
+            </button>
+        {% endfor %}
+        <span data-sebastien-quiz-target="fields" hidden></span>
+    </div>
+{% endblock %}

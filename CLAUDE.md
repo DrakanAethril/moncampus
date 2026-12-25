@@ -1059,7 +1059,10 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     (`sebastien_courses`, Three.js loaded on demand), stylesheet and fonts, and a page per parcours at
     `/courses/{handle}/parcours/{parcours}`. **Its parcours are read from the courses' titles**
     (« Symfony - 11 - L'authentification »), the YAML adding only a description, an icon and the
-    formations; an unknown one is shown with the default icon. A course's own page stays the platform's.
+    formations; an unknown one is shown with the default icon. A course's own
+    page, its test and the result are in that design too (`PublicCourseTrait::renderCourse()`:
+    `online_course/sebastien/` holds the same screens under the same names as `online_course/public/`;
+    the question loads the `sebastien_quiz` entrypoint); only the full-page player stays the platform's.
   - **A teacher's page is theirs, not the establishment's**: their banner (`OnlineCoursePage`'s
     title, colours, height in px and optional picture - `OnlineCourseImageStore` - drawn by
     `online_course/_page_banner.html.twig` for the page and for the « Ma page » preview alike)

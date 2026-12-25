@@ -1,0 +1,36 @@
+{% extends 'online_course/sebastien/_layout.html.twig' %}
+
+{# The end of a course's quiz: how many right answers, against the author's threshold - never which
+   ones. Nothing of it is kept beyond the reader's session. #}
+
+{% set grains = {mode: 'ambient', words: []} %}
+
+{% block title %}{{ 'sebastienCoursesQuizLevel'|trans }} · {{ title }} — {{ author.nickname }}{% endblock %}
+
+{% block sebastien_meta %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block main %}
+    {% set percent = run.scorePercent %}
+    {% set turn = 452.4 %}{# the ring's circumference: 2π × 72 #}
+    <main class="q-wrap" data-testid="view-quiz-result" data-course="{{ course.slug }}">
+        {{ include('online_course/sebastien/_test_head.html.twig') }}
+
+        <section class="q-result" aria-label="{{ 'sebastienCoursesQuizResultLabel'|trans }}">
+            <svg width="168" height="168" viewBox="0 0 168 168" role="img" aria-label="{{ 'sebastienCoursesQuizPercentLabel'|trans({'%percent%': percent}) }}">
+                <circle cx="84" cy="84" r="72" fill="none" stroke="rgba(233,196,106,.14)" stroke-width="10"></circle>
+                {% if percent > 0 %}<circle cx="84" cy="84" r="72" fill="none" stroke="#E9C46A" stroke-width="10" stroke-linecap="round" stroke-dasharray="{{ (turn * percent / 100)|round(1) }} {{ turn }}" transform="rotate(-90 84 84)"></circle>{% endif %}
+                <text class="q-percent" x="84" y="94" text-anchor="middle">{{ percent }} %</text>
+            </svg>
+            <div class="q-result__text">
+                <span class="q-status" data-ok="{{ passed ? 'true' : 'false' }}">{{ (passed ? 'sebastienCoursesQuizPassed' : 'sebastienCoursesQuizFailed')|trans }}</span>
+                <span class="q-score" data-testid="quiz-score">{{ 'sebastienCoursesQuizScore'|trans({'%count%': run.correctCount, '%total%': run.questionCount}) }}</span>
+                <span class="q-help">{{ 'sebastienCoursesQuizThreshold'|trans({'%percent%': course.testPassPercent}) }}</span>
+                <span class="q-actions">
+                    {% if next %}<a class="btn-gold" href="{{ path('app_public_courses_course', {handle: page.handle, slug: next.course.slug}) }}" data-testid="quiz-next-course">{{ 'sebastienCoursesQuizNextCourse'|trans({'%title%': next.title}) }}</a>{% endif %}
+                    <a class="ghost" href="{{ path('app_public_courses_test_new', {handle: page.handle, slug: course.slug}) }}" data-testid="quiz-restart">{{ 'onlineCourseTestAgainAction'|trans }}</a>
+                    <a class="ghost" href="{{ path('app_public_courses_course', {handle: page.handle, slug: course.slug}) }}" data-testid="quiz-back-to-course">{{ 'onlineCourseTestBackToCourseAction'|trans }}</a>
+                </span>
+            </div>
+        </section>
+    </main>
+{% endblock %}

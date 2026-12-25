@@ -30,6 +30,7 @@ return [
     'feedback_respond' => ['path' => './assets/feedback_respond.js', 'entrypoint' => true],
     // Sébastien's own public course page (templates/online_course/sebastien/): that page alone.
     'sebastien_courses' => ['path' => './assets/sebastien_courses.js', 'entrypoint' => true],
+    'sebastien_quiz' => ['path' => './assets/sebastien_quiz.js', 'entrypoint' => true],
     '@hotwired/stimulus' => ['version' => '3.2.2'],
     '@symfony/stimulus-bundle' => ['path' => './vendor/symfony/stimulus-bundle/assets/dist/loader.js'],
     '@hotwired/turbo' => ['version' => '8.0.23'],

@@ -26,6 +26,7 @@
             {#- The slot shows the placed word; the hidden field next to it is what gets submitted. -#}
             <span class="cm-blank-slot" data-quiz-blanks-take-target="slot" data-blank-index="{{ segment.index }}"
                   data-action="click->quiz-blanks-take#slotClicked" role="button" tabindex="0">&nbsp;</span>
+            {#- -#}
             <input type="hidden" name="{{ field_prefix }}[{{ segment.index }}]" value="" data-quiz-blanks-take-target="field">
         {%- else -%}
             <input type="text" class="cm-blank-input" name="{{ field_prefix }}[{{ segment.index }}]" value=""
