@@ -7,10 +7,14 @@ namespace App\Tests\Functional;
 use App\Entity\OnlineCourse;
 use App\Entity\OnlineCourseMaterial;
 use App\Entity\OnlineCoursePage;
+use App\Entity\QuizAnswer;
+use App\Entity\QuizQuestion;
+use App\Entity\QuizTemplate;
 use App\Entity\User;
 use App\Enum\OnlineCourseMaterialKind;
 use App\Enum\OnlineCoursePageMode;
 use App\Enum\OnlineCourseStatus;
+use App\Enum\QuestionType;
 use App\Service\OnlineCourse\OnlineCoursePageHandles;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -137,6 +141,65 @@ class OnlineCoursePageModeTest extends FunctionalTestCase
         $this->assertAnonymous('/courses/sebthar/parcours/css', 404);
     }
 
+    public function testACoursesPageAndItsQuizAreInTheOwnDesignToo(): void
+    {
+        $owner = $this->createUser(['ROLE_USER', 'ROLE_TEACHER'], 'stharaud');
+        $this->page($owner, 'sebthar')->setMode(OnlineCoursePageMode::Sebastien);
+        $this->course($owner, 'PHP - 01 - Les variables', 'php-les-variables');
+        $course = $this->course($owner, 'PHP - 02 - Les boucles', 'php-les-boucles');
+        $this->course($owner, 'PHP - 03 - Les tableaux', 'php-les-tableaux');
+        $this->course($owner, 'CSS - 01 - Brouillon', 'css-brouillon', OnlineCourseStatus::Draft);
+        $course->addMaterial(new OnlineCourseMaterial($course, OnlineCourseMaterialKind::Pdf, 'pdf'));
+        $course->addMaterial(new OnlineCourseMaterial($course, OnlineCourseMaterialKind::Summary, 'summary'));
+        $course->setQuizTemplate($this->quiz($course->getOwner()));
+        $this->em->flush();
+
+        $url = '/courses/sebthar/php-les-boucles';
+        $this->assertAnonymous($url, 200);
+        self::assertSelectorTextSame('[data-testid="course-heading"]', 'Les boucles');
+        self::assertSelectorTextSame('[data-testid="course-number-badge"]', '02');
+        self::assertSelectorExists('nav a[href="/courses/sebthar/parcours/php"]');
+        self::assertSelectorExists('[data-testid="course-prev"][href="/courses/sebthar/php-les-variables"]');
+        self::assertSelectorExists('[data-testid="course-next"][href="/courses/sebthar/php-les-tableaux"]');
+        self::assertSelectorNotExists('.notice');
+        $tabs = $this->client->getCrawler()->filter('[data-testid="course-tab"]');
+        self::assertSame([$url.'/pdf', $url.'/summary', $url.'/test/new'], $tabs->extract(['href']));
+        self::assertSame(['true', 'false', 'false'], $tabs->extract(['aria-selected']));
+        $this->assertAnonymous($url.'/summary', 200);
+        self::assertSelectorExists('[data-kind="summary"][aria-selected="true"]');
+
+        // The quiz: no verdict on the way, the score alone at the end.
+        $this->client->request('GET', $url.'/test/new');
+        $crawler = $this->client->followRedirect();
+        self::assertSelectorExists('body[data-theme="nocturne-grains"] [data-testid="view-quiz"]');
+        self::assertSelectorTextSame('[data-testid="quiz-question"]', 'Une boucle for compte-t-elle ?');
+        self::assertSame(['radio', 'radio'], $crawler->filter('[data-testid="quiz-option"]')->extract(['role']));
+        $right = $crawler->filter('[data-testid="quiz-option"]')->reduce(static fn ($option): bool => 'Oui' === trim($option->text()));
+        $this->client->request('POST', $url.'/test', [
+            '_token' => (string) $crawler->filter('input[name="_token"]')->attr('value'),
+            'index' => '0',
+            'answers' => [(string) $right->attr('value')],
+        ]);
+        $this->client->followRedirect();
+        self::assertSelectorExists('[data-testid="view-quiz-result"] .q-status[data-ok="true"]');
+        self::assertSelectorTextContains('.q-percent', '100 %');
+        self::assertSelectorExists('[data-testid="quiz-next-course"][href="/courses/sebthar/php-les-tableaux"]');
+        self::assertSelectorNotExists('[data-testid="quiz-option"]');
+
+        // What its author and an administrator are told, and a draft whose parcours has no page.
+        $this->assertAnonymous('/courses/sebthar/css-brouillon', 404);
+        $this->client->loginUser($owner);
+        $this->client->request('GET', $url);
+        self::assertSelectorExists('[data-testid="teacher-preview-notice"] a[href="/tools/online-courses/'.$course->getId().'"]');
+        $this->client->request('GET', '/courses/sebthar/css-brouillon');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('a[href="/courses/sebthar/parcours/css"]');
+        self::assertSelectorNotExists('[data-testid="access-badge"]');
+        $this->client->loginUser($this->createUser(['ROLE_USER', 'ROLE_ADMIN'], 'mode.admin'));
+        $this->client->request('GET', $url);
+        self::assertSelectorExists('form.notice[action="/tools/online-courses/'.$course->getId().'/unpublish"]');
+    }
+
     public function testACourseCalledParcoursKeepsItsAddressesOnThePlatformsPage(): void
     {
         $teacher = $this->createUser(['ROLE_USER', 'ROLE_TEACHER'], 'mode.teacher');
@@ -195,5 +258,25 @@ class OnlineCoursePageModeTest extends FunctionalTestCase
         $this->em->flush();
 
         return $course;
+    }
+
+    private function quiz(User $owner): QuizTemplate
+    {
+        $quiz = new QuizTemplate($owner);
+        $quiz->setName('Les boucles');
+        $quiz->setCreatedBy($owner);
+        $question = new QuizQuestion($quiz);
+        $question->setType(QuestionType::Qcm);
+        $question->setLabel('Une boucle for compte-t-elle ?');
+        foreach (['Oui' => true, 'Non' => false] as $text => $correct) {
+            $answer = new QuizAnswer($question);
+            $answer->setLabel($text);
+            $answer->setIsCorrect($correct);
+            $question->addAnswer($answer);
+        }
+        $quiz->addQuestion($question);
+        $this->em->persist($quiz);
+
+        return $quiz;
     }
 }

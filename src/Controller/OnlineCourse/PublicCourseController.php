@@ -11,6 +11,8 @@ use App\Repository\OnlineCourseRepository;
 use App\Security\Voter\OnlineCourseVoter;
 use App\Service\OnlineCourse\OnlineCourseContentOrigin;
 use App\Service\OnlineCourse\OnlineCoursePageHandles;
+use App\Service\OnlineCourse\OnlineCoursePublicPage;
+use App\Service\OnlineCourse\SebastienCoursePage;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -44,6 +46,8 @@ class PublicCourseController extends AbstractController
         private readonly OnlineCourseRepository $courses,
         private readonly OnlineCourseContentOrigin $origin,
         private readonly LoggerInterface $logger,
+        private readonly OnlineCoursePublicPage $publicPage,
+        private readonly SebastienCoursePage $sebastien,
     ) {
     }
 
@@ -59,15 +63,13 @@ class PublicCourseController extends AbstractController
         $viewer = $this->viewer();
         $live = $current?->getLive();
 
-        return $this->render('online_course/public/course.html.twig', [
-            'page' => $page,
-            'course' => $course,
+        return $this->renderCourse('course', $page, $course, [
             'current' => $current,
             'currentUrl' => null === $live ? null : $this->origin->url($live),
             'frameAllowed' => null === $current || $this->frameAllowed($current, $request),
             'isOwner' => null !== $viewer && $course->isOwnedBy($viewer),
             'canUnpublish' => $this->isGranted(OnlineCourseVoter::UNPUBLISH, $course),
-        ]);
+        ], $this->sebastien, $this->publicPage);
     }
 
     /**

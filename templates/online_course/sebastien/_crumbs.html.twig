@@ -1,0 +1,23 @@
+{# The trail of a course and of its quiz.
+
+   Variables: page, parcours, parcoursHasPage, course, number, title; `current`, the last level. The
+   course itself is a level of its own when the screen is one below it (`below_course`). #}
+<nav class="crumbs" aria-label="{{ 'sebastienCoursesTrailLabel'|trans }}" data-testid="course-breadcrumb">
+    <ol>
+        <li><a href="{{ path('app_public_courses_page', {handle: page.handle}) }}" data-testid="breadcrumb-home">{{ 'sebastienCoursesAllParcours'|trans }}</a></li>
+        <li aria-hidden="true">›</li>
+        <li>
+            {%- if parcoursHasPage -%}
+                <a href="{{ path('app_public_courses_parcours', {handle: page.handle, parcours: parcours.slug}) }}" data-testid="breadcrumb-parcours">{{ parcours.name }}</a>
+            {%- else -%}
+                {{- parcours.name -}}
+            {%- endif -%}
+        </li>
+        <li aria-hidden="true">›</li>
+        {% if below_course|default(false) %}
+            <li><a href="{{ path('app_public_courses_course', {handle: page.handle, slug: course.slug}) }}" data-testid="breadcrumb-course">{{ '%02d'|format(number) }} · {{ title }}</a></li>
+            <li aria-hidden="true">›</li>
+        {% endif %}
+        <li aria-current="page">{{ current }}</li>
+    </ol>
+</nav>

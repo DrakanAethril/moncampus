@@ -1,0 +1,103 @@
+{% extends 'online_course/sebastien/_layout.html.twig' %}
+
+{# One course: where it stands in its parcours, a tab per material, the material itself and the
+   courses on either side. What it opens is what the platform's page opens
+   (online_course/public/course.html.twig) - same addresses, same viewer, same full page. #}
+
+{% set grains = {mode: 'ambient', words: []} %}
+{% set tab_labels = {interactive: 'sebastienCoursesInteractiveTab', pdf: 'sebastienCoursesPdfLabel', summary: 'sebastienCoursesSummaryTab', video: 'sebastienCoursesVideoLabel'} %}
+
+{% block title %}{{ title }} — {{ author.nickname }}{% endblock %}
+
+{% block sebastien_meta %}
+    <meta name="description" content="{{ course.summary }}">
+    <meta property="og:title" content="{{ course.title }}">
+    <meta property="og:description" content="{{ course.summary }}">
+    <meta property="og:type" content="article">
+    {% if course.imageKey %}
+        <meta property="og:image" content="{{ file_url(course.imageKey) }}">
+        <meta name="twitter:card" content="summary_large_image">
+    {% endif %}
+    {% if not course.published %}<meta name="robots" content="noindex">{% endif %}
+{% endblock %}
+
+{% block main %}
+    <main data-testid="view-course" data-course="{{ course.slug }}" data-tab="{{ current ? current.kind.value }}">
+        {% if isOwner %}
+            <div class="notice" data-testid="teacher-preview-notice">
+                <span>{{ (course.published ? 'sebastienCoursesPreviewNotice' : 'onlineCoursePublicDraftNotice')|trans }}</span>
+                <a href="{{ path('app_online_courses_edit', {id: course.id}) }}">{{ 'onlineCoursePublicBackToCardAction'|trans }} →</a>
+            </div>
+        {% elseif canUnpublish %}
+            {# An administrator on somebody else's course: the one gesture they hold on it. #}
+            <form class="notice" method="post" action="{{ path('app_online_courses_unpublish', {id: course.id}) }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('online_course') }}">
+                <span>{{ 'onlineCoursePublicAdminNotice'|trans }}</span>
+                <button type="submit" class="ghost" data-controller="confirm-submit" data-action="confirm-submit#confirm"
+                        data-confirm-submit-message-value="{{ 'onlineCourseUnpublishConfirmMessage'|trans }}">{{ 'onlineCourseUnpublishAction'|trans }}</button>
+            </form>
+        {% endif %}
+
+        <div class="c-top">
+            {{ include('online_course/sebastien/_crumbs.html.twig', {current: 'sebastienCoursesCourseLevel'|trans({'%number%': '%02d'|format(number)})}) }}
+            <span class="c-badges">
+                {% if course.status.value == 'public' %}<span class="access" data-testid="access-badge" data-access="public">{{ 'sebastienCoursesPublicAccess'|trans }}</span>{% endif %}
+                {% for formation in parcours.formations %}<span class="badge-form">{{ formation }}</span>{% endfor %}
+            </span>
+        </div>
+
+        <div class="c-head">
+            <span class="num num--lg" aria-hidden="true" data-testid="course-number-badge">{{ '%02d'|format(number) }}</span>
+            <div class="c-head__text">
+                <h1 data-testid="course-heading">{{ title }}</h1>
+                <span class="c-meta">
+                    <span class="c-meta__p">{{ include('online_course/sebastien/_icon.html.twig', {icon: parcours.icon, size: 24}, with_context: false) }}<span>{{ parcours.name }}</span></span>
+                    <span>{{ 'onlineCoursePublicUpdatedLabel'|trans({'%date%': course.updatedAt|localized_date('d MMMM yyyy')}) }}</span>
+                </span>
+            </div>
+        </div>
+
+        <div data-controller="online-course-player">
+            {% if current or course.hasTest %}
+                <div class="c-bar">
+                    <div class="ctabs" role="tablist" aria-label="{{ 'onlineCoursePublicMaterialsLabel'|trans }}" data-testid="course-tabs">
+                        {% for material in course.materials %}
+                            <a class="ctab" role="tab" aria-selected="{{ material == current ? 'true' : 'false' }}" data-kind="{{ material.kind.value }}" data-testid="course-tab"
+                               href="{{ path('app_public_courses_course', {handle: page.handle, slug: course.slug, material: material.slug}) }}">
+                                {{- ux_icon('courses:support-' ~ material.kind.value, {width: 15, height: 15}) }}{{ material.label ?? tab_labels[material.kind.value]|trans -}}
+                            </a>
+                        {% endfor %}
+                        {% if course.hasTest %}
+                            <a class="ctab" role="tab" aria-selected="false" data-kind="quiz" data-testid="course-tab"
+                               href="{{ path('app_public_courses_test_new', {handle: page.handle, slug: course.slug}) }}">
+                                {{- ux_icon('courses:support-quiz', {width: 15, height: 15}) }}{{ 'sebastienCoursesQuizLabel'|trans({'%count%': course.quizTemplate.questions|length}) -}}
+                            </a>
+                        {% endif %}
+                    </div>
+                    {# A video has the browser's own controls for both. #}
+                    {% if currentUrl and (current.kind.isBundle or current.kind.isDocument) %}
+                        <span class="c-actions">
+                            <a class="ghost" href="{{ path('app_public_courses_play', {handle: page.handle, slug: course.slug, material: current.slug}) }}" data-testid="course-fullpage">{{ 'onlineCourseFullPageAction'|trans }}</a>
+                            {% if frameAllowed %}
+                                <button type="button" class="ghost" data-online-course-player-target="fullscreen" data-action="online-course-player#fullscreen" data-testid="course-fullscreen">{{ 'onlineCourseFullscreenAction'|trans }}</button>
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+            {% endif %}
+
+            {% if current %}
+                <div class="viewer" role="tabpanel" aria-label="{{ current.label ?? tab_labels[current.kind.value]|trans }}" data-kind="{{ current.kind.value }}" data-testid="course-panel">
+                    {{ include('online_course/public/_material.html.twig', {material: current, url: currentUrl}) }}
+                </div>
+            {% else %}
+                <p class="viewer cm-pub-empty">{{ 'onlineCoursePublicNoMaterialLabel'|trans }}</p>
+            {% endif %}
+        </div>
+
+        <nav class="cnavs" aria-label="{{ 'sebastienCoursesNeighboursLabel'|trans }}">
+            {{ include('online_course/sebastien/_neighbour.html.twig', {row: previous, side: 'prev'}) }}
+            {{ include('online_course/sebastien/_neighbour.html.twig', {row: next, side: 'next'}) }}
+        </nav>
+    </main>
+{% endblock %}

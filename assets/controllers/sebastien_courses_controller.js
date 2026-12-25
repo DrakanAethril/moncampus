@@ -1,11 +1,13 @@
 import { Controller } from '@hotwired/stimulus';
 
 const SECONDS_PER_CARD = 7;
-// The field of grains on each of the two pages (assets/online_course/grains.js). On a parcours' page
-// the word forms at the top right, in the room between the header and the list, and stays there.
+// The field of grains on each page (assets/online_course/grains.js). On a parcours' page the word
+// forms at the top right, in the room between the header and the list, and stays there; behind a
+// course or its quiz there is no word at all, so that nothing competes with the reading.
 const GRAINS = {
     roam: { mode: 'roam' },
     fixed: { mode: 'fixed', focus: [0.46, 0.52], maxWordPx: 190, fillW: 0.98, formEase: 0.035 },
+    ambient: { mode: 'fixed' },
 };
 const HEADER_HEIGHT = 96;
 
@@ -154,9 +156,6 @@ export default class extends Controller {
 
     async startGrains() {
         const { mode, words } = this.grainsValue;
-        if (words.length === 0) {
-            return;
-        }
 
         // On demand: 650 kB of scenery must not hold the page back, nor break it by not coming.
         let modules;

@@ -10,7 +10,7 @@
  * « reduce motion » one still image is drawn, the word already formed. Nothing moves in a hidden tab.
  */
 const DEFAULTS = {
-    words: [],
+    words: [], // none: the grains only float, and never gather
     count: 9000,
     mode: 'roam', // 'roam': one word after another, placed at random; 'fixed': the first word, held and centred
     focus: [0.02, 0.96], // where words may go, across: [left, width], fractions of the container
@@ -39,6 +39,7 @@ export class GrainsField {
         this.three = three;
         this.box = container;
         this.o = Object.assign({}, DEFAULTS, opts || {});
+        this.tw = 200;
         this.rnd = this.o.seed == null ? Math.random : mulberry32(this.o.seed);
         this.cv = document.createElement('canvas');
         this.cv.setAttribute('aria-hidden', 'true');
@@ -162,11 +163,11 @@ export class GrainsField {
         }
         // The word's box, in the container's pixels.
         const k = this.boxH / this.visH, hpx = ww * 230 / this.tw * k;
-        this.wordRect = { cx: (sx + this.visW / 2) * k, cy: (this.visH / 2 - sy) * k, w: ww * k, h: hpx };
+        this.wordRect = this.pts.length === 0 ? null : { cx: (sx + this.visW / 2) * k, cy: (this.visH / 2 - sy) * k, w: ww * k, h: hpx };
     }
 
     showWord(i) {
-        this.cur = i; this.pts = this.sample(this.o.words[i]);
+        this.cur = i; this.pts = this.o.words.length === 0 ? [] : this.sample(this.o.words[i]);
         this.dx = 0; this.dy = 0; this.phase = 'form'; this.t0 = performance.now(); this.assign();
         if (this.o.onWord) this.o.onWord(i);
         if (this.still) this.renderStill();
@@ -193,7 +194,7 @@ export class GrainsField {
 
     loop(now) {
         if (this.dead || this.still) return;
-        const o = this.o, el = now - this.t0, hold = o.mode === 'fixed', H = o.holdMs;
+        const o = this.o, el = now - this.t0, hold = o.mode === 'fixed' || o.words.length === 0, H = o.holdMs;
         if (!hold) {
             if (this.phase === 'form' && el > H) { this.phase = 'scatter'; this.assign(); this.publish(); }
             if (el > H + o.scatterMs) this.showWord((this.cur + 1) % o.words.length);
@@ -214,7 +215,7 @@ export class GrainsField {
 
     publish() {
         this.o.onState?.({
-            ready: !!this.renderer, word: this.o.words[this.cur], index: this.cur, phase: this.phase, mode: this.o.mode,
+            ready: !!this.renderer, word: this.o.words[this.cur], index: this.cur, phase: this.phase, mode: this.o.mode, ambient: this.o.words.length === 0,
             still: !!this.still, formEase: this.o.formEase, wordRect: this.wordRect ? { ...this.wordRect } : null, count: this.N,
         });
     }
