@@ -1,0 +1,2 @@
+{%- set last = grading.countedVote.value == 'last' -%}
+{{ (last ? 'answerCardSaysLastText' : 'answerCardSaysFirstText')|trans }}, {{ (grading.missedCard.value == 'wrong' ? 'answerCardSaysWrongText' : 'answerCardSaysIgnoredText')|trans -}}

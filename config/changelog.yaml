@@ -26,6 +26,15 @@
 # there is nothing to say about it here.
 
 releases:
+    - version: '2026.12.27'
+      date: '2026-12-27'
+      summary: "Un nouvel outil de classe arrive en essai auprès de l'administration : les cartes réponses. Chacun répond en levant une carte en papier, et l'enseignant lit toute la classe avec son téléphone."
+      entries:
+          - type: nouveaute
+            title: "Cartes réponses, en essai : une question posée à l'oral ou un quiz de sa bibliothèque, et la classe répond sans téléphone, une carte par étudiant ou par groupe"
+            detail: "Les images de la caméra ne sont pas envoyées ni conservées : seules les réponses le sont."
+          - type: nouveaute
+            title: "Cartes réponses, en essai : un second vote après discussion, le bilan de chaque séance, son export en CSV et sa conversion en notes"
     - version: '2026.12.25'
       date: '2026-12-25'
       summary: "Une petite correction dans les quiz : les phrases à compléter n'ont plus d'espace en trop après leurs cases."

@@ -1,0 +1,57 @@
+{# What both ways of launching ask (design/validated/answer-cards.md): the class, who raises a card, and
+   whether the session is graded - the settings of the marks only when it is. `mode` names the form.
+   The lots and the matières follow the class: answer_card_launch_controller.js fills them from the
+   page's own list, the server checks them again. #}
+<div class="cm-ac-field">
+    <label for="ac-class-{{ mode }}">{{ 'answerCardClassLabel'|trans }}</label>
+    <select class="cm-input" id="ac-class-{{ mode }}" name="program" data-answer-card-launch-target="program" data-action="answer-card-launch#classChanged">
+        {% for program in programs %}
+            <option value="{{ program.id }}" {{ program.id == selected ? 'selected' }}>{{ program.displayShortName }} ({{ choices[program.id].count }})</option>
+        {% endfor %}
+    </select>
+</div>
+<div class="cm-ac-field">
+    <label for="ac-who-{{ mode }}">{{ 'answerCardWhoLabel'|trans }}</label>
+    <select class="cm-input" id="ac-who-{{ mode }}" name="batch" data-answer-card-launch-target="batch">
+        <option value="">{{ 'answerCardWhoEachOption'|trans }}</option>
+        {% if choices[selected].batches is not empty %}
+            <optgroup label="{{ 'answerCardWhoGroupsLabel'|trans }}">
+                {% for batch in choices[selected].batches %}
+                    <option value="{{ batch.id }}">{{ batch.name }} ({{ 'answerCardGroupCount'|trans({'%count%': batch.groups}) }})</option>
+                {% endfor %}
+            </optgroup>
+        {% endif %}
+    </select>
+</div>
+{% block between %}{% endblock %}
+<fieldset class="cm-ac-field cm-ac-wide">
+    <legend>{{ 'answerCardGradedLabel'|trans }}</legend>
+    {{ include('answer_card/_segment.html.twig', {name: 'graded', value: '0', id: 'ac-graded-' ~ mode, action: 'answer-card-launch#gradedChanged', options: [['0', 'answerCardNoOption'|trans], ['1', 'answerCardYesOption'|trans]]}) }}
+</fieldset>
+<div class="cm-ac-wide cm-ac-grading" data-answer-card-launch-target="grading" hidden>
+    <div class="cm-ac-field cm-ac-wide">
+        <label for="ac-topic-{{ mode }}">{{ 'answerCardTopicLabel'|trans }}</label>
+        <select class="cm-input" id="ac-topic-{{ mode }}" name="topic" data-answer-card-launch-target="topic">
+            <option value="">{{ 'answerCardTopicLaterOption'|trans }}</option>
+            {% for topic in choices[selected].topics %}
+                <option value="{{ topic.id }}">{{ topic.name }}</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div class="cm-ac-field">
+        <label for="ac-scale-{{ mode }}">{{ 'answerCardScaleLabel'|trans }}</label>
+        <input class="cm-input" id="ac-scale-{{ mode }}" type="number" name="scale" min="1" max="100" step="0.5" value="20">
+    </div>
+    <div class="cm-ac-field">
+        <label for="ac-coefficient-{{ mode }}">{{ 'answerCardCoefficientLabel'|trans }}</label>
+        <input class="cm-input" id="ac-coefficient-{{ mode }}" type="number" name="coefficient" min="0.5" max="20" step="0.5" value="1">
+    </div>
+    <fieldset class="cm-ac-field">
+        <legend>{{ 'answerCardCountedVoteLabel'|trans }}</legend>
+        {{ include('answer_card/_segment.html.twig', {name: 'countedVote', value: 'first', id: 'ac-counted-' ~ mode, options: [['first', 'answerCardCountedFirstLabel'|trans], ['last', 'answerCardCountedLastLabel'|trans]]}) }}
+    </fieldset>
+    <fieldset class="cm-ac-field">
+        <legend>{{ 'answerCardMissedCardLabel'|trans }}</legend>
+        {{ include('answer_card/_segment.html.twig', {name: 'missedCard', value: 'wrong', id: 'ac-missed-' ~ mode, options: [['wrong', 'answerCardMissedWrongLabel'|trans], ['ignored', 'answerCardMissedIgnoredLabel'|trans]]}) }}
+    </fieldset>
+</div>

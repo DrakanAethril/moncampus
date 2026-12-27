@@ -6,10 +6,8 @@ namespace App\Service;
 
 use App\Entity\Assignment;
 use App\Entity\Evaluation;
-use App\Entity\Grade;
 use App\Entity\User;
 use App\Enum\AssignmentMissingGradeChoice;
-use App\Repository\GradeRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -35,7 +33,7 @@ class AssignmentQuizGradeConverter
 {
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
-        private readonly GradeRepository $gradeRepository,
+        private readonly EvaluationGradeWriter $gradeWriter,
         private readonly AssignmentGradeConversionPlanner $planner,
     ) {
     }
@@ -74,37 +72,7 @@ class AssignmentQuizGradeConverter
             $studentsById[(int) $row->student->getId()] = $row->student;
         }
 
-        // Only an evaluation that already exists can hold grades - a brand new one has no
-        // identifier yet, and Doctrine refuses to bind it as a query parameter at all.
-        /** @var array<int, Grade> $existingByStudentId */
-        $existingByStudentId = [];
-        if (null !== $evaluation->getId()) {
-            foreach ($this->gradeRepository->findForEvaluation($evaluation) as $grade) {
-                $student = $grade->getStudent();
-                if (null !== $student) {
-                    $existingByStudentId[(int) $student->getId()] = $grade;
-                }
-            }
-        }
-
-        $now = new \DateTimeImmutable();
-
-        foreach ($plan->cells as $cell) {
-            $student = $studentsById[$cell['studentId']] ?? null;
-            if (null === $student) {
-                continue;
-            }
-
-            $grade = $existingByStudentId[$cell['studentId']] ?? null;
-
-            if (null === $grade) {
-                $grade = new Grade($evaluation, $student);
-                $this->entityManager->persist($grade);
-            }
-
-            $grade->setStatus($cell['status'])->setValue($cell['value'])->setGradedBy($author)->setGradedAt($now);
-        }
-
+        $this->gradeWriter->write($evaluation, $plan->cells, $studentsById, $author);
         $this->entityManager->flush();
 
         return $evaluation;

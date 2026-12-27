@@ -1,0 +1,84 @@
+{# « Convertir en notes » (design/validated/answer-cards.md): nothing reaches the gradebook before this
+   form is sent. Every setting computes the marks again on the server (`preview`), so what is listed is
+   what will be written. #}
+{% set missing = people|filter(row => not row.answered) %}
+{% set scale = grading.scale %}
+<form method="post" action="{{ path('app_answer_card_grades_save', {id: session.id}) }}" novalidate data-action="submit->answer-card-grades#submit change->answer-card-grades#preview">
+    <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+    <h2>{{ (evaluation ? 'answerCardUpdateGradesAction' : 'answerCardConvertAction')|trans }}</h2>
+    <p class="cm-ac-hint">{{ (session.byGroup ? 'answerCardGradesGroupIntro' : 'answerCardGradesIntro')|trans }}</p>
+    {% if evaluation %}<p class="cm-ac-warning">{{ 'answerCardGradesOverwriteText'|trans }}</p>{% endif %}
+
+    <div class="cm-ac-fields">
+        <div class="cm-ac-field">
+            <label for="ac-g-topic">{{ 'answerCardTopicLabel'|trans }}</label>
+            <select class="cm-input" id="ac-g-topic" name="topic">
+                <option value="">{{ 'answerCardTopicChooseOption'|trans }}</option>
+                {% for topic in topics %}<option value="{{ topic.id }}"{{ grading.topic and grading.topic.id == topic.id ? ' selected' }}>{{ topic.name }}</option>{% endfor %}
+            </select>
+            {% if topics is empty %}<p class="cm-ac-hint">{{ 'answerCardNoTopicHint'|trans }}</p>{% endif %}
+        </div>
+        <div class="cm-ac-field">
+            <label for="ac-g-date">{{ 'answerCardDateLabel'|trans }}</label>
+            <input class="cm-input" id="ac-g-date" type="date" name="date" value="{{ date }}">
+        </div>
+        <div class="cm-ac-field cm-ac-wide">
+            <label for="ac-g-name">{{ 'answerCardEvaluationNameLabel'|trans }}</label>
+            <input class="cm-input" id="ac-g-name" name="name" maxlength="255" value="{{ name }}">
+        </div>
+        <div class="cm-ac-field">
+            <label for="ac-g-scale">{{ 'answerCardScaleLabel'|trans }}</label>
+            <input class="cm-input" id="ac-g-scale" type="number" name="scale" min="1" max="100" step="0.5" value="{{ scale }}">
+        </div>
+        <div class="cm-ac-field">
+            <label for="ac-g-coefficient">{{ 'answerCardCoefficientLabel'|trans }}</label>
+            <input class="cm-input" id="ac-g-coefficient" type="number" name="coefficient" min="0.5" max="20" step="0.5" value="{{ grading.coefficient }}">
+        </div>
+        {% if votedTwice %}
+            <fieldset class="cm-ac-field">
+                <legend>{{ 'answerCardCountedVoteLabel'|trans }}</legend>
+                {{ include('answer_card/_segment.html.twig', {name: 'countedVote', value: grading.countedVote.value, options: [['first', 'answerCardCountedFirstLabel'|trans], ['last', 'answerCardCountedLastLabel'|trans]]}) }}
+            </fieldset>
+        {% else %}
+            <input type="hidden" name="countedVote" value="{{ grading.countedVote.value }}">
+        {% endif %}
+        <fieldset class="cm-ac-field">
+            <legend>{{ 'answerCardMissedOnQuestionLabel'|trans }}</legend>
+            {{ include('answer_card/_segment.html.twig', {name: 'missedCard', value: grading.missedCard.value, options: [['wrong', 'answerCardMissedWrongLabel'|trans], ['ignored', 'answerCardMissedIgnoredLabel'|trans]]}) }}
+        </fieldset>
+    </div>
+
+    {% if unanswered %}<p class="cm-ac-warning">{{ 'answerCardUnansweredText'|trans({'%count%': unanswered}) }}</p>{% endif %}
+
+    {% if missing is not empty %}
+        <h3>{{ 'answerCardMissingTitle'|trans }}</h3>
+        <p class="cm-ac-hint">{{ 'answerCardMissingHint'|trans }}</p>
+        {% for row in missing %}
+            <div class="cm-ac-missing-row">
+                <b>{{ row.student.displayName }}</b>
+                {{ include('answer_card/_segment.html.twig', {name: 'missing[' ~ row.student.id ~ ']', value: row.choice ? row.choice.value : '', options: missingChoices|map(choice => [choice.value, choice.labelKey|trans])}) }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <h3>{{ (evaluation ? 'answerCardGradesToUpdateTitle' : 'answerCardGradesToCreateTitle')|trans }}</h3>
+    {% if session.byGroup %}<p class="cm-ac-hint">{{ 'answerCardMemberAbsentHint'|trans }}</p>{% endif %}
+    <div class="cm-ac-marks">
+        {% for row in people|filter(row => row.answered) %}
+            {% set absent = row.choice and row.choice.value == 'absent' %}
+            <div>
+                <span>{{ row.student.displayName }}{% if row.group is not null %} <small>{{ 'answerCardGroupLabel'|trans({'%number%': row.group})|lower }}</small>{% endif %}</span>
+                <b>{% if absent %}{{ 'assignmentGradeConversionMissingAbsentLabel'|trans }}{% elseif row.cell and row.cell.value is not null %}{{ row.cell.value|round(2)|replace({'.': ','}) }} / {{ scale|round(2)|replace({'.': ','}) }}{% else %}-{% endif %}</b>
+                {% if session.byGroup %}
+                    <label class="cm-ac-tick"><input type="checkbox" name="missing[{{ row.student.id }}]" value="absent"{{ absent ? ' checked' }}>{{ 'answerCardAbsentAction'|trans }}</label>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+
+    {% if error %}<p class="cm-ac-warning is-bad" role="alert">{{ error|trans }}</p>{% endif %}
+    <div class="cm-ac-dialog__foot">
+        <twig:Cm:Button variant="outline" data-action="answer-card-grades#close">{{ 'answerCardCancelAction'|trans }}</twig:Cm:Button>
+        <twig:Cm:Button variant="primary" type="submit">{{ (evaluation ? 'answerCardGradesUpdateSubmit' : 'answerCardGradesCreateSubmit')|trans }}</twig:Cm:Button>
+    </div>
+</form>

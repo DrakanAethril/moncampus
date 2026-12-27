@@ -1,0 +1,128 @@
+{% extends 'layout/app.html.twig' %}
+
+{# Outils › Cartes réponses (design/validated/answer-cards.md, prototype answer-cards-prototype.html):
+   the two ways to launch, and the sessions played. #}
+{% block title %}{{ 'answerCardNavLabel'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/answer_cards.css') }}">
+{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [{label: 'answerCardNavLabel'|trans, url: path('app_answer_cards')}]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'answerCardNavLabel'|trans }}{% endblock %}
+
+{% block page_actions %}
+    <twig:Cm:Button variant="outline" href="{{ path('app_answer_card_deck', selected ? {class: selected} : {}) }}"><twig:ux:icon name="printer" width="16" height="16"/>{{ 'answerCardDeckAction'|trans }}</twig:Cm:Button>
+{% endblock %}
+
+{% block main %}
+<div class="cm-ac">
+    <p class="cm-ac-intro">{{ 'answerCardIntro'|trans }}</p>
+
+    {% if running %}
+        <div class="cm-ac-notice">
+            <span><strong>{{ 'answerCardRunningLabel'|trans }}</strong> {{ running.title ?: 'answerCardFlashTitle'|trans }}, {{ running.program.displayShortName }}</span>
+            <span class="cm-ac-actions">
+                <twig:Cm:Button variant="outline" size="sm" href="{{ path('app_answer_card_remote', {id: running.id}) }}"><twig:ux:icon name="device-mobile" width="15" height="15"/>{{ 'answerCardReadHereAction'|trans }}</twig:Cm:Button>
+                <twig:Cm:Button variant="primary" size="sm" href="{{ path('app_answer_card_show', {id: running.id}) }}">{{ 'answerCardResumeAction'|trans }}</twig:Cm:Button>
+            </span>
+        </div>
+    {% endif %}
+
+    {% if programs is empty %}
+        <p class="cm-ac-card cm-ac-empty">{{ 'answerCardNoClassText'|trans }}</p>
+    {% else %}
+        <div class="cm-ac-two" data-controller="answer-card-launch"
+             data-answer-card-launch-choices-value="{{ choices|json_encode(constant('JSON_FORCE_OBJECT')) }}"
+             data-answer-card-launch-each-value="{{ 'answerCardWhoEachOption'|trans }}"
+             data-answer-card-launch-groups-value="{{ 'answerCardWhoGroupsLabel'|trans }}"
+             data-answer-card-launch-group-count-value="{{ 'answerCardGroupCount'|trans({'%count%': '__COUNT__'}) }}"
+             data-answer-card-launch-shared-value="{{ 'answerCardSharedByLabel'|trans({'%name%': '__NAME__'}) }}"
+             data-answer-card-launch-later-value="{{ 'answerCardTopicLaterOption'|trans }}">
+            <form class="cm-ac-card cm-ac-flash" method="post" action="{{ path('app_answer_card_launch') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+                <input type="hidden" name="mode" value="flash">
+                <img class="cm-ac-flash__art" src="{{ asset('images/answer_card/launch.svg') }}" alt="" width="640" height="230">
+                <div class="cm-ac-fields">
+                    <div class="cm-ac-wide">
+                        <h2>{{ 'answerCardFlashTitle'|trans }}</h2>
+                        <p>{{ 'answerCardFlashIntro'|trans }}</p>
+                    </div>
+                    {% embed 'answer_card/_launch_fields.html.twig' with {mode: 'flash'} %}
+                        {% block between %}
+                            <div class="cm-ac-field cm-ac-wide">
+                                <label for="ac-statement">{{ 'answerCardStatementLabel'|trans }}</label>
+                                <input class="cm-input" id="ac-statement" name="statement" maxlength="300" autocomplete="off">
+                            </div>
+                            <fieldset class="cm-ac-field cm-ac-wide">
+                                <legend>{{ 'answerCardOptionsLabel'|trans }}</legend>
+                                {{ include('answer_card/_segment.html.twig', {name: 'options', value: '4', options: [['tf', 'answerCardTrueFalseOption'|trans], ['2', 'A B'], ['3', 'A B C'], ['4', 'A B C D']]}) }}
+                            </fieldset>
+                        {% endblock %}
+                    {% endembed %}
+                    <div class="cm-ac-wide"><twig:Cm:Button variant="gold" type="submit" class="cm-ac-big">{{ 'answerCardLaunchFlashAction'|trans }}</twig:Cm:Button></div>
+                </div>
+            </form>
+
+            <form class="cm-ac-card cm-ac-quiz" method="post" action="{{ path('app_answer_card_launch') }}" data-controller="library-picker">
+                <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+                <input type="hidden" name="mode" value="quiz">
+                <div>
+                    <h2>{{ 'answerCardQuizTitle'|trans }}</h2>
+                    <p class="cm-ac-hint">{{ 'answerCardQuizIntro'|trans }}</p>
+                </div>
+                {% if templates is empty %}
+                    <p class="cm-ac-empty">{{ 'answerCardNoQuizText'|trans }}</p>
+                {% else %}
+                    <div class="cm-ac-fields">
+                        <div class="cm-ac-field cm-ac-wide">
+                            <label for="ac-template">{{ 'answerCardQuizLabel'|trans }}</label>
+                            {% embed '_library_picker_field.html.twig' with {placeholder: 'answerCardQuizPlaceholder'|trans, templates: templates} only %}
+                                {% block select %}
+                                    <select class="cm-pickfield__select" id="ac-template" name="template" data-answer-card-launch-target="template" data-action="change->answer-card-launch#quizChanged">
+                                        <option value=""></option>
+                                        {% for template in templates %}<option value="{{ template.id }}">{{ template.name }}</option>{% endfor %}
+                                    </select>
+                                {% endblock %}
+                            {% endembed %}
+                            <p class="cm-ac-hint" data-answer-card-launch-target="quizHint" aria-live="polite"
+                               data-all="{{ 'answerCardQuizAllPlayable'|trans({'%count%': '__COUNT__'}) }}"
+                               data-some="{{ 'answerCardQuizSomePlayable'|trans({'%count%': '__COUNT__', '%total%': '__TOTAL__'}) }}"
+                               data-counts="{{ counts|json_encode(constant('JSON_FORCE_OBJECT')) }}"></p>
+                        </div>
+                        {{ include('answer_card/_launch_fields.html.twig', {mode: 'quiz'}) }}
+                        <div class="cm-ac-wide"><twig:Cm:Button variant="primary" type="submit" class="cm-ac-big">{{ 'answerCardLaunchQuizAction'|trans }}</twig:Cm:Button></div>
+                    </div>
+                    {{ include('_library_picker.html.twig', {tree: pickerTree, title: 'answerCardQuizPlaceholder'|trans, search_placeholder: 'quizPickerSearchPlaceholder'|trans, count_label: 'answerCardPlayableLabel'|trans}, with_context = false) }}
+                {% endif %}
+            </form>
+        </div>
+    {% endif %}
+
+    <section class="cm-ac-card" aria-labelledby="ac-history">
+        <h2 id="ac-history">{{ 'answerCardHistoryTitle'|trans }}</h2>
+        {% if history is empty %}
+            <p class="cm-ac-empty">{{ 'answerCardNoHistoryText'|trans }}</p>
+        {% else %}
+            <div class="cm-ac-history">
+                {% for row in history %}
+                    {% set played = row.session %}
+                    <a href="{{ path('app_answer_card_report', {id: played.id}) }}">
+                        <span>{{ played.startedAt|date('d/m/Y') }}</span>
+                        <strong>{{ played.title ?: 'answerCardFlashTitle'|trans }}
+                            {% if played.evaluation and not played.evaluation.inactiveDate %}<twig:Cm:Badge tone="green">{{ 'answerCardGradedBadge'|trans }}</twig:Cm:Badge>
+                            {% elseif played.graded %}<twig:Cm:Badge tone="gold">{{ 'answerCardToGradeBadge'|trans }}</twig:Cm:Badge>{% endif %}
+                        </strong>
+                        <span>{{ played.program.displayShortName }}{{ played.byGroup ? ', ' ~ played.batchName }}</span>
+                        <span>{% if row.overall is null %}{{ 'answerCardPollLabel'|trans }}{% elseif row.overall.last > row.overall.first %}{{ 'answerCardRateThenLabel'|trans({'%first%': row.overall.first, '%last%': row.overall.last}) }}{% else %}{{ 'answerCardRateLabel'|trans({'%first%': row.overall.first}) }}{% endif %}</span>
+                    </a>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

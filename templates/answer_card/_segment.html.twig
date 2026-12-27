@@ -1,0 +1,6 @@
+{# A choice drawn as one bar of buttons, still radio buttons underneath. `options` are [value, label]. #}
+<div class="cm-ac-seg">
+    {% for option in options %}
+        <label><input type="radio" name="{{ name }}" value="{{ option[0] }}" {{ option[0] == value ? 'checked' }}{% if action|default(null) %} data-action="{{ action }}"{% endif %}><span>{{ option[1] }}</span></label>
+    {% endfor %}
+</div>
