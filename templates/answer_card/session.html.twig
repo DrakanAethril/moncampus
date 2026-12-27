@@ -1,0 +1,54 @@
+{% extends 'layout/app.html.twig' %}
+
+{# A session on the screen the class sees. Who answered what is never on it - unless the teacher reads
+   the cards with this very computer's webcam, whose panel is the phone's. #}
+{% set session = view.session %}
+{% set title = session.title ?: 'answerCardFlashTitle'|trans %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/answer_cards.css') }}">
+{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'answerCardNavLabel'|trans, url: path('app_answer_cards')},
+        {label: title, url: path('app_answer_card_show', {id: session.id})},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ title }}{% if session.graded %}<twig:Cm:Badge tone="gold" class="cm-ac-badge">{{ 'answerCardGradedSessionBadge'|trans }}</twig:Cm:Badge>{% endif %}{% endblock %}
+
+{% block main %}
+<div class="cm-ac" {{ include('answer_card/_session_attributes.html.twig') }}>
+    <div class="cm-ac-bar">
+        <p class="cm-ac-hint">{{ session.program.displayShortName }}, {{ session.byGroup ? 'answerCardByGroupLabel'|trans({'%batch%': session.batchName}) : 'answerCardExpectedPeopleLabel'|trans({'%count%': view.expectedCount}) }}</p>
+        <div class="cm-ac-actions">
+            <twig:Cm:Button variant="outline" size="sm" data-action="answer-card-session#fullscreen"><twig:ux:icon name="screen-full" width="15" height="15"/>{{ 'answerCardFullscreenAction'|trans }}</twig:Cm:Button>
+            <button type="button" class="cm-btn cm-btn--outline cm-btn--sm" data-action="answer-card-session#toggleNames" data-answer-card-session-target="names" aria-pressed="{{ session.showingNames ? 'true' : 'false' }}">{{ (session.byGroup ? 'answerCardMembersShownAction' : 'answerCardNamesShownAction')|trans }}</button>
+            <button type="button" class="cm-btn cm-btn--outline cm-btn--sm" data-action="answer-card-session#toggleWebcam" data-answer-card-session-target="webcam" aria-pressed="false"><twig:ux:icon name="webcam" width="15" height="15"/>{{ 'answerCardWebcamAction'|trans }}</button>
+            <button type="button" class="cm-btn cm-btn--outline cm-btn--sm" data-action="answer-card-session#end" data-confirm="{{ 'answerCardEndConfirmAction'|trans }}">{{ 'answerCardEndAction'|trans }}</button>
+        </div>
+    </div>
+    <p class="cm-ac-warning" data-answer-card-session-target="offline" role="status" hidden>{{ 'answerCardOfflineText'|trans }}</p>
+    <div class="cm-ac-session">
+        <div class="cm-ac-session__left">
+            <div class="cm-ac-screen" data-answer-card-session-target="screen">
+                <div class="cm-ac-screen__box" data-answer-card-session-target="stage">{{ include('answer_card/_stage.html.twig') }}</div>
+            </div>
+            <ol class="cm-ac-steps" data-answer-card-session-target="steps">{{ include('answer_card/_steps.html.twig') }}</ol>
+        </div>
+        <aside class="cm-ac-session__right">
+            <section class="cm-ac-card cm-ac-phone" data-answer-card-session-target="phone">
+                <h2>{{ 'answerCardPhoneTitle'|trans }}</h2>
+                <div class="cm-ac-qr">{{ qrSvg|raw }}</div>
+                <p>{{ 'answerCardPhoneText'|trans }}</p>
+                <p class="cm-ac-hint">{{ 'answerCardPhoneAccountHint'|trans }}</p>
+            </section>
+            {{ include('answer_card/_reader.html.twig', {lazy: true}) }}
+            <p class="cm-ac-hint cm-ac-under">{{ 'answerCardImagesStayText'|trans }}</p>
+        </aside>
+    </div>
+</div>
+{% endblock %}

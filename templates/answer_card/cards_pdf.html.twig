@@ -1,0 +1,28 @@
+{# The sheets to print (design/validated/answer-cards.md): one card of 19 cm on an A4 sheet, or two of
+   14 cm to cut out. A number and four letters, never a name. Drawn by Gotenberg, fonts inside. #}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <title>{{ 'answerCardNavLabel'|trans }}</title>
+    <style>
+        {{ fontFaces|raw }}
+        @page { size: A4; margin: 0; }
+        * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        html, body { margin: 0; background: #fff; }
+        .sheet { height: 296.9mm; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6mm; break-after: page; }
+        .sheet:last-child { break-after: auto; }
+        .card { width: {{ small ? '140mm' : '190mm' }}; height: {{ small ? '140mm' : '190mm' }}; border: .2mm dashed #b9c4cd; }
+        .card svg { display: block; width: 100%; height: 100%; }
+    </style>
+</head>
+<body>
+{% for sheet in sheets %}
+    <div class="sheet">
+        {% for card in sheet %}
+            <div class="card">{{ include('answer_card/_card.svg.twig', {card: card}) }}</div>
+        {% endfor %}
+    </div>
+{% endfor %}
+</body>
+</html>

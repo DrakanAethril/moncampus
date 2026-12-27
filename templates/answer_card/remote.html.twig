@@ -1,0 +1,26 @@
+{% extends 'base.html.twig' %}
+
+{# The phone that reads the cards: the camera and the teacher's buttons, nothing else. No app shell -
+   it is held in one hand in front of a class. #}
+{% set session = view.session %}
+{% block title %}{{ session.title ?: 'answerCardFlashTitle'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/answer_cards.css') }}">
+{% endblock %}
+
+{% block body %}
+<main class="cm-ac cm-ac-remote" {{ include('answer_card/_session_attributes.html.twig') }}>
+    <header class="cm-ac-remote__bar">
+        <a href="{{ path('app_answer_cards') }}" aria-label="{{ 'answerCardLeaveAction'|trans }}"><twig:ux:icon name="arrow-left" width="20" height="20"/></a>
+        <span>{{ session.program.displayShortName }}{{ session.batchName ? ', ' ~ session.batchName }}</span>
+        <strong data-answer-card-session-target="number" data-one="{{ 'answerCardQuestionNumberLabel'|trans({'%number%': '__N__'}) }}{{ view.total ? ' / ' ~ view.total }}">{{ 'answerCardQuestionNumberLabel'|trans({'%number%': view.number}) }}{{ view.total ? ' / ' ~ view.total }}</strong>
+    </header>
+    <p class="cm-ac-warning" data-answer-card-session-target="offline" role="status" hidden>{{ 'answerCardOfflineText'|trans }}</p>
+    {{ include('answer_card/_reader.html.twig') }}
+    <footer class="cm-ac-remote__foot">
+        <button type="button" class="cm-ac-link" data-action="answer-card-session#end" data-confirm="{{ 'answerCardEndConfirmAction'|trans }}">{{ 'answerCardEndAction'|trans }}</button>
+    </footer>
+</main>
+{% endblock %}
