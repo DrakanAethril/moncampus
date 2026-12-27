@@ -1,0 +1,106 @@
+{% extends 'layout/app.html.twig' %}
+
+{# « Imprimer et attribuer les cartes »: how a card answers, the sheets, and who holds which number. #}
+{% block title %}{{ 'answerCardDeckAction'|trans }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/answer_cards.css') }}">
+{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'answerCardNavLabel'|trans, url: path('app_answer_cards')},
+        {label: 'answerCardDeckAction'|trans, url: path('app_answer_card_deck')},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ 'answerCardDeckAction'|trans }}{% endblock %}
+
+{% block main %}
+<div class="cm-ac" data-controller="answer-card-deck">
+    <p class="cm-ac-intro">{{ 'answerCardDeckIntro'|trans }}</p>
+    <div class="cm-ac-two">
+        <section class="cm-ac-card cm-ac-demo">
+            <h2>{{ 'answerCardDemoTitle'|trans }}</h2>
+            {{ include('answer_card/_segment.html.twig', {name: 'demo', value: 'B', action: 'answer-card-deck#turn', options: [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']]}) }}
+            <div class="cm-ac-demo__pair">
+                {% for card in samples %}
+                    <figure data-answer-card-deck-target="card" data-sides="{{ card.sides }}">
+                        <div>{{ include('answer_card/_card.svg.twig', {card: card}) }}</div>
+                        <figcaption>{{ 'answerCardDemoCaption'|trans({'%number%': card.number}) }} <b data-letter>B</b></figcaption>
+                    </figure>
+                {% endfor %}
+            </div>
+            <p>{{ 'answerCardDemoText'|trans }}</p>
+        </section>
+
+        <form class="cm-ac-card cm-ac-print" method="post" action="{{ path('app_answer_card_print') }}" target="_blank" data-turbo="false">
+            <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+            <input type="hidden" name="program" value="{{ program ? program.id }}">
+            <input type="hidden" name="batch" value="{{ batch ? batch.id }}">
+            <h2>{{ 'answerCardSheetsTitle'|trans }}</h2>
+            <fieldset class="cm-ac-field">
+                <legend>{{ 'answerCardFormatLabel'|trans }}</legend>
+                {{ include('answer_card/_segment.html.twig', {name: 'format', value: 'a4', options: [['a4', 'answerCardFormatA4Option'|trans], ['a5', 'answerCardFormatA5Option'|trans]]}) }}
+                <span class="cm-ac-hint">{{ 'answerCardFormatHint'|trans }}</span>
+            </fieldset>
+            <fieldset class="cm-ac-field">
+                <legend>{{ 'answerCardWhichCardsLabel'|trans }}</legend>
+                {% set choices = program ? [['class', (batch ? 'answerCardCardsBatchOption' : 'answerCardCardsClassOption')|trans({'%name%': batch ? batch.name : program.displayShortName})]] : [] %}
+                {{ include('answer_card/_segment.html.twig', {name: 'what', value: program ? 'class' : 'deck', action: 'answer-card-deck#whatChanged', options: choices|merge([['deck', 'answerCardCardsDeckOption'|trans], ['one', 'answerCardCardsOneOption'|trans]])}) }}
+            </fieldset>
+            <div class="cm-ac-field" data-answer-card-deck-target="one" hidden>
+                <label for="ac-number">{{ 'answerCardNumberLabel'|trans }}</label>
+                <input class="cm-input" id="ac-number" type="number" name="number" min="1" max="40" value="1">
+            </div>
+            <p class="cm-ac-hint">{{ 'answerCardPaperHint'|trans }}</p>
+            <div class="cm-ac-push"><twig:Cm:Button variant="primary" type="submit" class="cm-ac-big"><twig:ux:icon name="printer" width="17" height="17"/>{{ 'answerCardPrintAction'|trans }}</twig:Cm:Button></div>
+        </form>
+    </div>
+
+    {% if program %}
+        <section class="cm-ac-card" id="numbers">
+            <div class="cm-ac-bar">
+                <div>
+                    <h2>{{ 'answerCardNumbersTitle'|trans }}</h2>
+                    <p class="cm-ac-hint">{{ batch ? 'answerCardNumbersBatchHint'|trans({'%batch%': batch.name}) : 'answerCardNumbersHint'|trans }}</p>
+                </div>
+                <form method="get" action="{{ path('app_answer_card_deck') }}" class="cm-ac-filter">
+                    <label><span>{{ 'answerCardClassLabel'|trans }}</span>
+                        <select class="cm-input" name="class" data-action="answer-card-deck#classChanged">
+                            {% for choice in programs %}<option value="{{ choice.id }}"{{ choice == program ? ' selected' }}>{{ choice.displayShortName }}</option>{% endfor %}
+                        </select></label>
+                    <label><span>{{ 'answerCardCardsGivenLabel'|trans }}</span>
+                        <select class="cm-input" name="batch" data-action="answer-card-deck#filterChanged">
+                            <option value="">{{ 'answerCardWhoEachOption'|trans }}</option>
+                            {% for choice in batches %}<option value="{{ choice.id }}"{{ batch and choice.id == batch.id ? ' selected' }}>{{ choice.name }}</option>{% endfor %}
+                        </select></label>
+                </form>
+            </div>
+            {% if units is empty %}
+                <p class="cm-ac-empty">{{ 'answerCardNobodyError'|trans }}</p>
+            {% elseif overflows %}
+                <p class="cm-ac-warning">{{ 'answerCardTooManyError'|trans }}</p>
+            {% else %}
+                <div class="cm-ac-numbers{{ batch ? ' is-groups' }}">
+                    {% for unit in units %}
+                        {% set names = unit.students|map(student => student.displayName)|join(', ') %}
+                        {% set label = unit.group is null ? names : 'answerCardGroupLabel'|trans({'%number%': unit.group}) %}
+                        <form method="post" action="{{ path('app_answer_card_number') }}">
+                            <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+                            <input type="hidden" name="program" value="{{ program.id }}">
+                            <input type="hidden" name="batch" value="{{ batch ? batch.id }}">
+                            <input type="hidden" name="key" value="{{ unit.key }}">
+                            <select name="card" data-action="answer-card-deck#filterChanged" aria-label="{{ 'answerCardNumberOfLabel'|trans({'%name%': label}) }}">
+                                {% for number in 1..40 %}<option{{ number == unit.card ? ' selected' }}>{{ number }}</option>{% endfor %}
+                            </select>
+                            <span>{% if unit.group is null %}{{ label }}{% else %}<b>{{ label }}</b><small>{{ names }}</small>{% endif %}</span>
+                        </form>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

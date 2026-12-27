@@ -472,6 +472,8 @@ What to know:
   share's copies, their revisions and their files two years after their freeze (after the deletion
   for a share never frozen), then a deleted document once no share of it is left. Deleting on screen
   only takes them off the screens; a share nobody deletes is kept.
+- **The answer-card sessions of a school year that is over** (`AnswerCardSession`), with every named
+  answer: the report screen tells the teacher so. The marks made from them are the gradebook's, and stay.
 
 **Volume is not the argument.** A transcript measures a couple of kibibytes in practice, and a year
 of them would be a handful of megabytes. The argument is that the journal at

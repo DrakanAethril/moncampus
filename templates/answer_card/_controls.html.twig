@@ -1,0 +1,97 @@
+{# The teacher's buttons, on the screen that reads the cards alone: this is where names and answers are
+   put together. Every button is one gesture of App\Service\AnswerCard\AnswerCardRunner; which letter is
+   opened stays the page's own business (answer_card_session_controller.js). #}
+{% set session = view.session %}
+{% set phase = session.phase.value %}
+{% set group = session.byGroup %}
+{% set second = session.round == 1 %}
+{% set flash = session.mode.value == 'flash' %}
+{% set known = view.question.correctOption %}
+{% macro act(action, label, attributes, params, classes, disabled) %}
+    <button type="button" class="cm-btn {{ classes ?: 'cm-btn--outline' }}" data-action="answer-card-session#act" data-act="{{ action }}" data-params="{{ (params ?: {})|json_encode }}" {{ attributes|raw }}{{ disabled ? ' disabled' }}>{{ label }}</button>
+{% endmacro %}
+{% import _self as button %}
+{% if phase == 'ask' %}
+    <p class="cm-ac-count"><b>{{ view.expectedCount }}</b> {{ 'answerCardExpectedLabel'|trans({'%count%': view.expectedCount}) }}</p>
+    <p class="cm-ac-hint">{{ (second ? (group ? 'answerCardAskAgainGroupHint' : 'answerCardAskAgainHint') : (group ? 'answerCardAskGroupHint' : 'answerCardAskHint'))|trans }}</p>
+    {% if flash and not second %}
+        <div class="cm-ac-field"><b>{{ 'answerCardOptionsLabel'|trans }}</b>
+            <div class="cm-ac-seg" role="group" aria-label="{{ 'answerCardOptionsLabel'|trans }}">
+                {% for value, label in {tf: 'answerCardTrueFalseShortOption'|trans, '2': '2', '3': '3', '4': '4'} %}
+                    {% set on = value == 'tf' ? not view.showsLettersOnly : (view.showsLettersOnly and value == view.options|length) %}
+                    <button type="button" data-action="answer-card-session#act" data-act="options" data-params="{{ {options: value ~ ''}|json_encode }}" aria-pressed="{{ on ? 'true' : 'false' }}">{{ label }}</button>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+    {% set absent = view.unitsIn('absent') %}
+    {% if absent is not empty %}
+        <div class="cm-ac-missing">
+            <span>{{ 'answerCardAbsentTitle'|trans }}</span>
+            {% for unit in absent %}
+                <div>{{ unit.label }}{{ button.act('absent', 'answerCardPresentAction'|trans, '', {unit: unit.rank, absent: false}, 'cm-ac-link') }}</div>
+            {% endfor %}
+        </div>
+    {% endif %}
+    <div class="cm-ac-push cm-ac-stack">
+        <button type="button" class="cm-btn cm-btn--primary cm-ac-big" data-action="answer-card-session#act" data-act="scan" data-params="{}"{{ view.unitsIn('waiting') is empty ? ' disabled' }}><twig:ux:icon name="scan" width="18" height="18"/>{{ (second ? 'answerCardScanAgainAction' : 'answerCardScanAction')|trans }}</button>
+        {% if not flash and not view.isLast and not second %}{{ button.act('next', 'answerCardSkipAction'|trans, '', {}, 'cm-ac-link') }}{% endif %}
+    </div>
+{% elseif phase == 'scan' %}
+    {% set waiting = view.unitsIn('waiting') %}
+    <p class="cm-ac-count" aria-live="polite"><b>{{ view.readCount }}</b> / {{ view.expectedCount }} {{ 'answerCardReadLabel'|trans }}</p>
+    <div class="cm-ac-progress"><i style="width: {{ view.expectedCount ? (100 * view.readCount / view.expectedCount)|round : 0 }}%"></i></div>
+    {% if waiting|length <= 4 or view.readCount == 0 %}
+        {% if waiting|length <= 4 %}
+            <div class="cm-ac-missing">
+                <span>{{ 'answerCardNotReadYetTitle'|trans }}</span>
+                {% for unit in waiting %}
+                    <div>{{ unit.label }}{{ button.act('absent', 'answerCardAbsentAction'|trans, '', {unit: unit.rank, absent: true}, 'cm-ac-link') }}</div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <p class="cm-ac-hint">{{ 'answerCardScanHint'|trans }}</p>
+        {% endif %}
+    {% else %}
+        <details class="cm-ac-missing" data-answer-card-session-target="missing">
+            <summary>{{ 'answerCardStillWaitingLabel'|trans({'%count%': waiting|length}) }}</summary>
+            {% for unit in waiting %}
+                <div>{{ unit.label }}{{ button.act('absent', 'answerCardAbsentAction'|trans, '', {unit: unit.rank, absent: true}, 'cm-ac-link') }}</div>
+            {% endfor %}
+        </details>
+    {% endif %}
+    <div class="cm-ac-push">{{ button.act('stop', 'answerCardStopAction'|trans, '', {}, 'cm-btn--outline cm-ac-big') }}</div>
+{% else %}
+    <div class="cm-ac-letters" style="--n: {{ view.options|length }}">
+        {% for option in view.options %}
+            <button type="button" class="{{ option.right ? 'is-right' }}" data-action="answer-card-session#openLetter" data-letter="{{ loop.index0 }}" aria-expanded="false" aria-controls="ac-letter-{{ loop.index0 }}"><b>{{ option.letter }}</b><small>{{ option.count }} · {{ option.percent }} %</small></button>
+        {% endfor %}
+    </div>
+    {% for option in view.options %}
+        <div class="cm-ac-who" id="ac-letter-{{ loop.index0 }}" data-answer-card-session-target="letter" hidden>
+            {{ option.names is empty ? 'answerCardNobodyChoseText'|trans : option.names|join(', ') }}
+            {% if flash and not option.right %}{{ button.act('known', 'answerCardIsRightAction'|trans({'%letter%': option.letter}), '', {option: loop.index0}) }}{% endif %}
+        </div>
+    {% endfor %}
+    {% if flash and known is null %}<p class="cm-ac-hint">{{ 'answerCardGiveRightHint'|trans }}</p>{% endif %}
+    <h3>{{ 'answerCardProjectTitle'|trans }}</h3>
+    <div class="cm-ac-pair">
+        {{ button.act('spread', 'answerCardSpreadAction'|trans, 'aria-pressed="' ~ (session.showingSpread ? 'true' : 'false') ~ '"', {on: not session.showingSpread}) }}
+        {{ button.act('answer', 'answerCardAnswerAction'|trans, 'aria-pressed="' ~ (session.showingAnswer ? 'true' : 'false') ~ '"', {on: not session.showingAnswer}, '', known is null) }}
+    </div>
+    <h3>{{ (group ? 'answerCardCallGroupTitle' : 'answerCardCallTitle')|trans }}</h3>
+    <div class="cm-ac-triple">
+        {{ button.act('call', 'answerCardCallRightAction'|trans, '', {who: 'right'}, '', known is null) }}
+        {{ button.act('call', 'answerCardCallWrongAction'|trans, '', {who: 'wrong'}, '', known is null) }}
+        {{ button.act('call', 'answerCardCallAnyAction'|trans, '', {who: 'any'}) }}
+    </div>
+    {% if view.called %}
+        <div class="cm-ac-who"><b>{{ view.called.label }}{{ group ? ', ' ~ view.called.speaker }}</b> {{ 'answerCardCalledText'|trans({'%letter%': view.called.letter}) }}</div>
+    {% endif %}
+    <div class="cm-ac-pair cm-ac-push">
+        {% if view.unitsIn('waiting') is not empty %}{{ button.act('scan', 'answerCardResumeScanAction'|trans, '', {}) }}{% endif %}
+        {% if not second and not session.showingAnswer %}{{ button.act('revote', 'answerCardRevoteAction'|trans, '', {}, 'cm-btn--gold') }}{% endif %}
+        {% if view.isLast %}{{ button.act('end', 'answerCardEndShortAction'|trans, '', {}, 'cm-btn--primary') }}
+        {% else %}{{ button.act('next', 'answerCardNextAction'|trans, '', {}, 'cm-btn--primary') }}{% endif %}
+    </div>
+{% endif %}

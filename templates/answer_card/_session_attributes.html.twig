@@ -1,0 +1,18 @@
+{# What answer_card_session_controller.js needs, on both screens of a session. #}
+data-controller="answer-card-session"
+data-answer-card-session-state-url-value="{{ path('app_answer_card_state', {id: view.session.id}) }}"
+data-answer-card-session-act-url-value="{{ path('app_answer_card_act', {id: view.session.id}) }}"
+data-answer-card-session-index-url-value="{{ path('app_answer_cards') }}"
+data-answer-card-session-csrf-value="{{ csrf_token('answer_card') }}"
+data-answer-card-session-mercure-url-value="{{ mercureUrl }}"
+data-answer-card-session-topic-value="{{ topic }}"
+data-answer-card-session-worker-url-value="{{ asset('answer_card/card_reader_worker.js') }}"
+data-answer-card-session-deck-value="{{ deck|json_encode }}"
+data-answer-card-session-state-value="{{ {revision: view.session.revision, position: view.session.position, round: view.session.round, phase: view.session.phase.value, options: view.options|length, right: view.question.correctOption}|json_encode }}"
+data-answer-card-session-messages-value="{{ {
+    starting: 'answerCardCameraStartingText'|trans,
+    refused: 'answerCardCameraRefusedText'|trans,
+    none: 'answerCardCameraNoneText'|trans,
+    busy: 'answerCardCameraBusyText'|trans,
+    offline: 'answerCardOfflineText'|trans,
+}|json_encode }}"

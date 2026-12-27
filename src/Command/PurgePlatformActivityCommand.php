@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Command;
 
+use App\Repository\AnswerCardSessionRepository;
 use App\Repository\ConsoleSessionRepository;
 use App\Repository\JobboardOfferRepository;
 use App\Repository\LearningPathEnrollmentRepository;
@@ -72,12 +73,18 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  * answer they typed. What the player acquired - stars, rewards, avatar - stays as long as the
  * account: it is theirs, not a record of their attempts.
  *
+ * **A ninth since the answer cards: the séances of a school year that is over**
+ * (App\Entity\AnswerCardSession, its questions and every named answer with it;
+ * design/validated/answer-cards.md). Read on the year's end, not on a duration: the report screen
+ * promises « effacées à la fin de l'année scolaire ». The marks made from them live in the gradebook
+ * and are not touched.
+ *
  * To be wired to a scheduled task (once a day is more than enough). With no scheduler, the command
  * stays usable by hand; nothing breaks if it never runs, the tables simply grow.
  */
 #[AsCommand(
     name: 'app:purge-platform-activity',
-    description: 'Applique les rétentions de la plateforme : journal, sessions de console, surveillance de quiz, offres du jobboard, secrets OAuth expirés, sessions mobiles mortes, suivis de parcours inactifs, séances de serious games inactives.',
+    description: 'Applique les rétentions de la plateforme : journal, sessions de console, surveillance de quiz, offres du jobboard, secrets OAuth expirés, sessions mobiles mortes, suivis de parcours inactifs, séances de serious games inactives, séances de cartes réponses des années terminées.',
 )]
 class PurgePlatformActivityCommand extends Command
 {
@@ -112,6 +119,7 @@ class PurgePlatformActivityCommand extends Command
         private readonly SeriousGameSessionRepository $seriousGameSessions,
         private readonly SeriousGameCometRepository $seriousGameComets,
         private readonly CollaborativeDocumentPurger $collaborativeDocuments,
+        private readonly AnswerCardSessionRepository $answerCardSessions,
     ) {
         parent::__construct();
     }
@@ -180,6 +188,7 @@ class PurgePlatformActivityCommand extends Command
             ));
             $collaborative = $this->collaborativeDocuments->purge(new \DateTimeImmutable(), true);
             $io->info(\sprintf('%d partage(s) et %d document(s) collaboratifs supprimés seraient effacés.', $collaborative['shares'], $collaborative['documents']));
+            $io->info(\sprintf('%d séance(s) de cartes réponses d\'une année scolaire terminée seraient supprimées.', $this->answerCardSessions->countOfFinishedYears(new \DateTimeImmutable())));
 
             return Command::SUCCESS;
         }
@@ -222,6 +231,9 @@ class PurgePlatformActivityCommand extends Command
         // none of its shares is left (design/validated/collaborative-office-documents.md §5).
         $collaborative = $this->collaborativeDocuments->purge(new \DateTimeImmutable());
         $io->success(\sprintf('%d partage(s) et %d document(s) collaboratifs supprimés effacé(s).', $collaborative['shares'], $collaborative['documents']));
+
+        $answerCards = $this->answerCardSessions->deleteOfFinishedYears(new \DateTimeImmutable());
+        $io->success(\sprintf('%d séance(s) de cartes réponses d\'une année scolaire terminée supprimée(s).', $answerCards));
 
         return Command::SUCCESS;
     }

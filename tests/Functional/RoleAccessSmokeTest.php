@@ -339,6 +339,9 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/word-clouds' => 403,
             // They answer a feedback at /feedback/{code}, with or without an account.
             '/feedbacks' => 403,
+            // They raise a paper card, and never open a screen.
+            '/answer-cards' => 403,
+            '/answer-cards/cards' => 403,
             // Collaborative documents: a student writes in the copies shared with them, from
             // Ressources, and never reaches the teachers' documents.
             '/collaborative-documents' => 403,
@@ -562,6 +565,8 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/word-clouds/new' => 200,
             '/feedbacks' => 200,
             '/feedbacks/new' => 200,
+            '/answer-cards' => 200,
+            '/answer-cards/cards' => 200,
             '/collaborative-documents' => 200,
             '/collaborative-documents/new' => 200,
             '/my-collaborative-documents' => 403,
@@ -771,6 +776,8 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/word-cloud' => 302,
             '/word-clouds' => 200,
             '/feedbacks' => 200,
+            '/answer-cards' => 200,
+            '/answer-cards/cards' => 200,
             '/collaborative-documents' => 200,
             '/tools/quiz' => 200,
             // Staff read the frise too: StructureAccessChecker::isProgramTeacher() bypasses for them.
@@ -1027,6 +1034,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             Feature::Eco,
             Feature::WordCloud,
             Feature::Feedback,
+            Feature::AnswerCards,
             Feature::CollaborativeDocuments,
         );
 
@@ -1051,6 +1059,7 @@ class RoleAccessSmokeTest extends FunctionalTestCase
             '/tools/file-library' => 404,
             '/tools/word-cloud' => 404,
             '/feedbacks' => 404,
+            '/answer-cards' => 404,
             '/collaborative-documents' => 404,
             '/lesson-log' => 404,
             '/tools/gradebook' => 404,

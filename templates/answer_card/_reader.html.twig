@@ -1,0 +1,12 @@
+{# The camera and the buttons below it: the whole of the phone, or the webcam's panel. `lazy` leaves
+   the camera off until somebody asks for it. #}
+<div class="cm-ac-reader" data-answer-card-session-target="reader"{{ lazy|default(false) ? ' hidden' }}>
+    <div class="cm-ac-camera">
+        <video data-answer-card-session-target="video" playsinline muted></video>
+        <canvas data-answer-card-session-target="overlay" aria-hidden="true"></canvas>
+        <p class="cm-ac-camera__message" data-answer-card-session-target="cameraMessage" role="status">{{ 'answerCardCameraIdleText'|trans }}</p>
+        <button type="button" class="cm-btn cm-btn--gold cm-ac-camera__retry" data-answer-card-session-target="cameraRetry" data-action="answer-card-session#retryCamera" hidden>{{ 'answerCardCameraRetryAction'|trans }}</button>
+        <select class="cm-ac-camera__pick" data-answer-card-session-target="cameraPick" data-action="answer-card-session#pickCamera" aria-label="{{ 'answerCardCameraPickLabel'|trans }}" hidden></select>
+    </div>
+    <div class="cm-ac-controls" data-answer-card-session-target="controls">{{ lazy|default(false) ? '' : include('answer_card/_controls.html.twig') }}</div>
+</div>

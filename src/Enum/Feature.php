@@ -51,6 +51,7 @@ enum Feature: string
     case ClassTools = 'class_tools';
     case WordCloud = 'word_cloud';
     case Feedback = 'feedback';
+    case AnswerCards = 'answer_cards';
     case Walls = 'walls';
     case SeatingPlans = 'seating_plans';
     case CollaborativeDocuments = 'collaborative_documents';
@@ -146,7 +147,7 @@ enum Feature: string
             self::Progression, self::SequenceLibrary, self::SequenceImport, self::CourseSpace,
             self::Video, self::Audio, self::FileLibrary, self::SharedDocuments,
             self::ContentSharing, self::Wiki, self::Documentation, self::Surveys,
-            self::ClassTools, self::WordCloud, self::Feedback, self::Walls, self::SeatingPlans, self::CollaborativeDocuments, self::TsfReferential, self::Game,
+            self::ClassTools, self::WordCloud, self::Feedback, self::AnswerCards, self::Walls, self::SeatingPlans, self::CollaborativeDocuments, self::TsfReferential, self::Game,
             self::Dossiers, self::Portfolio, self::OnlineCourses, self::LearningPaths, self::SeriousGames, self::QuizTournaments => FeatureFamily::Pedagogy,
 
             self::Timetable, self::TimetableSettings, self::EvaluationPlanning,
@@ -221,6 +222,7 @@ enum Feature: string
             self::ClassTools => 'featureClassToolsLabel',
             self::WordCloud => 'featureWordCloudLabel',
             self::Feedback => 'featureFeedbackLabel',
+            self::AnswerCards => 'featureAnswerCardsLabel',
             self::Walls => 'featureWallsLabel',
             self::SeatingPlans => 'featureSeatingPlansLabel',
             self::CollaborativeDocuments => 'featureCollaborativeDocumentsLabel',
@@ -385,6 +387,9 @@ enum Feature: string
             // « Feedbacks » (design/validated/feedback.md) is named by no role either: the administrator tries
             // it first. One line for the author's screens alone - whoever answers holds a link, not a
             // role - and a feedback's public address exists only while its author has it lit.
+
+            // « Cartes réponses » (design/validated/answer-cards.md) is named by no role either: the
+            // administrator tries it with a set of printed cards before a class ever sees one.
 
             // « Plans de classe » (design/validated/plans-de-classe.md) is named by no role either: it
             // ships visible to the administrator alone, who tries it before Gestion > Fonctionnalités

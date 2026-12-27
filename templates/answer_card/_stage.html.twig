@@ -1,0 +1,47 @@
+{# What the class sees, sized in container units: the same drawing in the page and full screen. It says
+   whose card was read, never what they answered. #}
+{% set session = view.session %}
+{% set second = session.round == 1 %}
+{% set spread = session.showingSpread %}
+<div class="cm-ac-stage{{ view.question.imageStorageKey ? ' has-image' }}">
+    <div class="cm-ac-stage__top">
+        <span>{{ session.program.displayShortName }}{{ session.batchName ? ', ' ~ session.batchName }}{% if second %}, {{ 'answerCardSecondVoteLabel'|trans|lower }}{% endif %}</span>
+        <span><b data-answer-card-session-target="readCount">{{ view.readCount }}</b> / {{ view.expectedCount }}</span>
+    </div>
+    <h2>{{ view.question.statement ?: 'answerCardOralQuestionLabel'|trans }}</h2>
+    {% if view.question.imageStorageKey %}
+        <img class="cm-ac-stage__image" src="{{ file_url(view.question.imageStorageKey) }}" alt="">
+    {% endif %}
+    <div class="cm-ac-options{{ view.showsLettersOnly ? ' is-letters' }}" style="--n: {{ view.options|length }}">
+        {% for option in view.options %}
+            <div class="cm-ac-option{{ session.showingAnswer ? (option.right ? ' is-right' : ' is-dimmed') }}">
+                <i>{{ option.letter }}</i>
+                <span class="cm-ac-option__text">{{ option.text }}</span>
+                <span class="cm-ac-option__percent">{% if spread %}{{ option.percent }} %{% endif %}</span>
+                {% if spread %}
+                    <div class="cm-ac-option__bars{{ second ? ' is-double' }}">
+                        {% if second %}<span><i style="width: {{ option.firstPercent }}%"></i></span>{% endif %}
+                        <span><i style="width: {{ option.percent }}%"></i></span>
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+    </div>
+    {% if spread and second %}
+        <div class="cm-ac-stage__key"><span><i></i>{{ 'answerCardFirstVoteLabel'|trans|lower }}</span><span><i></i>{{ 'answerCardSecondVoteLabel'|trans|lower }}</span></div>
+    {% endif %}
+    {% if view.called %}
+        <div class="cm-ac-stage__call">{{ session.byGroup
+            ? 'answerCardCallGroupText'|trans({'%group%': view.called.label, '%name%': view.called.speaker})
+            : 'answerCardCallText'|trans({'%name%': view.called.label}) }}</div>
+    {% else %}
+        <div class="cm-ac-names{{ session.byGroup ? ' is-groups' }}">
+            {% for unit in view.units %}
+                <span class="{{ unit.state == 'read' ? 'is-read' : (unit.state == 'absent' ? 'is-absent') }}">
+                    {%- if session.byGroup %}<b>{{ unit.label }}</b>{% if session.showingNames %}<small>{{ unit.members }}</small>{% endif %}
+                    {%- else %}{{ session.showingNames ? unit.label : unit.card }}{% endif -%}
+                </span>
+            {% endfor %}
+        </div>
+    {% endif %}
+</div>

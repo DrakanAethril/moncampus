@@ -90,7 +90,7 @@ asked — made the second run throw « A lock is already in place ».
 | `app:mail:relink-applications` | **Repair pass, not scheduled.** Re-reads the Courrier pro mails that have a student but no démarche, and files the ones that *quote* a send: the Message-ID a failure notice copies back, failing that the failing address found among the recipients of that student's own sends — and only when every match agrees on **one** démarche. The whole rule lives in `App\Service\SchoolMailApplicationRecovery`, which the inbound worker now applies on arrival; the command exists only for the rows written before it. `--dry-run` names each mail and the evidence found, which is how it should be read first: it files mails under démarches nobody named |
 | `app:import-edt-timetable`, `app:import-edt-periods` | Timetable import from the school's EDT export |
 | `app:import-notion-sequences` | One-off import of pedagogical sequences from a Notion export |
-| `app:purge-platform-activity` | Retention: 12 months on `PlatformActivity` and on `QuizAttemptEvent`, **24 months after the last activity on a learning-path follow-up** (`LearningPathEnrollment`, with its visits and attempts), **90 days on `ConsoleSession`** with the screen transcripts it carries, **30 days past expiry on the Claude connector's OAuth codes and tokens** (and on its upload addresses, on the clients nobody ever consented to, and on the dead mobile sessions), and **24 months on `JobboardOffer`** read on the advert's publication date (an offer with no date is judged on the day it was first seen — `sort_date` holds 1000-01-01 for those and reading the threshold against it would empty the board). **Scheduled daily at 03:15** — it was never wired to the old crontab, and the schedule is what finally runs it. The journal at `/infrastructure/console-sessions` prints « Conservation 90 jours » on screen, so a command nobody runs turns that line into a promise nothing keeps. Volume is *not* the argument — a transcript measures a couple of kibibytes — the retention decision is. See `docs/production.md` |
+| `app:purge-platform-activity` | Retention: 12 months on `PlatformActivity` and on `QuizAttemptEvent`, **24 months after the last activity on a learning-path follow-up** (`LearningPathEnrollment`, with its visits and attempts), **90 days on `ConsoleSession`** with the screen transcripts it carries, **30 days past expiry on the Claude connector's OAuth codes and tokens** (and on its upload addresses, on the clients nobody ever consented to, and on the dead mobile sessions), **the answer-card sessions of a school year that is over** (`AnswerCardSession`, read on the year's end), and **24 months on `JobboardOffer`** read on the advert's publication date (an offer with no date is judged on the day it was first seen — `sort_date` holds 1000-01-01 for those and reading the threshold against it would empty the board). **Scheduled daily at 03:15** — it was never wired to the old crontab, and the schedule is what finally runs it. The journal at `/infrastructure/console-sessions` prints « Conservation 90 jours » on screen, so a command nobody runs turns that line into a promise nothing keeps. Volume is *not* the argument — a transcript measures a couple of kibibytes — the retention decision is. See `docs/production.md` |
 | `app:antivirus:check` | **Diagnostic, not scheduled.** Scans a clean file and the EICAR test string through the configured `ANTIVIRUS_DSN`; exits non-zero unless uploads are genuinely being refused. The state it exists for is the silent one — a blank DSN disables scanning without announcing it anywhere |
 | `app:help:sync-content` | Creates the missing help sections/articles from `App\Help\HelpContentCatalog`; never overwrites what an admin has edited (`--refresh` also rewrites the untouched ones). Run it once after a deploy that adds catalogue entries |
 | `app:vm-batch:advance` | Continues every VM deployment already under way, one machine per pass. **Scheduled every minute.** It is what makes a deployment survive the browser tab that started it — without it the batch screen's own loop is the only thing pressing, and a closed tab leaves machines cloned and never configured. It never *starts* a deployment: a batch whose machines are all still `planned` is a plan, not an instruction |
@@ -289,6 +289,30 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     required and only *prefilled* with « Merci ! ».
   - The PDFs carry their fonts as data URIs (`FeedbackPdfFonts`): Gotenberg's page has no origin, so a
     linked font is refused. The PNG QR code is written by hand (`QrCodePng`): no GD in the image.
+- **Cartes réponses** (Outils › Animer la classe) — `AnswerCardSession` → `AnswerCardQuestion`,
+  `AnswerCardNumbers`, `App\Controller\AnswerCard\*`, `src/Service/AnswerCard/`, spec
+  `design/validated/answer-cards.md`. Plickers' idea: the class answers by raising a **paper card**, the
+  teacher reads them with their own phone (`/answer-cards/{id}/remote`, a QR code on the projected page) or
+  the computer's webcam - no student phone. **`Feature::AnswerCards` is off for every role: administrators
+  only, until Gestion › Fonctionnalités opens it.** Rules the code holds:
+  - **The printed deck never changes** (`AnswerCardDeck`: forty patterns and orders of letters, one deck for
+    every class, a number and never a name on it): sets are laminated and kept, `AnswerCardDeckTest` fails
+    the day a line is edited. The camera's pictures stay in the browser
+    (`assets/answer_card/card_reader_worker.js`, a reader written for these cards); only `{card, option}`
+    reaches the server. After any change to the reader: `node tests/js/answer-card-reader-bench.js`.
+  - **A unit is whoever raises one card**: a student, or a group of a saved `GroupBatch`. `$units` is frozen at
+    launch and votes name a unit by its rank. Numbers follow the alphabet until something is launched,
+    printed or changed; then they are written (`AnswerCardAssignments::settle()`) and move only by hand.
+  - **`AnswerCardRunner` is the one door of a running session**: phone and projected page act at once, so
+    each gesture runs under a row lock and names the question and vote it was made on; a stale one changes
+    nothing. The projected page is never sent the controls, which say who answered what.
+  - **A session is its teacher's alone** (`AnswerCardSessionVoter`, 404), administrators included; it is purged
+    once its school year is over (`app:purge-platform-activity`), the marks staying in the gradebook.
+  - **Nothing reaches the gradebook without the « Convertir en notes » form** (`AnswerCardGradeConverter`):
+    « Séance notée ? » is asked at launch, Non by default, and an ungraded session converts all the same;
+    the first vote counts and an unread card is wrong unless told otherwise; somebody whose card was never
+    read is **never zero by default** - zero, absent or not evaluated is the teacher's to say. In a lot
+    each member gets the group's mark, minus those marked absent.
 - **Murs collaboratifs** (Outils › Animer la classe; « Ressources » for a student) — `Wall` →
   `WallList` → `WallCard` → `WallComment`, `App\Controller\Wall\*`, `src/Service/Wall/`, handoff
   `design/design_handoff_murs_collaboratifs/`, rights, sharing, dates, history and public address
@@ -1187,7 +1211,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     entered included (`CrmJournalKind::filterKinds()`, never offered when writing) - searched and
     paged ten at a time (`CrmJournalPage`, a `<turbo-frame>`). No « every kind »: it opens on the
     notes, and after a line is added on the kind just written.
-- **Accès aux fonctionnalités** — `App\Enum\Feature` (70 cases) + `#[RequiresFeature]` +
+- **Accès aux fonctionnalités** — `App\Enum\Feature` (71 cases) + `#[RequiresFeature]` +
   `App\Security\FeatureAccess`: which features are lit, per role and per formation. Gestion >
   Fonctionnalités is the screen. **The whole Pédagogie family is off by default**, with four
   exceptions named in `Feature::defaultRoles()` (`student_work`, `shared_documents`, `wiki` for
@@ -1531,7 +1555,7 @@ password hash is ever stored locally.
 `ROLE_STUDENT`, `ROLE_TUTOR` (external apprenticeship tutors), `ROLE_SUPPORT-TECH`, `ROLE_ECO`,
 `ROLE_EXTERNAL`. `ROLE_TUTOR` and `ROLE_EXTERNAL` are both excluded from message recipients.
 
-**Fine-grained checks** are Voters (`src/Security/Voter/`, 40 of them: Assignment, AudienceTargetable, ClassBoard,
+**Fine-grained checks** are Voters (`src/Security/Voter/`, 41 of them: AnswerCardSession, Assignment, AudienceTargetable, ClassBoard,
 CollaborativeDocument, DocumentationArticle, Dossier, EcfBooklet, EcoParcours, Enterprise, Evaluation, Feedback, FileLibrary, GameGesture, GuestAccount,
 GuestConsole, InternshipTutorLink, LearningPath, LessonLog, MessageThread, OnlineCourse, Portfolio, Progression, ProxmoxHost, QuizFolder,
 QuizLiveSession, QuizTemplate, QuizTournament, SeatingPlan, SequenceFolder, SequenceInstance, SequenceTemplate, SeriousGame, SignupList, Survey, SurveyFolder, TeacherDossier, Ticket,

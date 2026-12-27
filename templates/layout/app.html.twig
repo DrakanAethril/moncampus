@@ -441,7 +441,7 @@
                            menu: their door is « Jouer » in their bar. The results stay under
                            « Suivre les étudiants ». #}
                         {% set tools_serious_games = feature('serious_games') and serious_games_playable() %}
-                        {% set tools_run = feature('class_tools') or feature('seating_plans') or feature('word_cloud') or feature('feedback') or feature('collaborative_documents') or feature('quiz_live') or feature('walls') or tools_serious_games or tools_tournaments %}
+                        {% set tools_run = feature('class_tools') or feature('seating_plans') or feature('word_cloud') or feature('feedback') or feature('answer_cards') or feature('collaborative_documents') or feature('quiz_live') or feature('walls') or tools_serious_games or tools_tournaments %}
                         {# École Directe is tried by administrators only for now, so the entry asks for
                            the role its controllers do (App\Controller\EcoleDirecte\EcoleDirecteControllerTrait). #}
                         {% set tools_ecole_directe = feature('ecole_directe') and is_granted('ROLE_ADMIN') %}
@@ -559,6 +559,9 @@
                                     {% endif %}
                                     {% if feature('feedback') %}
                                         <a class="dropdown-item {{ current_route starts with 'app_feedback' ? 'active' }}" href="{{ path('app_feedbacks') }}">{{ 'feedbackNavLabel'|trans }}</a>
+                                    {% endif %}
+                                    {% if feature('answer_cards') %}
+                                        <a class="dropdown-item {{ current_route starts with 'app_answer_card' ? 'active' }}" href="{{ path('app_answer_cards') }}">{{ 'answerCardNavLabel'|trans }}</a>
                                     {% endif %}
                                     {% if feature('collaborative_documents') %}
                                         <a class="dropdown-item {{ current_route starts with 'app_collaborative_document' ? 'active' }}" href="{{ path('app_collaborative_documents') }}">{{ 'collabNavLabel'|trans }}</a>

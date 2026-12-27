@@ -1,0 +1,115 @@
+{% extends 'layout/app.html.twig' %}
+
+{# « Bilan »: a session once it is over. Read by its teacher alone. #}
+{% set title = session.title ?: 'answerCardFlashTitle'|trans %}
+{% set here = path('app_answer_card_report', {id: session.id}) %}
+{% set letters = ['A', 'B', 'C', 'D'] %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('styles/answer_cards.css') }}">
+{% endblock %}
+
+{% block page_breadcrumb %}
+    {{ component('Cm:Breadcrumb', {segments: [
+        {label: 'answerCardNavLabel'|trans, url: path('app_answer_cards')},
+        {label: title, url: here},
+    ]}) }}
+{% endblock %}
+
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block main %}
+{% set gradable = overall is not null %}
+<div class="cm-ac" data-controller="answer-card-grades">
+    <div class="cm-ac-bar">
+        <p class="cm-ac-intro">{{ session.program.displayShortName }}{{ session.byGroup ? ', ' ~ 'answerCardBatchLabel'|trans({'%batch%': session.batchName, '%count%': rows|length}) }}, {{ session.startedAt|date('d/m/Y') }}.
+            {% if overall %}{{ 'answerCardOverallText'|trans({'%first%': overall.first}) }}{% if votedTwice %} {{ 'answerCardOverallThenText'|trans({'%last%': overall.last}) }}{% endif %}{% endif %}</p>
+        <div class="cm-ac-actions">
+            <twig:Cm:Button variant="outline" href="{{ path('app_answer_card_export_csv', {id: session.id}) }}" data-turbo="false"><twig:ux:icon name="download" width="15" height="15"/>{{ 'answerCardExportCsvAction'|trans }}</twig:Cm:Button>
+            <button type="button" class="cm-btn {{ session.graded and not evaluation ? 'cm-btn--primary' : 'cm-btn--outline' }}" data-action="answer-card-grades#open" data-url="{{ path('app_answer_card_grades', {id: session.id}) }}"{{ gradable ? '' : ' disabled' }}>{{ (evaluation ? 'answerCardUpdateGradesAction' : (session.graded ? 'answerCardCreateGradesAction' : 'answerCardConvertAction'))|trans }}</button>
+        </div>
+    </div>
+
+    {% if evaluation %}
+        <p class="cm-ac-notice is-done"><span><strong>{{ 'answerCardEvaluationLabel'|trans({'%name%': evaluation.name}) }}</strong> {{ 'answerCardEvaluationText'|trans({'%topic%': evaluation.topic.name, '%scale%': session.scale|round(2) ~ ''}) }} {{ include('answer_card/_says.html.twig', {grading: session}) }}.</span></p>
+    {% elseif session.graded %}
+        <p class="cm-ac-notice"><span><strong>{{ 'answerCardGradedSessionBadge'|trans }}</strong> {{ (session.topic ? 'answerCardGradedOnTopicText' : 'answerCardGradedOnText')|trans({'%scale%': session.scale|round(2) ~ '', '%topic%': session.topic ? session.topic.name : ''}) }} {{ include('answer_card/_says.html.twig', {grading: session}) }}. {{ 'answerCardNotInGradebookText'|trans }}</span></p>
+    {% endif %}
+
+    <section class="cm-ac-card">
+        <nav class="cm-ac-seg cm-ac-tabs" aria-label="{{ 'answerCardViewLabel'|trans }}">
+            <a href="{{ here }}"{% if tab == 'questions' %} aria-current="page"{% endif %}>{{ 'answerCardByQuestionTab'|trans }}</a>
+            <a href="{{ path('app_answer_card_report', {id: session.id, tab: 'people'}) }}"{% if tab == 'people' %} aria-current="page"{% endif %}>{{ (session.byGroup ? 'answerCardByGroupTab' : 'answerCardByStudentTab')|trans }}</a>
+        </nav>
+        {% if tab == 'questions' %}
+            {% for question in questions %}
+                {% set rate = rates[loop.index0] %}
+                <div class="cm-ac-result">
+                    <h3>{{ question.statement ?: 'answerCardQuestionNumberLabel'|trans({'%number%': loop.index}) }}</h3>
+                    {% if question.correctOption is null %}
+                        <form method="post" action="{{ path('app_answer_card_right_answer', {id: session.id, questionId: question.id}) }}" class="cm-ac-field">
+                            <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+                            <b>{{ 'answerCardWhichRightLabel'|trans }}</b>
+                            <div class="cm-ac-seg">
+                                {% for text in question.options %}<button type="submit" name="option" value="{{ loop.index0 }}">{{ letters[loop.index0] }}</button>{% endfor %}
+                            </div>
+                            <span class="cm-ac-hint">{{ 'answerCardWhichRightHint'|trans }}</span>
+                        </form>
+                    {% else %}
+                        <div class="cm-ac-rates">
+                            {% for value in rate %}
+                                {% if value is not null %}
+                                    <div class="{{ loop.last ? 'is-second' }}"><span>{{ (loop.first ? 'answerCardFirstVoteShortLabel' : 'answerCardSecondVoteShortLabel')|trans }}</span><span class="cm-ac-rates__bar"><i style="width: {{ value }}%"></i></span><strong>{{ value }} %</strong></div>
+                                {% endif %}
+                            {% endfor %}
+                            <p class="cm-ac-hint">{{ 'answerCardRightWasLabel'|trans }} <b>{{ letters[question.correctOption] }}</b>{{ question.options[question.correctOption] ? ', ' ~ question.options[question.correctOption] }}</p>
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        {% else %}
+            <div class="cm-ac-scroll" tabindex="0" role="region" aria-label="{{ 'answerCardAnswersLabel'|trans }}">
+                <table class="cm-ac-table">
+                    <thead><tr>
+                        <th scope="col">{{ (session.byGroup ? 'answerCardGroupColumn' : 'answerCardStudentColumn')|trans }}</th>
+                        {% for question in questions %}
+                            <th scope="col" title="{{ question.statement }}">Q{{ loop.index }}<small>{{ question.correctOption is null ? 'answerCardNotCountedLabel'|trans : 'answerCardRightLetterLabel'|trans({'%letter%': letters[question.correctOption]}) }}</small></th>
+                        {% endfor %}
+                        <th scope="col">{{ 'answerCardRightColumn'|trans }}{% if votedTwice %}<small>{{ (session.countedVote.value == 'last' ? 'answerCardLastVoteShortLabel' : 'answerCardFirstVoteShortLabel')|trans }}</small>{% endif %}</th>
+                    </tr></thead>
+                    <tbody>
+                    {% for row in rows %}
+                        <tr>
+                            <th scope="row">
+                                {%- if row.group is not null %}{{ 'answerCardGroupLabel'|trans({'%number%': row.group}) }}<small>{{ row.students|map(student => student.displayName)|join(', ') }}</small>
+                                {%- else %}{{ row.students|map(student => student.displayName)|join(', ') ?: '-' }}{% endif -%}
+                            </th>
+                            {% for votes in row.votes %}
+                                {% set question = questions[loop.index0] %}
+                                <td>{% for vote in votes %}{% if loop.first or question.secondVotes is not null %}
+                                    {%- set counted = session.countedVote.value == 'last' and votes[1] is not null ? 1 : 0 -%}
+                                    <i class="cm-ac-letter{{ vote is null ? ' is-none' : (question.correctOption is null ? '' : (vote == question.correctOption ? ' is-right' : ' is-wrong')) }}{{ question.secondVotes is not null and loop.index0 != counted ? ' is-off' }}">{{ vote is null ? '–' : letters[vote] }}</i>
+                                {% endif %}{% endfor %}</td>
+                            {% endfor %}
+                            <td><b>{{ row.score.read ? row.score.right ~ ' / ' ~ row.score.counted : 'answerCardNoAnswerLabel'|trans }}</b></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+
+    <div class="cm-ac-bar">
+        <p class="cm-ac-hint">{{ 'answerCardRetentionText'|trans }}</p>
+        <form method="post" action="{{ path('app_answer_card_delete', {id: session.id}) }}">
+            <input type="hidden" name="_token" value="{{ csrf_token('answer_card') }}">
+            <button type="submit" class="cm-btn cm-btn--outline cm-btn--sm" data-action="answer-card-grades#confirmDelete" data-confirm="{{ 'answerCardDeleteConfirmAction'|trans }}">{{ 'answerCardDeleteAction'|trans }}</button>
+        </form>
+    </div>
+
+    <dialog class="cm-ac-dialog" data-answer-card-grades-target="dialog" data-action="click->answer-card-grades#backdrop" aria-label="{{ 'answerCardConvertAction'|trans }}"></dialog>
+</div>
+{% endblock %}

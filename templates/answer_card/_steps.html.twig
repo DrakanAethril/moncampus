@@ -1,0 +1,11 @@
+{% set phase = view.session.phase.value %}
+{% set current = view.session.round == 1 ? 3 : {ask: 0, scan: 1, done: 2}[phase] %}
+{% set group = view.session.byGroup %}
+{% for step in [
+    ['answerCardStepAskTitle', group ? 'answerCardStepAskGroupText' : 'answerCardStepAskText'],
+    ['answerCardStepScanTitle', group ? 'answerCardStepScanGroupText' : 'answerCardStepScanText'],
+    ['answerCardStepShowTitle', 'answerCardStepShowText'],
+    ['answerCardStepRevoteTitle', 'answerCardStepRevoteText'],
+] %}
+    <li{% if loop.index0 == current %} aria-current="step"{% endif %}><b>{{ step[0]|trans }}</b>{{ step[1]|trans }}</li>
+{% endfor %}
