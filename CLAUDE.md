@@ -764,7 +764,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     machines** (3 to 6 per script, each a trap: names with spaces, a full disk, a muted host, a held lock…)
     against the reference script the bench keeps; only `{passed, failed}` leaves the browser. The reference
     scripts stay in the package for the bench (like Black-out's repairs). The source of the game, its
-    engine tests (98) and its bench live in the Cours repository, `Games/Radio-Comete/`.
+    engine tests (98) and its bench live in the Cours repository, `jeux/Radio-Comete/`.
     **Fusion** is the fifth (40 steps in five acts, the architect's model of two merging agencies, Hélène as
     the helper) and adds nothing to the server either: its `fix` steps are **cutover plans** built in the
     game's plan editor (a window, operations before or during the night, a check and a rollback per
@@ -772,7 +772,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     on a visible night and 3 to 6 **hidden nights**, each an incident; or configuration forms checked by hidden
     cases. Only `{passed, failed}` leaves the browser; the reference plans stay in the package for the bench,
     which also demands that every hidden night catch a mistake the visible night does not show. The source,
-    its bench and its playthrough live in the Cours repository, `Games/Fusion/`.
+    its bench and its playthrough live in the Cours repository, `jeux/Fusion/`.
     **Service de nuit** is the sixth (28 nights in five acts, one notion each, a small hotel's PHP site, Sami
     as the helper, one night open at a time, `free_order`: the site then one « veille » question) and adds
     nothing to the server either, but it is the one where **the student
@@ -790,7 +790,7 @@ Roughly, by navigation entry — this is the fastest way to find where a feature
     `pied.php` mystery is an **optional epilogue** played in the game once it is over, never a night, and
     the nights give no clue. The sign's letters (one per notion, lit when its night is served, shining
     without help) and Augustin's notebooks live in the game alone. The source, its bench, the cross-check with
-    real PHP and the playthrough live in the Cours repository, `Games/Service-de-nuit/`.
+    real PHP and the playthrough live in the Cours repository, `jeux/Service-de-nuit/`.
     **Rétro Rush** is the third (45 issues in a GitLab-like forge, Jade as the helper) and adds
     nothing to the server: its repairs are SQL, run in the frame by **sql.js** (SQLite in
     WebAssembly, `vendor/`, served with the fonts' CORS header) behind a MySQL layer
