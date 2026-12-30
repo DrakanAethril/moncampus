@@ -1,5 +1,5 @@
 /* PHP pas à pas: a copy of ../service-de-nuit/php.js, which the Cours repository builds and checks against
-   the real PHP 8.5 (Games/Service-de-nuit/tool). Keep the two in step: below this note, the same file.
+   the real PHP 8.5 (jeux/Service-de-nuit/tool). Keep the two in step: below this note, the same file.
 /* Service de nuit — the PHP interpreter: the students' pages run here, in the browser, with PHP 8.5's
    behaviour (output, warnings, fatal errors, line numbers) as tool/phptest.js checks it against the
    real thing.
